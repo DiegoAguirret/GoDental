@@ -1,0 +1,283 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { data, useLive } from "@/core/data";
+import { dayLabel, fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
+import { hasFeature } from "@/core/features";
+import type { Clinic, Service } from "@/core/types";
+import { Button, Field, Input, cx } from "@/components/ui";
+import { depositAmount, freeSlots, nextDays } from "@/modules/scheduling/service";
+import { BookingError, createBooking, findPatientByDni } from "./service";
+
+type Step = "servicio" | "horario" | "datos" | "adelanto" | "listo";
+const STEPS: { key: Step; label: string }[] = [
+  { key: "servicio", label: "Servicio" },
+  { key: "horario", label: "Horario" },
+  { key: "datos", label: "Tus datos" },
+  { key: "adelanto", label: "Adelanto" },
+  { key: "listo", label: "Listo" },
+];
+
+export function BookingFlow({ clinic, initialService, initialStart, onClose }: { clinic: Clinic; initialService?: Service; initialStart?: Date; onClose: () => void }) {
+  const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
+  const appointments = useLive(() => data.busy(clinic.id), [clinic.id]);
+  const [service, setService] = useState<Service | undefined>(initialService);
+  const [day, setDay] = useState<Date>(() => {
+    const d = initialStart ? new Date(initialStart) : new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+  const [start, setStart] = useState<Date | undefined>(initialStart);
+  const [step, setStep] = useState<Step>(initialService ? (initialStart ? "datos" : "horario") : "servicio");
+  const [form, setForm] = useState({ dni: "", firstName: "", lastName: "", phone: "", email: "" });
+  const [known, setKnown] = useState(false);
+  const [dep, setDep] = useState<{ method: "yape" | "plin"; op: string; file?: File; accept: boolean }>({ method: "yape", op: "", accept: false });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ needsDeposit: boolean } | null>(null);
+
+  const deposit = service ? depositAmount(service) : 0;
+  const needsDeposit = deposit > 0 && hasFeature(clinic, "adelantoYape");
+  const visibleSteps = STEPS.filter((s) => s.key !== "adelanto" || needsDeposit);
+  const stepIndex = visibleSteps.findIndex((s) => s.key === step);
+
+  // Si el DNI ya existe en este consultorio, se completan sus datos.
+  async function onDni(value: string) {
+    const dni = value.replace(/\D/g, "");
+    setForm((f) => ({ ...f, dni }));
+    if (!isDni(dni)) return setKnown(false);
+    const p = await findPatientByDni(clinic.id, dni);
+    setKnown(!!p);
+    if (p) setForm((f) => ({ ...f, firstName: p.firstName, lastName: p.lastName, phone: f.phone || p.phone.replace(/^51/, ""), email: f.email || p.email || "" }));
+  }
+
+  const slots = useMemo(() => (service && appointments ? freeSlots(clinic, service, day, appointments) : []), [service, appointments, clinic, day]);
+  const days = useMemo(() => nextDays(14), []);
+
+  const datosOk = isDni(form.dni) && form.firstName.trim() && form.lastName.trim() && /^9\d{8}$/.test(form.phone.replace(/\s/g, ""));
+  const depOk = dep.file && dep.op.trim().length >= 6 && dep.accept;
+
+  async function submit() {
+    if (!service || !start) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await createBooking({
+        clinic,
+        service,
+        start,
+        source: "web",
+        patient: { dni: form.dni, firstName: form.firstName.trim(), lastName: form.lastName.trim(), phone: "51" + form.phone.replace(/\s/g, ""), email: form.email.trim() || undefined },
+        deposit: needsDeposit && dep.file ? { method: dep.method, operationNumber: dep.op, screenshot: dep.file } : undefined,
+      });
+      setResult({ needsDeposit: r.needsDeposit });
+      setStep("listo");
+    } catch (e) {
+      setError(e instanceof BookingError ? e.message : "No se pudo guardar la reserva. Revisa tu conexión e inténtalo otra vez.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/40" role="dialog" aria-modal="true" aria-label="Reservar cita" onClick={onClose}>
+      <motion.div
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 380, damping: 34 }}
+        className="w-full sm:max-w-xl max-h-[94vh] overflow-y-auto bg-paper rounded-t-3xl sm:rounded-3xl shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="sticky top-0 bg-paper/95 backdrop-blur px-6 pt-5 pb-4 border-b border-line z-10">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold">Reservar cita</h2>
+            <button onClick={onClose} className="h-10 w-10 rounded-full hover:bg-ink/5 text-2xl leading-none" aria-label="Cerrar">×</button>
+          </div>
+          <ol className="mt-3 flex gap-1.5" aria-label="Pasos">
+            {visibleSteps.map((s, i) => (
+              <li key={s.key} className="flex-1">
+                <div className={cx("h-1.5 rounded-full transition-colors", i <= stepIndex ? "bg-carbon" : "bg-line")} />
+                <span className={cx("mt-1 block text-xs", i === stepIndex ? "text-ink font-semibold" : "text-ink-soft")}>{s.label}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="px-6 py-6">
+          <AnimatePresence mode="wait">
+            <motion.div key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }}>
+              {step === "servicio" && (
+                <ul className="divide-y divide-line">
+                  {services?.filter((s) => s.bookable).sort((a, b) => a.order - b.order).map((s) => (
+                    <li key={s.id}>
+                      <button
+                        className="w-full text-left py-4 flex items-start justify-between gap-4 hover:bg-enamel -mx-2 px-2 rounded-xl"
+                        onClick={() => {
+                          setService(s);
+                          setStart(undefined);
+                          setStep("horario");
+                        }}
+                      >
+                        <span>
+                          <span className="block font-semibold text-lg">{s.name}</span>
+                          <span className="block text-ink-soft text-[15px]">{s.durationMin} min{depositAmount(s) > 0 && ` · adelanto ${soles(depositAmount(s))}`}</span>
+                        </span>
+                        <span className="font-display text-xl font-bold whitespace-nowrap">{s.priceFrom && <span className="text-sm font-normal text-ink-soft">desde </span>}{soles(s.price)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {step === "horario" && service && (
+                <div>
+                  <p className="text-ink-soft mb-4">
+                    {service.name} · {service.durationMin} min
+                  </p>
+                  <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1" role="listbox" aria-label="Día">
+                    {days.map((d) => {
+                      const closed = !clinic.hours[d.getDay()];
+                      const active = d.getTime() === day.getTime();
+                      return (
+                        <button
+                          key={d.toISOString()}
+                          disabled={closed}
+                          onClick={() => setDay(d)}
+                          className={cx("shrink-0 rounded-xl px-3.5 py-2 border text-center min-w-[68px]", active ? "bg-ink text-white border-ink" : "border-line hover:border-ink/40", closed && "opacity-35")}
+                        >
+                          <span className="block text-sm capitalize">{dayLabel(d)}</span>
+                          <span className="block font-display font-bold text-lg">{d.getDate()}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-5 grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {slots.map((t) => (
+                      <button
+                        key={t.toISOString()}
+                        onClick={() => {
+                          setStart(t);
+                          setStep("datos");
+                        }}
+                        className={cx("h-12 rounded-xl border font-semibold", start?.getTime() === t.getTime() ? "bg-carbon text-white border-carbon" : "border-line hover:border-carbon hover:text-carbon")}
+                      >
+                        {fmtTime(t.toISOString())}
+                      </button>
+                    ))}
+                  </div>
+                  {slots.length === 0 && <p className="mt-4 text-ink-soft">No quedan horarios este día. Prueba con otro día.</p>}
+                  <button className="mt-6 text-carbon font-semibold" onClick={() => setStep("servicio")}>Cambiar servicio</button>
+                </div>
+              )}
+
+              {step === "datos" && service && start && (
+                <div className="space-y-4">
+                  <p className="rounded-xl bg-enamel px-4 py-3">
+                    <b>{service.name}</b>
+                    <br />
+                    <span>{fmtDate(start.toISOString())}</span>, {fmtTime(start.toISOString())}
+                  </p>
+                  <Field label="DNI" hint={known ? "Ya eres paciente: completamos tus datos." : "8 dígitos. Lo usamos para encontrar tu historia."}>
+                    <Input inputMode="numeric" maxLength={8} value={form.dni} onChange={(e) => onDni(e.target.value)} autoFocus />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Nombres">
+                      <Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} autoComplete="given-name" />
+                    </Field>
+                    <Field label="Apellidos">
+                      <Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} autoComplete="family-name" />
+                    </Field>
+                  </div>
+                  <Field label="Celular (WhatsApp)" hint="Te escribiremos por aquí para confirmar.">
+                    <Input inputMode="tel" placeholder="9XX XXX XXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/[^\d ]/g, "") })} autoComplete="tel" />
+                  </Field>
+                  <Field label="Correo (opcional)" hint="Para entrar a tu cuenta de paciente.">
+                    <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
+                  </Field>
+                  {error && <p className="rounded-xl bg-caries-soft text-caries px-4 py-3 font-semibold" role="alert">{error}</p>}
+                  <div className="flex gap-3 pt-2">
+                    <Button variant="ghost" onClick={() => setStep("horario")}>Atrás</Button>
+                    <Button className="flex-1" size="lg" disabled={!datosOk || busy} onClick={() => (needsDeposit ? setStep("adelanto") : submit())}>
+                      {needsDeposit ? "Continuar al adelanto" : busy ? "Reservando…" : "Reservar cita"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {step === "adelanto" && service && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl bg-[#f4ecf7] p-5">
+                    <p className="text-[15px] text-ink-soft">Para separar tu horario, yapea o plinea</p>
+                    <p className="font-display text-4xl font-bold mt-1">{soles(deposit)}</p>
+                    <p className="mt-3">
+                      al número <b className="text-lg tracking-wide">{clinic.yapeNumber}</b>
+                      <br />a nombre de {clinic.yapeHolder}
+                    </p>
+                  </div>
+                  <p className="text-[15px] text-ink-soft">{clinic.depositPolicy}</p>
+                  <div className="flex gap-2" role="radiogroup" aria-label="Medio de pago">
+                    {(["yape", "plin"] as const).map((m) => (
+                      <button key={m} role="radio" aria-checked={dep.method === m} onClick={() => setDep({ ...dep, method: m })} className={cx("flex-1 h-11 rounded-xl border font-semibold capitalize", dep.method === m ? "border-carbon bg-carbon-soft text-carbon" : "border-line")}>
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                  <Field label="Captura del pago">
+                    <label className={cx("flex items-center gap-4 rounded-xl border-2 border-dashed p-4 cursor-pointer", dep.file ? "border-ok bg-ok-soft" : "border-line hover:border-carbon")}>
+                      <input type="file" accept="image/*" className="sr-only" onChange={(e) => setDep({ ...dep, file: e.target.files?.[0] })} />
+                      {dep.file ? <img src={URL.createObjectURL(dep.file)} alt="Captura subida" className="h-20 w-14 object-cover rounded-md" /> : <span className="h-20 w-14 rounded-md bg-enamel grid place-items-center text-2xl">+</span>}
+                      <span>{dep.file ? <><b>Captura lista.</b><br /><span className="text-sm">Toca para cambiarla</span></> : "Toca para subir la captura de tu Yape o Plin"}</span>
+                    </label>
+                  </Field>
+                  <Field label="Número de operación" hint="Aparece en tu captura. Así evitamos confusiones.">
+                    <Input inputMode="numeric" value={dep.op} onChange={(e) => setDep({ ...dep, op: e.target.value.replace(/\D/g, "") })} />
+                  </Field>
+                  <label className="flex gap-3 items-start">
+                    <input type="checkbox" className="mt-1 h-5 w-5 accent-carbon" checked={dep.accept} onChange={(e) => setDep({ ...dep, accept: e.target.checked })} />
+                    <span className="text-[15px]">Acepto la política del adelanto.</span>
+                  </label>
+                  {error && <p className="rounded-xl bg-caries-soft text-caries px-4 py-3 font-semibold">{error}</p>}
+                  <div className="flex gap-3 pt-2">
+                    <Button variant="ghost" onClick={() => setStep("datos")}>Atrás</Button>
+                    <Button className="flex-1" size="lg" disabled={!depOk || busy} onClick={submit}>{busy ? "Enviando…" : "Enviar adelanto y reservar"}</Button>
+                  </div>
+                </div>
+              )}
+
+              {step === "listo" && service && start && (
+                <div className="text-center py-4">
+                  <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }} className={cx("mx-auto h-20 w-20 rounded-full grid place-items-center text-4xl", result?.needsDeposit ? "bg-wait-soft text-wait" : "bg-ok-soft text-ok")} aria-hidden>
+                    {result?.needsDeposit ? "⏳" : "✓"}
+                  </motion.div>
+                  <h3 className="mt-4 text-3xl font-bold">{result?.needsDeposit ? "Reserva recibida" : "Cita reservada"}</h3>
+                  <p className="mt-2 text-lg">
+                    <span>{fmtDate(start.toISOString())}</span>, {fmtTime(start.toISOString())}
+                    <br />
+                    {service.name}
+                  </p>
+                  <p className="mt-3 text-ink-soft max-w-sm mx-auto">
+                    {result?.needsDeposit
+                      ? "Guardamos tu horario por 2 horas mientras el consultorio revisa tu adelanto. Te avisaremos por WhatsApp."
+                      : "Te enviaremos un recordatorio por WhatsApp un día antes."}
+                  </p>
+                  <div className="mt-6 flex flex-col gap-3">
+                    <a
+                      className="h-12 rounded-xl bg-[#1f9d55] text-white font-semibold grid place-items-center"
+                      target="_blank"
+                      rel="noreferrer"
+                      href={waLink(clinic.whatsappClinic, `Hola, soy ${form.firstName} ${form.lastName} (DNI ${form.dni}). Reservé ${service.name} para el ${fmtDate(start.toISOString()).toLowerCase()} a las ${fmtTime(start.toISOString())}.`)}
+                    >
+                      Avisar al consultorio por WhatsApp
+                    </a>
+                    <Button variant="ghost" onClick={onClose}>Cerrar</Button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </motion.div>
+    </div>
+  );
+}

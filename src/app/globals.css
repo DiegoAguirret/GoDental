@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Identidad visual: los colores del odontograma.
+   Azul = lo que ya está hecho (restauraciones), rojo = lo que falta tratar (caries).
+   Fondo esmalte, superficies rosa encía, texto tinta azul oscuro. */
+@theme {
+  --color-enamel: #f8fafc;
+  --color-paper: #ffffff;
+  --color-ink: #152036;
+  --color-ink-soft: #56627a;
+  --color-line: #dfe4ec;
+  --color-carbon: #2442d4;
+  --color-carbon-soft: #e6eafd;
+  --color-caries: #d63a3a;
+  --color-caries-soft: #fde8e8;
+  --color-gum: #f7dde0;
+  --color-gum-deep: #962d42;
+  --color-ok: #17805a;
+  --color-ok-soft: #e1f4ec;
+  --color-wait: #a96300;
+  --color-wait-soft: #fdf0d9;
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-pill: 999px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* Estilos base en su capa: así las clases de Tailwind (leading-*, tracking-*) sí pueden ajustarlos. */
+@layer base {
+  html {
+    color-scheme: light;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    background: var(--color-enamel);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.55;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.08;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+:focus-visible {
+  outline: 3px solid var(--color-carbon);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -30,8 +30,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files: nunca se suben (claves). Solo la plantilla sin valores.
 .env*
+!.env.example
+
+# herramientas locales (capturas del revisor de diseño, configuración del editor)
+/.taste-skill/
+/.claude/
+supabase/.temp/
 
 # vercel
 .vercel

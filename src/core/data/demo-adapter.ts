@@ -169,6 +169,9 @@ export const demoAdapter: DataAdapter = {
     return { userId: "demo", email: "demo@godental.local", superadmin: true, clinicIds: ids, roles: Object.fromEntries(ids.map((id) => [id, "admin" as const])) };
   },
   async signIn() {},
+  async signInWithGoogle() {
+    throw new DataError("En la demo no hace falta: ya entraste como administrador.");
+  },
   async signUp() {
     return { needsConfirmation: false };
   },

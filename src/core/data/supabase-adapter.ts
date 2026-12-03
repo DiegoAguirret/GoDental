@@ -177,6 +177,14 @@ export const supabaseAdapter: DataAdapter = {
     if (error) throw new DataError(error.message.includes("Invalid") ? "Correo o contraseña incorrectos." : error.message.includes("not confirmed") ? "Primero confirma tu correo: revisa tu bandeja de entrada." : error.message);
     emit();
   },
+  async signInWithGoogle() {
+    // Google ya verificó el correo, así que las invitaciones con ese correo se aceptan al volver.
+    const { error } = await sb().auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/ingresar`, queryParams: { prompt: "select_account" } },
+    });
+    if (error) throw new DataError("No se pudo abrir Google. Vuelve a intentarlo o entra con tu correo.");
+  },
   async signUp(email, password) {
     const { data, error } = await sb().auth.signUp({ email, password, options: { emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/ingresar` : undefined } });
     if (error) throw new DataError(error.message.includes("Password") ? "La contraseña debe tener al menos 8 caracteres." : error.message.includes("registered") ? "Ese correo ya tiene cuenta. Entra con tu contraseña." : error.message);

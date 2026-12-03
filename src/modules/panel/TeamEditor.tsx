@@ -52,7 +52,7 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
     <div className="grid lg:grid-cols-[1fr_380px] gap-8 items-start">
       <section aria-labelledby="equipo-titulo">
         <h2 id="equipo-titulo" className="text-2xl font-bold">Quiénes entran al panel</h2>
-        <p className="mt-1 text-ink-soft">Nadie entra sin invitación. Cada persona usa su propio correo y contraseña.</p>
+        <p className="mt-1 text-ink-soft">Nadie entra sin invitación. Cada persona entra con su propio correo: con su cuenta de Google o con una contraseña.</p>
         <ul className="mt-5 divide-y divide-line border-y border-line">
           {!team && <li className="py-4 text-ink-soft">Cargando…</li>}
           {team?.map((m) => (

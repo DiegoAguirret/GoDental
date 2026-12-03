@@ -114,8 +114,22 @@ function Credentials({ mode, setMode }: { mode: "entrar" | "activar"; setMode: (
     <>
       <h1 className="text-[clamp(2.2rem,4vw,3rem)] font-extrabold">{entrar ? "Ingresar" : "Activa tu cuenta"}</h1>
       <p className="mt-3 text-[18px] text-ink-soft">
-        {entrar ? "Para el equipo de los consultorios. Entra con tu correo y tu contraseña." : "Si el dentista a cargo te invitó, crea aquí tu contraseña. Usa el mismo correo con el que te invitaron."}
+        {entrar ? "Para el equipo de los consultorios. Entra con tu cuenta de Google o con tu correo y contraseña." : "Si te invitaron a un consultorio, entra con la cuenta de Google de ese correo, o crea aquí una contraseña. Usa el mismo correo con el que te invitaron."}
       </p>
+      {data.kind === "supabase" && (
+        <>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => run(() => data.signInWithGoogle())}
+            className="mt-8 w-full h-14 rounded-[4px] border border-line bg-white font-semibold text-ink inline-flex items-center justify-center gap-3 hover:bg-enamel disabled:opacity-60 transition-colors"
+          >
+            <GoogleMark />
+            Continuar con Google
+          </button>
+          <p className="mt-6 text-center text-[15px] text-ink-soft">o con tu correo</p>
+        </>
+      )}
       <form
         className="mt-8 space-y-4"
         onSubmit={(e) => {
@@ -145,6 +159,18 @@ function Credentials({ mode, setMode }: { mode: "entrar" | "activar"; setMode: (
         </button>
       </div>
     </>
+  );
+}
+
+// La "G" de Google, en sus colores oficiales (así lo piden sus reglas de marca para este botón).
+function GoogleMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
   );
 }
 

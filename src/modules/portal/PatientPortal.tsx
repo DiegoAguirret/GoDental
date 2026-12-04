@@ -183,8 +183,8 @@ function Dashboard({ clinic, creds, onLogout }: { clinic: Clinic; creds: Creds; 
       )}
 
       {promos && promos.length > 0 && (
-        <section className="rounded-3xl bg-gum p-6">
-          <h2 className="text-2xl font-bold text-gum-deep">Promociones para ti</h2>
+        <section className="rounded-3xl bg-sand p-6">
+          <h2 className="text-2xl font-bold text-sand-deep">Promociones para ti</h2>
           <ul className="mt-3 space-y-3">
             {promos.map((p) => (
               <li key={p.id}><b>{p.title}</b><br />{p.body}</li>

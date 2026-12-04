@@ -56,7 +56,7 @@ export function PatientFile({ params }: { params: Promise<{ id: string }> }) {
             </p>
           )}
         </div>
-        <a className="h-11 px-4 rounded-xl bg-[#1f9d55] text-white font-semibold grid place-items-center" href={waLink(patient.phone, `Hola ${patient.firstName}, te escribimos de ${clinic.name}.`)} target="_blank" rel="noreferrer">WhatsApp</a>
+        <a className="h-11 px-4 rounded-xl bg-wa text-white font-semibold grid place-items-center" href={waLink(patient.phone, `Hola ${patient.firstName}, te escribimos de ${clinic.name}.`)} target="_blank" rel="noreferrer">WhatsApp</a>
       </div>
       {patient.allergies && <p className="mt-4 rounded-xl bg-caries-soft text-caries px-4 py-2.5 font-semibold">Alergia: {patient.allergies}</p>}
 
@@ -170,7 +170,7 @@ function Budget({ patient, chart }: { patient: Patient; chart: ChartState }) {
             <span>Total{approx && " aproximado"}</span>
             <span className="font-display text-2xl tabular-nums">{soles(budgetTotal(lines))}</span>
           </p>
-          <a className="mt-4 h-11 rounded-xl bg-[#1f9d55] text-white font-semibold grid place-items-center" href={waLink(patient.phone, budgetMessage(patient.firstName, clinic.name, lines))} target="_blank" rel="noreferrer">
+          <a className="mt-4 h-11 rounded-xl bg-wa text-white font-semibold grid place-items-center" href={waLink(patient.phone, budgetMessage(patient.firstName, clinic.name, lines))} target="_blank" rel="noreferrer">
             Enviar por WhatsApp
           </a>
         </>

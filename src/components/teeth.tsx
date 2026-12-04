@@ -178,7 +178,7 @@ function gumPath(teeth: PlacedTooth[]) {
 
 const SPARKS = Array.from({ length: 10 }, (_, i) => {
   const a = (i / 10) * Math.PI * 2;
-  return { dx: Math.cos(a), dy: Math.sin(a), c: ["#f2b8c0", "#ffffff", "#8fa2ec"][i % 3], r: i % 2 ? 2.2 : 3 };
+  return { dx: Math.cos(a), dy: Math.sin(a), c: ["#d8c3a0", "#ffffff", "#8fa2ec"][i % 3], r: i % 2 ? 2.2 : 3 };
 });
 
 // Las dos arcadas como se ven en la boca: superior arriba (incisivos al frente), inferior abajo.
@@ -198,7 +198,7 @@ export function DentalArch({ arches = ["upper", "lower"], selected, onPick, mark
     const xs = out.map((t) => t.x), ys = out.map((t) => t.y);
     return { teeth: out, upper: up, lower: lowPlaced, box: { x: Math.min(...xs) - pad, y: Math.min(...ys) - pad, w: Math.max(...xs) - Math.min(...xs) + pad * 2, h: Math.max(...ys) - Math.min(...ys) + pad * 2 } };
   }, [arches, playful]);
-  const ink = tone === "dark" && !playful ? "#ffffff" : "#152036";
+  const ink = tone === "dark" && !playful ? "#ffffff" : "#0e1a2e";
   const enamel = playful ? `url(#en${uid})` : tone === "dark" ? "rgba(255,255,255,0.1)" : "#ffffff";
   const interactive = !!onPick;
   const sel = teeth.find((t) => t.n === selected);
@@ -216,7 +216,7 @@ export function DentalArch({ arches = ["upper", "lower"], selected, onPick, mark
           </radialGradient>
           <radialGradient id={`sel${uid}`} cx="38%" cy="32%" r="75%">
             <stop offset="0%" stopColor="#5b74ff" />
-            <stop offset="100%" stopColor="#1b35b3" />
+            <stop offset="100%" stopColor="#1c36a8" />
           </radialGradient>
           <filter id={`sh${uid}`} x="-30%" y="-30%" width="160%" height="160%">
             <feDropShadow dx="0" dy="1.6" stdDeviation="1.3" floodColor="#3a0d1a" floodOpacity="0.35" />
@@ -240,9 +240,9 @@ export function DentalArch({ arches = ["upper", "lower"], selected, onPick, mark
         const isSel = selected === t.n;
         const isHover = hover === t.n;
         const mark = marks[t.n];
-        const fill = isSel ? (playful ? `url(#sel${uid})` : "#2442d4") : mark ? MARK_FILL[mark] : isHover && !playful ? "#e6eafd" : enamel;
+        const fill = isSel ? (playful ? `url(#sel${uid})` : "#2442d4") : mark ? MARK_FILL[mark] : isHover && !playful ? "#e8ecfb" : enamel;
         const lines = isSel ? "#ffffff" : mark && mark !== "ausente" ? "#ffffff" : playful ? "#9aa6ba" : ink;
-        const outline = isSel ? "#1b35b3" : playful ? (isHover ? "#2442d4" : "#b9c2d2") : ink;
+        const outline = isSel ? "#1c36a8" : playful ? (isHover ? "#2442d4" : "#b9c2d2") : ink;
         return (
           <motion.g
             key={t.n}
@@ -306,7 +306,7 @@ export function DentalArch({ arches = ["upper", "lower"], selected, onPick, mark
               <motion.circle key={i} r={p.r} fill={p.c} initial={{ cx: sel.x, cy: sel.y, opacity: 1 }} animate={{ cx: sel.x + p.dx * 30, cy: sel.y + p.dy * 30, opacity: 0 }} transition={{ duration: 0.7, ease: "easeOut", delay: 0.05 }} />
             ))}
           {playful && (
-            <motion.circle cx={sel.x} cy={sel.y} fill="none" stroke="#f2b8c0" strokeWidth={1.6} strokeDasharray="3 4" initial={{ r: 16, opacity: 0.8 }} animate={{ r: 24, opacity: 0 }} transition={{ duration: 1.2, repeat: Infinity, ease: "easeOut", delay: 0.6 }} />
+            <motion.circle cx={sel.x} cy={sel.y} fill="none" stroke="#d8c3a0" strokeWidth={1.6} strokeDasharray="3 4" initial={{ r: 16, opacity: 0.8 }} animate={{ r: 24, opacity: 0 }} transition={{ duration: 1.2, repeat: Infinity, ease: "easeOut", delay: 0.6 }} />
           )}
         </g>
       )}
@@ -320,7 +320,7 @@ export function ToothIcon({ kind, size = 40, fill = "#ffffff", accent, className
   const [w, d] = dims[kind];
   return (
     <svg width={size} height={size} viewBox="-22 -22 44 44" className={className} aria-hidden>
-      <ToothBody kind={kind} w={w} d={d} fill={accent ?? fill} stroke="#152036" groove={accent ? "#ffffff" : "#152036"} strokeWidth={2.2} grooveWidth={1.8} />
+      <ToothBody kind={kind} w={w} d={d} fill={accent ?? fill} stroke="#0e1a2e" groove={accent ? "#ffffff" : "#0e1a2e"} strokeWidth={2.2} grooveWidth={1.8} />
     </svg>
   );
 }
@@ -331,7 +331,7 @@ export const MOLAR_CROWN = MOLAR_CROWN_PATH;
 export function MolarMark({ seed, size = 40, className }: { seed: string; size?: number | string; className?: string }) {
   let h = 7;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const bg = ["#2442d4", "#152036", "#1b35b3"][h % 3];
+  const bg = ["#2442d4", "#0e1a2e", "#1c36a8"][h % 3];
   const cusp = [
     [15.6, 15.6],
     [32.4, 15.6],
@@ -341,7 +341,7 @@ export function MolarMark({ seed, size = 40, className }: { seed: string; size?:
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
       <path d={MOLAR_CROWN} fill={bg} />
-      <circle cx={cusp[0]} cy={cusp[1]} r={5.2} fill="#f2b8c0" />
+      <circle cx={cusp[0]} cy={cusp[1]} r={5.2} fill="#d8c3a0" />
       <path d="M24 12.5v8M24 27.5v8M12.5 24h8M27.5 24h8" stroke="#ffffff" strokeWidth={2.4} strokeLinecap="round" />
       <circle cx={24} cy={24} r={2.6} fill="#ffffff" />
     </svg>

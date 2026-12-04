@@ -72,7 +72,7 @@ export default function AgendaPage() {
                 {a.status === "por_verificar" && <Link href="/panel/adelantos" className="h-9 px-3 rounded-lg bg-wait-soft text-wait font-semibold text-sm grid place-items-center">Revisar adelanto</Link>}
                 {a.status === "reservada" && !past && (
                   <>
-                    <a href={reminder(a)} target="_blank" rel="noreferrer" className="h-9 px-3 rounded-lg bg-[#1f9d55] text-white font-semibold text-sm grid place-items-center">Enviar recordatorio</a>
+                    <a href={reminder(a)} target="_blank" rel="noreferrer" className="h-9 px-3 rounded-lg bg-wa text-white font-semibold text-sm grid place-items-center">Enviar recordatorio</a>
                     <Button size="sm" variant="soft" onClick={() => appointmentsApi.setStatus(a.id, "confirmada")}>Marcar confirmada</Button>
                   </>
                 )}

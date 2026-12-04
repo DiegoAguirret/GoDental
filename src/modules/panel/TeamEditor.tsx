@@ -13,10 +13,12 @@ const ROLES: { id: StaffRole; label: string; detail: string }[] = [
 
 export const roleLabel = (r: StaffRole) => ROLES.find((x) => x.id === r)!.label;
 
-// Mensaje listo para mandar por WhatsApp a la persona invitada.
-export function inviteMessage(clinicName: string, email: string) {
-  const url = `${typeof window !== "undefined" ? window.location.origin : ""}/ingresar`;
-  return `Hola, te invité al panel de ${clinicName} en GoDental. Entra a ${url}, elige «Activar mi cuenta» y usa este correo: ${email}`;
+// Mensaje listo para mandar por WhatsApp a la persona invitada. El enlace lleva el consultorio (?c=slug):
+// así la pantalla de ingreso y el correo de confirmación dicen quién la invitó.
+export function inviteMessage(clinic: Pick<Clinic, "name" | "slug">, email: string, role?: StaffRole) {
+  const url = `${typeof window !== "undefined" ? window.location.origin : ""}/ingresar?c=${encodeURIComponent(clinic.slug)}`;
+  const como = role ? ` como ${roleLabel(role).toLowerCase()}` : "";
+  return `Hola, ${clinic.name} te invitó a su panel en GoDental${como}. Entra a ${url} con este correo: ${email}. Si es de Gmail, pulsa «Continuar con Google»; si no, elige «Activar mi cuenta» y crea una contraseña.`;
 }
 
 export function TeamEditor({ clinic }: { clinic: Clinic }) {
@@ -32,7 +34,7 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
     try {
       const email = f.email.trim().toLowerCase();
       await data.invite(email, f.role, clinic.id);
-      setMsg({ ok: true, text: `Invitación lista para ${email}. Avísale para que active su cuenta.`, share: inviteMessage(clinic.name, email) });
+      setMsg({ ok: true, text: `Invitación lista para ${email}. Avísale para que active su cuenta.`, share: inviteMessage(clinic, email, f.role) });
       setF({ email: "", role: f.role });
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : "No se pudo invitar." });
@@ -66,7 +68,7 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
                 </p>
               </div>
               {m.pending && (
-                <a className="h-9 px-3 rounded-[4px] border border-line text-sm font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(clinic.name, m.email))}`}>
+                <a className="h-9 px-3 rounded-xl border border-line text-sm font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(clinic, m.email, m.role))}`}>
                   Reenviar por WhatsApp
                 </a>
               )}
@@ -78,14 +80,14 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
         </ul>
       </section>
 
-      <form onSubmit={invite} className="rounded-[4px] bg-paper border border-line p-5 space-y-4" aria-labelledby="invitar-titulo">
+      <form onSubmit={invite} className="rounded-xl bg-paper border border-line p-5 space-y-4" aria-labelledby="invitar-titulo">
         <h2 id="invitar-titulo" className="text-xl font-bold">Invitar a alguien</h2>
         <Field label="Correo de la persona"><Input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="nombre@correo.com" /></Field>
         <fieldset>
           <legend className="text-sm font-semibold mb-1.5">Qué podrá hacer</legend>
           <div className="space-y-2">
             {ROLES.map((r) => (
-              <label key={r.id} className={cx("flex gap-3 rounded-[4px] border p-3 cursor-pointer", f.role === r.id ? "border-carbon bg-carbon-soft/50" : "border-line hover:bg-ink/[0.03]")}>
+              <label key={r.id} className={cx("flex gap-3 rounded-xl border p-3 cursor-pointer", f.role === r.id ? "border-carbon bg-carbon-soft/50" : "border-line hover:bg-ink/[0.03]")}>
                 <input type="radio" name="rol" className="mt-1 h-4 w-4 accent-carbon" checked={f.role === r.id} onChange={() => setF({ ...f, role: r.id })} />
                 <span>
                   <b className="block">{r.label}</b>
@@ -96,7 +98,7 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
           </div>
         </fieldset>
         {msg && (
-          <div className={cx("rounded-[4px] px-4 py-3 font-semibold", msg.ok ? "bg-ok-soft text-ok" : "bg-caries-soft text-caries")} role={msg.ok ? "status" : "alert"}>
+          <div className={cx("rounded-xl px-4 py-3 font-semibold", msg.ok ? "bg-ok-soft text-ok" : "bg-caries-soft text-caries")} role={msg.ok ? "status" : "alert"}>
             {msg.text}
             {msg.share && (
               <a className="mt-2 block underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(msg.share)}`}>Enviarle el aviso por WhatsApp</a>

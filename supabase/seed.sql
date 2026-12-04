@@ -19,7 +19,7 @@ begin
   if exists (select 1 from public.clinics) then return; end if;
 
   insert into public.clinics (id, slug, name, tagline, logo_url, photos, district, address, map_query, whatsapp_clinic, whatsapp_doctor, yape_number, yape_holder, deposit_policy, hours, slot_minutes, plan, features) values
-  (c1, 'cuspide', 'Cúspide Dental', 'Tu dentista del barrio', '/demo/logo-cuspide.svg',
+  (c1, 'cuspide', 'Cúspide Dental', 'Tu sonrisa, en manos expertas', '/demo/logo-cuspide.svg',
    array['/demo/dental-clinic.webp','/demo/toothbrush-toothpaste-dental-care-571741-cropped.jpg','/demo/lima-peru-streets-parks.jpg','/demo/dentist-chair.jpg','/demo/dental-instrument-to-remove-calculus-1.jpg'],
    'San Martín de Porres, Lima', 'Av. Ejemplo 123, 2.º piso (frente al parque)', 'Parque Naranjal, San Martín de Porres, Lima',
    '51900000001', '51900000002', '900 000 001', 'Dra. Ana Torres',

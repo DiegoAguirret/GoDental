@@ -91,7 +91,7 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
             exit={{ opacity: 0, y: 24 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setOpen((o) => !o)}
-            className="fixed bottom-5 right-5 z-40 h-15 rounded-full bg-ink text-white pl-4 pr-5 flex items-center gap-2.5 shadow-xl hover:bg-[#22304d]"
+            className="fixed bottom-[88px] lg:bottom-5 right-4 lg:right-5 z-40 h-15 rounded-full bg-ink text-white pl-4 pr-5 flex items-center gap-2.5 shadow-xl hover:bg-ink-2"
             aria-expanded={open}
             aria-controls="chat-panel"
           >
@@ -111,7 +111,7 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 420, damping: 34 }}
-            className="fixed z-40 bottom-24 right-3 left-3 sm:left-auto sm:right-5 sm:w-[380px] h-[min(600px,72vh)] bg-paper rounded-3xl shadow-2xl border border-line flex flex-col overflow-hidden"
+            className="fixed z-40 bottom-[160px] lg:bottom-24 right-3 left-3 sm:left-auto sm:right-5 sm:w-[380px] h-[min(600px,72vh)] bg-paper rounded-3xl shadow-2xl border border-line flex flex-col overflow-hidden"
             aria-label={`Asistente de ${clinic.name}`}
           >
             <header className="px-5 py-4 bg-ink text-white">

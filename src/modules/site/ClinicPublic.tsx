@@ -1,36 +1,49 @@
 "use client";
 
-import { use, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/core/useReducedMotion";
+import { useNow } from "@/core/useNow";
 import { data, useLive } from "@/core/data";
 import { dayLabel, fmtDate, fmtTime, soles, waLink } from "@/core/format";
+import { PRICE_NOTE, priceLabel } from "@/core/price";
 import { hasFeature } from "@/core/features";
 import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Promotion, type Service } from "@/core/types";
 import { DEMO_PHOTOS } from "./demo-credits";
 import { cx } from "@/components/ui";
 import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
-import { ToothIcon, kindOf, type ToothKind } from "@/components/teeth";
+import { DentalArch, ToothIcon, kindOf, type ToothKind } from "@/components/teeth";
+import { SearchButton, SearchIcon, SearchPalette, useSearchShortcut, type SearchItem } from "@/components/SearchPalette";
 import { Dental3D } from "@/modules/dental3d/Dental3D";
 import { toothName } from "@/modules/clinical/odontogram-model";
 import { BookingFlow } from "@/modules/booking/BookingFlow";
 import { ChatWidget } from "@/modules/bot/ChatWidget";
 import { depositAmount, freeSlots, nextDays } from "@/modules/scheduling/service";
-import { AnatomyScroll, HeroTooth, ImplantScroll } from "./three/Showcase";
+import { HeroTooth, TreatmentExplainer } from "./three/Showcase";
+
+// Página pública del consultorio. Todos los consultorios comparten esta plantilla, la paleta y la tipografía
+// de GoDental; cambian el logo, las fotos, los textos y los precios. Orden pensado como las webs de clínicas
+// mejor valoradas: reservar y ver precios primero, luego confianza (fotos, cómo funciona), después dudas.
 
 const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const BLUE = "#2442d4";
+const EASE = [0.2, 0.7, 0.2, 1] as const;
+const WRAP = "mx-auto w-full max-w-[1200px]";
+const SECTION = "px-5 sm:px-8 py-16 lg:py-24";
+const H2 = "text-[clamp(2rem,3.6vw,3.2rem)] font-extrabold leading-[1.05]";
+const LEAD = "mt-3 text-[17px] text-ink-soft max-w-[60ch]";
 // Un solo azul de oscuro a claro: el orden de los pasos se lee por el color.
 const STAGE_TONES = [
-  { bg: "#152036", fg: "#ffffff" },
-  { bg: "#1b35b3", fg: "#ffffff" },
+  { bg: "#0e1a2e", fg: "#ffffff" },
+  { bg: "#1c36a8", fg: "#ffffff" },
   { bg: "#2442d4", fg: "#ffffff" },
-  { bg: "#8fa2ec", fg: "#152036" },
-  { bg: "#d6ddfb", fg: "#152036" },
+  { bg: "#d6ddfb", fg: "#0e1a2e" },
 ];
-const H2 = "text-[clamp(2.2rem,4vw,3.6rem)] font-extrabold";
+
+const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+const openAssistant = () => window.dispatchEvent(new Event("abrir-asistente"));
 
 export function ClinicPublic({ slugParam }: { slugParam: Promise<{ slug: string }> }) {
   const { slug } = use(slugParam);
@@ -52,90 +65,145 @@ const wideScreen = () => typeof window !== "undefined" && window.innerWidth >= 1
 function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   const reduce = useReducedMotion() || !wideScreen();
   return (
-    <motion.div className={className} initial={reduce ? false : { y: 28 }} whileInView={{ y: 0 }} viewport={{ once: true, margin: "-8% 0px" }} transition={{ duration: 0.55, delay, ease: [0.2, 0.7, 0.2, 1] }}>
+    <motion.div className={className} initial={reduce ? false : { y: 24, opacity: 0.001 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, margin: "-8% 0px" }} transition={{ duration: 0.55, delay, ease: EASE }}>
       {children}
     </motion.div>
   );
 }
 
+const photosOf = (clinic: Clinic) => (clinic.photos ?? []).slice(0, MAX_CLINIC_PHOTOS);
+const photoAlt = (clinic: Clinic, url: string, i: number, n: number) => DEMO_PHOTOS[url]?.alt ?? `${clinic.name}, foto ${i + 1} de ${n}`;
+const placeOf = (clinic: Clinic) => clinic.district.split(",")[0];
+
 function ClinicPage({ clinic }: { clinic: Clinic }) {
   const params = useSearchParams();
+  const router = useRouter();
   // La pestaña lleva el nombre del consultorio (la página es suya, no de GoDental).
   useEffect(() => {
-    document.title = `${clinic.name}${clinic.district ? ` · ${clinic.district.split(",")[0]}` : ""}`;
-  }, [clinic.name, clinic.district]);
+    document.title = `${clinic.name}${clinic.district ? ` · ${placeOf(clinic)}` : ""}`;
+  }, [clinic]);
   const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
   const appointments = useLive(() => data.busy(clinic.id), [clinic.id]);
   const promos = useLive(() => data.list("promotions", { clinicId: clinic.id, active: true }), [clinic.id]);
   const [booking, setBooking] = useState<{ service?: Service; start?: Date } | null>(params.get("reservar") ? {} : null);
+  const [searching, setSearching] = useState(false);
+  const openSearch = useCallback(() => setSearching(true), []);
+  useSearchShortcut(openSearch);
 
   const sorted = useMemo(() => (services ?? []).filter((s) => s.bookable).sort((a, b) => a.order - b.order), [services]);
   const main = sorted[0];
   const canBook = hasFeature(clinic, "reservaOnline");
+  const hasBot = hasFeature(clinic, "botWeb");
+  const photos = photosOf(clinic);
   const infoLink = waLink(clinic.whatsappClinic, `Hola, quisiera más información sobre los servicios de ${clinic.name}.`);
-  const open = () => setBooking({});
+  const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinic.mapQuery)}`;
+  const book = (service?: Service) => setBooking({ service });
+
+  const sections = [
+    { id: "servicios", label: "Servicios y precios" },
+    ...(photos.length ? [{ id: "fotos", label: "Fotos" }] : []),
+    { id: "tratamientos", label: "Tratamientos" },
+    { id: "como-llegar", label: "Ubicación" },
+    { id: "preguntas", label: "Preguntas" },
+  ];
+
+  const items: SearchItem[] = [
+    ...(canBook ? [{ id: "reservar", group: "Acciones", label: "Reservar una cita", hint: "Elige tratamiento y horario", keywords: "cita turno agendar horario", run: () => book() }] : []),
+    { id: "whatsapp", group: "Acciones", label: "Escribir por WhatsApp", hint: "Se abre con el mensaje listo", keywords: "contacto telefono mensaje", run: () => window.open(infoLink, "_blank", "noreferrer") },
+    ...(hasBot ? [{ id: "asistente", group: "Acciones", label: "Preguntar al asistente", hint: "Responde al instante", keywords: "chat duda ayuda", run: openAssistant }] : []),
+    { id: "mapa", group: "Acciones", label: "Cómo llegar", hint: `${clinic.address}, ${placeOf(clinic)}`, keywords: "direccion mapa ubicacion google maps", run: () => scrollToId("como-llegar") },
+    ...sorted.map((s) => ({ id: `s-${s.id}`, group: "Tratamientos", label: s.name, hint: `${priceLabel(s)} · ${s.durationMin} min`, keywords: s.description, run: () => (canBook ? book(s) : scrollToId("servicios")) })),
+    { id: "sec-servicios", group: "Secciones", label: "Servicios y precios", keywords: "precio costo tarifa", run: () => scrollToId("servicios") },
+    ...(promos?.length ? [{ id: "sec-promos", group: "Secciones", label: "Promociones", keywords: "oferta descuento", run: () => scrollToId("promociones") }] : []),
+    { id: "sec-dolor", group: "Secciones", label: "¿Dónde te molesta?", hint: "Elige el diente y te orientamos", keywords: "dolor duele diente muela sensibilidad", run: () => scrollToId("donde-te-molesta") },
+    ...(photos.length ? [{ id: "sec-fotos", group: "Secciones", label: "Fotos del consultorio", run: () => scrollToId("fotos") }] : []),
+    { id: "sec-trat", group: "Secciones", label: "Conoce tu tratamiento", hint: "Muela por dentro e implante en 3D", keywords: "implante endodoncia caries capas", run: () => scrollToId("tratamientos") },
+    { id: "sec-horario", group: "Secciones", label: "Horario de atención", keywords: "hora abierto cerrado", run: () => scrollToId("como-llegar") },
+    { id: "sec-faq", group: "Secciones", label: "Preguntas frecuentes", keywords: "adelanto pago yape plin cancelar", run: () => scrollToId("preguntas") },
+    { id: "paciente", group: "Ingresar", label: "Mi cuenta de paciente", hint: "Citas, odontograma y archivos", keywords: "login dni codigo", run: () => router.push(`/paciente?c=${clinic.slug}`) },
+    { id: "equipo", group: "Ingresar", label: "Soy del consultorio", hint: "Agenda, pacientes y adelantos", keywords: "login panel doctor asistente", run: () => router.push("/ingresar") },
+  ];
 
   return (
-    <div className="flex-1 bg-enamel">
-      <Hero clinic={clinic} main={main} appointments={appointments} canBook={canBook} onPick={(start) => setBooking({ service: main, start })} onBook={open} />
-      {/* Primero lo que el vecino viene a buscar: precios, promociones, dónde queda y cómo reservar. Después, lo que explica. */}
-      <Statement clinic={clinic} services={sorted} />
-      <ServicesMenu services={sorted} canBook={canBook} onBook={(s) => setBooking({ service: s })} />
-      {promos && promos.length > 0 && <PromoBand promos={promos} canBook={canBook} onBook={open} />}
-      <Gallery clinic={clinic} />
-      <Location clinic={clinic} infoLink={infoLink} />
-      <Steps clinic={clinic} />
-      <PainFinder clinic={clinic} services={sorted} canBook={canBook} onBook={(s) => setBooking({ service: s })} />
-      <AnatomyScroll services={sorted} canBook={canBook} onBook={(s) => setBooking({ service: s })} />
-      <ImplantScroll askLink={waLink(clinic.whatsappDoctor, `Hola doctor(a), me falta una pieza y quisiera saber si un implante es mi caso.`)} />
-      <Coupon clinic={clinic} services={sorted} />
-      <Footer clinic={clinic} canBook={canBook} onBook={open} />
+    <div className="flex-1 bg-enamel pb-[76px] lg:pb-0">
+      <SiteHeader clinic={clinic} sections={sections} canBook={canBook} onBook={() => book()} onSearch={openSearch} />
+      <main>
+        <Hero clinic={clinic} main={main} appointments={appointments} canBook={canBook} photo={photos[0]} mapsLink={mapsLink} infoLink={infoLink} onPick={(start) => setBooking({ service: main, start })} onBook={() => book()} />
+        <ServicesSection services={sorted} canBook={canBook} onBook={book} />
+        {promos && promos.length > 0 && <PromoBand promos={promos} canBook={canBook} onBook={() => book()} />}
+        <PainFinder clinic={clinic} services={sorted} canBook={canBook} onBook={book} />
+        <Gallery clinic={clinic} />
+        <Steps clinic={clinic} />
+        <TreatmentExplainer services={sorted} canBook={canBook} onBook={book} askLink={waLink(clinic.whatsappDoctor, `Hola doctor(a), quisiera saber si un tratamiento es mi caso.`)} />
+        <Location clinic={clinic} infoLink={infoLink} mapsLink={mapsLink} />
+        <Faq clinic={clinic} services={sorted} />
+        <Ask clinic={clinic} services={sorted} hasBot={hasBot} />
+      </main>
+      <Footer clinic={clinic} canBook={canBook} onBook={() => book()} />
+      <MobileBar canBook={canBook} infoLink={infoLink} onBook={() => book()} />
 
-      {hasFeature(clinic, "botWeb") && <ChatWidget clinic={clinic} onBooking={open} />}
+      <SearchPalette open={searching} onClose={() => setSearching(false)} items={items} placeholder={`Busca en ${clinic.name}: limpieza, precios, horario…`} />
+      {hasBot && <ChatWidget clinic={clinic} onBooking={() => book()} />}
       {booking && <BookingFlow clinic={clinic} initialService={booking.service} initialStart={booking.start} onClose={() => setBooking(null)} />}
     </div>
   );
 }
 
-// ---------- Portada: la tarjeta del consultorio junto al sillón ----------
+// ---------- Barra superior fija: secciones, buscador, ingreso y reserva siempre a la mano ----------
 
-// Acceso para pacientes y personal, visible desde la portada.
+function useScrolled(px = 8) {
+  const [s, setS] = useState(false);
+  useEffect(() => {
+    const on = () => setS(window.scrollY > px);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [px]);
+  return s;
+}
+
+function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!open) return;
+    const out = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && close();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
+    document.addEventListener("mousedown", out);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", out);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open, close, ref]);
+}
+
 function LoginMenu({ clinic }: { clinic: Clinic }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, close, ref);
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="h-11 px-5 rounded-full bg-ink text-white font-semibold text-[15px] hover:bg-[#22304d] active:scale-95 transition-transform">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-[15px] font-semibold text-ink hover:bg-ink/5">
         Ingresar
+        <motion.span aria-hidden animate={{ rotate: open ? 180 : 0 }} className="text-[12px]">▾</motion.span>
       </button>
       <AnimatePresence>
         {open && (
           <motion.div
             role="menu"
-            initial={{ opacity: 0, y: -8, scale: 0.96 }}
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 500, damping: 32 }}
-            className="absolute right-0 top-[calc(100%+8px)] z-30 w-72 origin-top-right rounded-[4px] bg-paper p-2 shadow-[0_24px_48px_-16px_rgba(21,32,54,.35)]"
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 520, damping: 34 }}
+            className="absolute right-0 top-[calc(100%+8px)] z-50 w-72 origin-top-right rounded-2xl border border-line bg-paper p-2 shadow-[var(--shadow-lift)]"
           >
-            <a role="menuitem" href={`/paciente?c=${clinic.slug}`} className="block rounded-[4px] px-4 py-3 hover:bg-enamel">
-              <b className="block text-[17px]">Soy paciente</b>
-              <span className="text-[15px]">Mis citas, mi odontograma y mis archivos</span>
+            <a role="menuitem" href={`/paciente?c=${clinic.slug}`} className="block rounded-xl px-4 py-3 hover:bg-enamel">
+              <b className="block text-[16px]">Soy paciente</b>
+              <span className="text-[14px] text-ink-soft">Mis citas, mi odontograma y mis archivos</span>
             </a>
-            <a role="menuitem" href="/ingresar" className="block rounded-[4px] px-4 py-3 hover:bg-enamel">
-              <b className="block text-[17px]">Soy del consultorio</b>
-              <span className="text-[15px]">Agenda, pacientes y adelantos</span>
+            <a role="menuitem" href="/ingresar" className="block rounded-xl px-4 py-3 hover:bg-enamel">
+              <b className="block text-[16px]">Soy del consultorio</b>
+              <span className="text-[14px] text-ink-soft">Agenda, pacientes y adelantos</span>
             </a>
           </motion.div>
         )}
@@ -144,9 +212,136 @@ function LoginMenu({ clinic }: { clinic: Clinic }) {
   );
 }
 
-function Hero({ clinic, main, appointments, canBook, onPick, onBook }: { clinic: Clinic; main?: Service; appointments?: Appointment[]; canBook: boolean; onPick: (d: Date) => void; onBook: () => void }) {
+function SiteHeader({ clinic, sections, canBook, onBook, onSearch }: { clinic: Clinic; sections: { id: string; label: string }[]; canBook: boolean; onBook: () => void; onSearch: () => void }) {
+  const scrolled = useScrolled();
+  const [menu, setMenu] = useState(false);
+  return (
+    <header className={cx("sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300", scrolled ? "border-b border-line bg-paper/90 backdrop-blur-md" : "border-b border-transparent bg-enamel")}>
+      <div className={cx(WRAP, "flex h-[72px] items-center justify-between gap-4 px-5 sm:px-8 xl:px-0")}>
+        <a href="#inicio" className="min-w-0 text-[19px]" aria-label={`${clinic.name}, inicio`}>
+          <ClinicLogo clinic={clinic} size={40} />
+        </a>
+        <nav aria-label="Secciones" className="hidden lg:flex items-center gap-1 text-[15px] font-semibold">
+          {sections.map((s) => (
+            <a key={s.id} href={`#${s.id}`} className="rounded-xl px-3 py-2 text-ink/80 hover:bg-ink/5 hover:text-ink">
+              {s.label}
+            </a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <SearchButton onClick={onSearch} label="Buscar" className="max-lg:w-11 max-lg:justify-center max-lg:px-0" />
+          <div className="hidden lg:block">
+            <LoginMenu clinic={clinic} />
+          </div>
+          {canBook && (
+            <button onClick={onBook} className="hidden sm:inline-flex h-11 items-center rounded-xl bg-carbon px-5 text-[15px] font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition">
+              Reservar cita
+            </button>
+          )}
+          <button onClick={() => setMenu(true)} aria-label="Abrir menú" aria-expanded={menu} className="lg:hidden grid h-11 w-11 place-items-center rounded-xl border border-line bg-paper">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {menu && (
+          <motion.div className="fixed inset-0 z-[60] bg-ink/40 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenu(false)}>
+            <motion.nav
+              aria-label="Menú"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 38 }}
+              className="absolute right-0 top-0 flex h-full w-[min(360px,88vw)] flex-col bg-paper p-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-display text-[17px] font-bold">Menú</span>
+                <button onClick={() => setMenu(false)} className="h-10 rounded-xl px-3 font-semibold hover:bg-enamel">Cerrar</button>
+              </div>
+              <ul className="mt-4 divide-y divide-line">
+                {sections.map((s) => (
+                  <li key={s.id}>
+                    <a href={`#${s.id}`} onClick={() => setMenu(false)} className="flex items-center justify-between py-3.5 text-[18px] font-semibold">
+                      {s.label} <span aria-hidden className="text-ink-soft">→</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-soft">Ingresar</p>
+              <a href={`/paciente?c=${clinic.slug}`} className="mt-2 rounded-xl bg-enamel px-4 py-3">
+                <b className="block">Soy paciente</b>
+                <span className="text-[14px] text-ink-soft">Mis citas y mi odontograma</span>
+              </a>
+              <a href="/ingresar" className="mt-2 rounded-xl bg-enamel px-4 py-3">
+                <b className="block">Soy del consultorio</b>
+                <span className="text-[14px] text-ink-soft">Agenda, pacientes y adelantos</span>
+              </a>
+              {canBook && (
+                <button onClick={() => { setMenu(false); onBook(); }} className="mt-auto h-13 rounded-xl bg-carbon font-semibold text-white">
+                  Reservar cita
+                </button>
+              )}
+            </motion.nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}
+
+// En el celular, reservar y escribir quedan siempre al alcance del pulgar.
+function MobileBar({ canBook, infoLink, onBook }: { canBook: boolean; infoLink: string; onBook: () => void }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+      <div className={cx("grid gap-2", canBook ? "grid-cols-[1fr_1.4fr]" : "grid-cols-1")}>
+        <a href={infoLink} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-wa font-semibold text-white">
+          <WaIcon /> WhatsApp
+        </a>
+        {canBook && (
+          <button onClick={onBook} className="h-12 rounded-xl bg-carbon font-semibold text-white active:scale-[0.98] transition">
+            Reservar cita
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function WaIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill="currentColor">
+      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
+    </svg>
+  );
+}
+
+// ---------- Portada: lo esencial y los horarios libres; al lado, el consultorio de verdad ----------
+
+const toMin = (s: string) => {
+  const [h, m] = s.split(":").map(Number);
+  return h * 60 + (m || 0);
+};
+
+function openStatus(clinic: Clinic, now: number): { open: boolean; text: string } {
+  const d = new Date(now);
+  const mins = d.getHours() * 60 + d.getMinutes();
+  const today = clinic.hours[d.getDay()];
+  if (today && mins >= toMin(today.open) && mins < toMin(today.close)) return { open: true, text: `Abierto ahora · hasta las ${today.close}` };
+  if (today && mins < toMin(today.open)) return { open: false, text: `Cerrado ahora · abre hoy a las ${today.open}` };
+  for (let i = 1; i <= 7; i++) {
+    const day = (d.getDay() + i) % 7;
+    const h = clinic.hours[day];
+    if (h) return { open: false, text: `Cerrado ahora · abre ${i === 1 ? "mañana" : `el ${DAYS[day].toLowerCase()}`} a las ${h.open}` };
+  }
+  return { open: false, text: "Sin horario publicado" };
+}
+
+function Hero({ clinic, main, appointments, canBook, photo, mapsLink, infoLink, onPick, onBook }: { clinic: Clinic; main?: Service; appointments?: Appointment[]; canBook: boolean; photo?: string; mapsLink: string; infoLink: string; onPick: (d: Date) => void; onBook: () => void }) {
   const reduce = useReducedMotion();
-  const today = clinic.hours[new Date().getDay()];
+  const now = useNow();
+  const status = openStatus(clinic, now);
   const upcoming = useMemo(() => {
     if (!main || !appointments) return [];
     const out: Date[] = [];
@@ -158,115 +353,121 @@ function Hero({ clinic, main, appointments, canBook, onPick, onBook }: { clinic:
   }, [main, appointments, clinic]);
   const [picked, setPicked] = useState(0);
   const slot = upcoming[Math.min(picked, Math.max(upcoming.length - 1, 0))];
+  const dep = main ? depositAmount(main) : 0;
 
   return (
-    <section id="inicio" className="grid lg:grid-cols-2 gap-3 p-3 lg:min-h-svh">
-      <div className="order-1 lg:order-2 relative h-[56svh] lg:h-[calc(100svh-24px)] lg:sticky lg:top-3 overflow-hidden rounded-[4px] bg-[#080f33]">
-        <HeroTooth />
-      </div>
-
-      <div className="order-2 lg:order-1 -mt-9 lg:mt-0 relative z-10 bg-paper rounded-[4px] flex flex-col">
-        <div className="px-5 sm:px-10 lg:px-[clamp(40px,4.7vw,68px)] pt-7 pb-8 flex-1 flex flex-col">
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-[22px]"><ClinicLogo clinic={clinic} size={52} /></span>
-            <LoginMenu clinic={clinic} />
-          </div>
-          <h1 className="mt-8 text-[clamp(2.5rem,5vw,4.75rem)] font-extrabold max-w-[13ch] leading-[0.98]" aria-label={clinic.tagline}>
+    <section id="inicio" className="px-5 sm:px-8 pt-6 pb-16 lg:pt-10 lg:pb-24">
+      <div className={cx(WRAP, "grid items-center gap-10 lg:grid-cols-12 lg:gap-14")}>
+        <div className="lg:col-span-6">
+          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-[14px] font-semibold">
+            <span className={cx("h-2 w-2 rounded-full", status.open ? "bg-ok" : "bg-ink-soft/50")} aria-hidden />
+            {status.text}
+          </p>
+          <h1 className="mt-6 text-[clamp(2.5rem,5.2vw,4.4rem)] font-extrabold leading-[1.02] tracking-[-0.035em] max-w-[14ch]" aria-label={clinic.tagline}>
             {clinic.tagline.split(" ").map((w, i) => (
               <span key={i} aria-hidden className="inline-block overflow-hidden align-bottom pb-[0.06em] mr-[0.22em]">
-                <motion.span className="inline-block" initial={reduce ? false : { y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.8, delay: 0.15 + i * 0.07, ease: [0.2, 0.7, 0.2, 1] }}>
+                <motion.span className="inline-block" initial={reduce ? false : { y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.75, delay: 0.1 + i * 0.06, ease: EASE }}>
                   {w}
                 </motion.span>
               </span>
             ))}
           </h1>
-          <p className="mt-6 text-[22px] max-w-[42ch]">
-            Consultorio dental en {clinic.district}. {today ? `Hoy atendemos de ${today.open} a ${today.close}.` : "Hoy no atendemos; reserva para otro día."}
+          <p className="mt-5 text-[19px] text-ink-soft max-w-[44ch]">
+            Consultorio dental en {clinic.district}. Precios a la vista y reserva en línea, con confirmación por WhatsApp.
           </p>
 
-          {canBook && main && (
-            <div className="mt-9 grid xl:grid-cols-[1fr_auto] gap-6 items-start">
-              <div>
-                <h2 className="text-[22px] font-bold">Horarios libres para {main.name.toLowerCase()}</h2>
-                <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Horarios libres">
-                  {upcoming.map((t, i) => (
-                    <button
-                      key={t.toISOString()}
-                      role="radio"
-                      aria-checked={i === picked}
-                      onClick={() => setPicked(i)}
-                      className={cx("rounded-[4px] px-3 py-2.5 text-left transition-colors active:translate-y-px", i === picked ? "bg-ink text-white" : "bg-enamel hover:bg-carbon-soft")}
-                    >
-                      <span className="block text-[15px]">{dayLabel(t)}</span>
-                      <span className="block font-display text-[22px] font-bold">{fmtTime(t.toISOString())}</span>
-                    </button>
-                  ))}
-                  {!appointments && Array.from({ length: 6 }, (_, i) => <span key={i} className="h-[68px] rounded-[4px] bg-enamel animate-pulse" aria-hidden />)}
-                </div>
-                {appointments && upcoming.length === 0 && <p className="mt-3">Esta semana está llena. Abre la reserva para ver más días.</p>}
+          {canBook && main ? (
+            <div className="mt-8 rounded-3xl border border-line bg-paper p-4 sm:p-5 shadow-[var(--shadow-soft)]">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-[17px] font-bold">Próximos horarios · {main.name}</h2>
+                <button onClick={onBook} className="shrink-0 text-[15px] font-semibold text-carbon hover:underline underline-offset-4">Ver todos</button>
               </div>
-              {slot && <AppointmentCard clinic={clinic} service={main} start={slot} onBook={() => onPick(slot)} />}
+              <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Horarios libres">
+                {upcoming.map((t, i) => (
+                  <button
+                    key={t.toISOString()}
+                    role="radio"
+                    aria-checked={i === picked}
+                    onClick={() => setPicked(i)}
+                    className={cx("rounded-xl px-3 py-2 text-left transition-colors active:translate-y-px", i === picked ? "bg-ink text-white" : "bg-enamel hover:bg-carbon-soft")}
+                  >
+                    <span className={cx("block text-[13px]", i === picked ? "text-white/75" : "text-ink-soft")}>{dayLabel(t)}</span>
+                    <span className="block font-display text-[19px] font-bold tabular-nums">{fmtTime(t.toISOString())}</span>
+                  </button>
+                ))}
+                {!appointments && Array.from({ length: 6 }, (_, i) => <span key={i} className="h-[60px] rounded-xl bg-enamel animate-pulse" aria-hidden />)}
+              </div>
+              {appointments && upcoming.length === 0 && <p className="mt-3 text-[15px]">Esta semana está llena. Abre la reserva para ver más días.</p>}
+              {slot && (
+                <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.p key={slot.toISOString()} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="text-[15px] leading-snug">
+                      <b className="block text-[16px]">{fmtDate(slot.toISOString())}, {fmtTime(slot.toISOString())}</b>
+                      <span className="text-ink-soft">{dep > 0 ? `Separas con ${soles(dep)} por Yape o Plin` : `${priceLabel(main)} · ${main.durationMin} min`}</span>
+                    </motion.p>
+                  </AnimatePresence>
+                  <button onClick={() => onPick(slot)} className="h-12 shrink-0 rounded-xl bg-carbon px-5 font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition">
+                    Reservar este horario
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={infoLink} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep"><WaIcon /> Pedir cita por WhatsApp</a>
+              <a href="#servicios" className="inline-flex h-12 items-center rounded-xl border border-line bg-paper px-5 font-semibold hover:border-ink/25">Ver precios</a>
             </div>
           )}
 
-          <nav className="mt-auto pt-10 flex flex-wrap gap-x-7 gap-y-2 text-[17px]" aria-label="Secciones">
-            <a href="#servicios" className="font-semibold hover:text-carbon">Servicios y precios</a>
-            <a href="#como-llegar" className="font-semibold hover:text-carbon">Cómo llegar</a>
-            <a href="#pregunta" className="font-semibold hover:text-carbon">Hacer una pregunta</a>
-            <a href="#donde-te-molesta" className="font-semibold hover:text-carbon">¿Dónde te molesta?</a>
-            <button onClick={() => window.dispatchEvent(new Event("abrir-asistente"))} className="font-semibold hover:text-carbon">Preguntar al asistente</button>
-            {canBook && <button onClick={onBook} className="font-semibold text-carbon hover:underline underline-offset-4">Ver todos los horarios</button>}
-          </nav>
+          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-ink-soft">
+            {["Precios referenciales a la vista", "Pagos con Yape, Plin o efectivo", "Recordatorio por WhatsApp"].map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden><path d="M4 10.5l4 4 8-9" fill="none" stroke="#2442d4" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="lg:col-span-6">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-night lg:aspect-[4/5]">
+            {photo ? (
+              <motion.img
+                src={photo}
+                alt={photoAlt(clinic, photo, 0, 1)}
+                className="absolute inset-0 h-full w-full object-cover"
+                initial={reduce ? false : { scale: 1.08, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 1.4, ease: EASE }}
+              />
+            ) : (
+              <HeroTooth />
+            )}
+            <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-paper/95 p-3 pl-4 shadow-[var(--shadow-soft)] backdrop-blur sm:inset-x-4 sm:bottom-4">
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{clinic.address}</p>
+                <p className="truncate text-[14px] text-ink-soft">{clinic.district}</p>
+              </div>
+              <a href={mapsLink} target="_blank" rel="noreferrer" className="shrink-0 rounded-xl bg-ink px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-ink-2">Cómo llegar</a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-// La tarjetita de cita que el consultorio de barrio entrega en papel, llenándose sola al elegir un horario.
-function AppointmentCard({ clinic, service, start, onBook }: { clinic: Clinic; service: Service; start: Date; onBook: () => void }) {
-  const reduce = useReducedMotion();
-  const dep = depositAmount(service);
-  return (
-    <div className="w-full xl:w-64 bg-gum rounded-[4px] p-4">
-      <LogoMark seed={clinic.slug} size={30} />
-      <AnimatePresence mode="wait">
-        <motion.div key={start.toISOString()} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
-          <p className="mt-3 font-display text-[36px] font-extrabold leading-tight">{fmtTime(start.toISOString())}</p>
-          <p className="text-[17px]">{fmtDate(start.toISOString())}</p>
-          <p className="text-[17px]">{service.name}</p>
-        </motion.div>
-      </AnimatePresence>
-      <p className="mt-2 text-[17px]">{dep > 0 ? `Separas con ${soles(dep)} por Yape` : `${soles(service.price)} · ${service.durationMin} min`}</p>
-      <button onClick={onBook} className="mt-4 w-full h-12 rounded-[4px] bg-carbon text-white font-semibold hover:bg-[#1b35b3] active:translate-y-px transition-[background-color,transform]">
-        Reservar este horario
-      </button>
-    </div>
-  );
-}
+// ---------- Servicios: buscador y categorías, como la carta de una clínica grande ----------
 
-// ---------- Declaración con miniaturas en la línea ----------
+const CATS: { id: string; label: string; re: RegExp }[] = [
+  { id: "prevencion", label: "Prevención", re: /consulta|diagn|limpieza|profila|control|fluor|sellant/ },
+  { id: "restauracion", label: "Restauración", re: /resina|curaci|endodon|corona|incrust/ },
+  { id: "estetica", label: "Estética", re: /blanque|carilla|estetic/ },
+  { id: "ortodoncia", label: "Ortodoncia", re: /ortodon|bracket|alineador/ },
+  { id: "cirugia", label: "Cirugía e implantes", re: /extracci|cirug|implante|cordal/ },
+];
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-function InlineTooth({ kind }: { kind: ToothKind }) {
-  return <ToothIcon kind={kind} accent={BLUE} className="!inline-block h-[0.95em] w-[0.95em] align-[-0.12em] mx-[0.08em]" />;
-}
-
-function Statement({ clinic, services }: { clinic: Clinic; services: Service[] }) {
-  const names = services.slice(1, 4).map((s) => s.name.toLowerCase());
-  if (names.length < 2) return null;
-  return (
-    <section className="px-5 sm:px-8 pt-20 pb-6 lg:pt-28 lg:pb-10" aria-label="Qué hacemos">
-      <Reveal>
-        <p className="mx-auto max-w-[min(60rem,100%)] text-[clamp(1.5rem,2.6vw,2.25rem)] font-display font-semibold leading-[1.22]">
-          Hacemos {names[0]} <InlineTooth kind="incisor" />, {names[1]} <InlineTooth kind="premolar" />
-          {names[2] ? <> y {names[2]} <InlineTooth kind="molar" /></> : null} para los vecinos de {clinic.district.split(",")[0]}, con el precio a la vista y la cita sin hacer cola.
-        </p>
-      </Reveal>
-    </section>
-  );
-}
-
-// Diente que acompaña a cada servicio en la carta.
 function serviceTooth(name: string, i: number): ToothKind {
   const n = name.toLowerCase();
   if (/limpieza|blanque/.test(n)) return "incisor";
@@ -276,7 +477,116 @@ function serviceTooth(name: string, i: number): ToothKind {
   return (["molar", "premolar", "incisor", "canine"] as ToothKind[])[i % 4];
 }
 
-// ---------- ¿Dónde te molesta?: toca el diente y te orientamos ----------
+const FIRST = 6;
+
+function ServicesSection({ services, canBook, onBook }: { services: Service[]; canBook: boolean; onBook: (s: Service) => void }) {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("todos");
+  const [all, setAll] = useState(false);
+  const cats = CATS.filter((c) => services.some((s) => c.re.test(norm(s.name))));
+  const filtered = services.filter((s) => {
+    const c = CATS.find((x) => x.id === cat);
+    if (c && !c.re.test(norm(s.name))) return false;
+    const words = norm(q).split(/\s+/).filter(Boolean);
+    return words.every((w) => norm(`${s.name} ${s.description}`).includes(w));
+  });
+  const narrowed = q.trim() !== "" || cat !== "todos";
+  const shown = narrowed || all ? filtered : filtered.slice(0, FIRST);
+
+  return (
+    <section id="servicios" className={cx(SECTION, "bg-paper")} aria-labelledby="servicios-titulo">
+      <div className={WRAP}>
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+          <Reveal className="lg:col-span-7">
+            <h2 id="servicios-titulo" className={H2}>Servicios y precios</h2>
+            <p className={LEAD}>{PRICE_NOTE}</p>
+          </Reveal>
+          <div className="lg:col-span-5">
+            <label className="relative block">
+              <span className="sr-only">Buscar tratamiento</span>
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft"><SearchIcon /></span>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar tratamiento: limpieza, resina…" className="h-12 w-full rounded-xl border border-line bg-enamel pl-11 pr-4 text-[16px] outline-none focus:border-carbon focus:bg-paper" />
+            </label>
+          </div>
+        </div>
+
+        {cats.length > 1 && (
+          <div className="mt-6 -mx-5 px-5 sm:mx-0 sm:px-0 scroll-row gap-2" role="tablist" aria-label="Categorías">
+            {[{ id: "todos", label: "Todos" }, ...cats].map((c) => (
+              <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)} className={cx("h-10 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition-colors", cat === c.id ? "bg-ink text-white" : "bg-enamel text-ink hover:bg-carbon-soft")}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <motion.ul layout className="mt-8 grid gap-3 md:grid-cols-2">
+          <AnimatePresence initial={false}>
+            {shown.map((s, i) => {
+              const dep = depositAmount(s);
+              return (
+                <motion.li key={s.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.25, ease: EASE }} className="group flex gap-4 rounded-2xl border border-line bg-paper p-5 transition-shadow hover:shadow-[var(--shadow-soft)]">
+                  <ToothIcon kind={serviceTooth(s.name, i)} size={44} accent={dep ? BLUE : undefined} className="shrink-0 transition-transform duration-500 group-hover:rotate-[14deg]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <h3 className="text-[19px] font-bold leading-snug">{s.name}</h3>
+                      <p className="font-display text-[19px] font-bold whitespace-nowrap tabular-nums">{priceLabel(s)}</p>
+                    </div>
+                    <p className="mt-1 text-[15px] text-ink-soft">{s.description} {s.durationMin} min.</p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      {dep > 0 ? <span className="rounded-full bg-sand px-2.5 py-1 text-[13px] font-semibold text-sand-deep">Separas con {soles(dep)}</span> : <span />}
+                      {canBook && (
+                        <button onClick={() => onBook(s)} className="h-9 rounded-lg px-3 text-[15px] font-semibold text-carbon hover:bg-carbon-soft">
+                          Reservar →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
+        </motion.ul>
+        {!shown.length && <p className="mt-8 text-ink-soft">No encontramos ese tratamiento. Escríbenos por WhatsApp y te orientamos.</p>}
+        {!narrowed && filtered.length > FIRST && (
+          <div className="mt-6 text-center">
+            <button onClick={() => setAll((a) => !a)} className="h-12 rounded-xl border border-line px-6 font-semibold hover:border-ink/25">
+              {all ? "Ver menos" : `Ver los ${filtered.length} tratamientos`}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ---------- Promociones: tarjetas que se deslizan, con vigencia y condiciones a la vista ----------
+
+function PromoBand({ promos, canBook, onBook }: { promos: Promotion[]; canBook: boolean; onBook: () => void }) {
+  return (
+    <section id="promociones" className={cx(SECTION, "bg-sand")} aria-labelledby="promos">
+      <div className={cx(WRAP, "grid gap-8 lg:grid-cols-12")}>
+        <Reveal className="lg:col-span-4">
+          <h2 id="promos" className={H2}>Promociones</h2>
+          <p className="mt-3 text-[17px] text-sand-deep max-w-[32ch]">Vigentes por tiempo limitado y sujetas a evaluación clínica.</p>
+          {canBook && <button onClick={onBook} className="mt-6 h-12 px-5 rounded-xl bg-ink text-white font-semibold hover:bg-ink-2 active:scale-[0.98] transition">Reservar con promoción</button>}
+        </Reveal>
+        <ul className="lg:col-span-8 -mx-5 px-5 sm:mx-0 sm:px-0 scroll-row gap-3">
+          {promos.map((p, i) => (
+            <li key={p.id} className="w-[84%] sm:w-[calc(50%-6px)] rounded-2xl bg-paper p-6">
+              <ToothIcon kind={(["molar", "incisor", "premolar"] as ToothKind[])[i % 3]} size={40} accent={i % 2 ? undefined : BLUE} />
+              <h3 className="mt-4 text-[21px] font-bold leading-tight">{p.title}</h3>
+              <p className="mt-2 text-[16px] text-ink-soft">{p.body}</p>
+              {p.validUntil && <p className="mt-4 inline-block rounded-full bg-sand px-3 py-1 text-[14px] font-semibold text-sand-deep">Válida hasta el {fmtDate(p.validUntil, { day: "numeric", month: "long" }).toLowerCase()}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+// ---------- ¿Dónde te molesta?: toca el diente (o elige la zona) y te orientamos ----------
 
 const SYMPTOMS: { id: string; label: string; match: RegExp; note: string }[] = [
   { id: "dolor", label: "Me duele", match: /consulta|diagn/, note: "El doctor revisa la pieza y te dice qué necesita. Si el dolor es fuerte o hay hinchazón, escríbele hoy mismo." },
@@ -285,6 +595,15 @@ const SYMPTOMS: { id: string; label: string; match: RegExp; note: string }[] = [
   { id: "encias", label: "Me sangran las encías", match: /limpieza/, note: "El sangrado suele deberse al sarro. Una limpieza profesional lo resuelve." },
   { id: "color", label: "Quiero que se vea más blanco", match: /blanque/, note: "Primero revisamos que no haya caries; luego el blanqueamiento es de una sesión." },
   { id: "chueco", label: "Está chueco", match: /ortodon/, note: "En la evaluación vemos si conviene brackets y te damos el presupuesto." },
+];
+// Atajos para quien prefiere no girar el modelo. «Derecha» es la derecha del paciente.
+const ZONES = [
+  { label: "Arriba · derecha", tooth: "16" },
+  { label: "Arriba · adelante", tooth: "11" },
+  { label: "Arriba · izquierda", tooth: "26" },
+  { label: "Abajo · derecha", tooth: "46" },
+  { label: "Abajo · adelante", tooth: "41" },
+  { label: "Abajo · izquierda", tooth: "36" },
 ];
 
 function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; services: Service[]; canBook: boolean; onBook: (s: Service) => void }) {
@@ -296,90 +615,98 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
   const step = !tooth ? 0 : !sym ? 1 : 2;
   const steps = ["Elige el diente", "¿Qué sientes?", "Tu recomendación"];
   const kindLabel: Record<ToothKind, string> = { incisor: "Los incisivos son los que más se ven al sonreír.", canine: "Los caninos guían la mordida.", premolar: "Los premolares trituran y suelen tener caries entre diente y diente.", molar: "Las muelas hacen la mayor parte de la masticación." };
-  const spring = { type: "spring" as const, stiffness: 420, damping: 26 };
+  const choose = (n: string) => {
+    setTooth(n);
+    setSymptom(null);
+  };
 
   return (
-    <section id="donde-te-molesta" className="bg-ink text-white px-5 sm:px-8 py-24 lg:py-32">
-      <div className="mx-auto max-w-[1280px] grid lg:grid-cols-12 gap-12 items-center">
+    <section id="donde-te-molesta" className="bg-night text-white px-5 sm:px-8 py-20 lg:py-28" aria-labelledby="molesta-titulo">
+      <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12 lg:gap-12 lg:items-center")}>
         <div className="lg:col-span-7 order-2 lg:order-1">
-          <Dental3D
-            selected={tooth}
-            onPick={(n) => { setTooth(n); setSymptom(null); }}
-            interaction="tooth"
-            view="mordida"
-            className="w-full"
-            canvasClassName="h-[360px] sm:h-[460px]"
-            caption="Gira el modelo y toca el diente. Tu lado derecho queda a la izquierda, como te ve el doctor."
-            label="Elige el diente que te molesta"
-          />
+          <div className="relative rounded-3xl bg-[radial-gradient(120%_90%_at_50%_20%,#1b2a5c_0%,#0a1430_70%)] p-3 sm:p-5">
+            <Dental3D
+              selected={tooth}
+              onPick={(n) => choose(n)}
+              interaction="tooth"
+              view="mordida"
+              angles={false}
+              autoRotate={!tooth}
+              className="w-full"
+              canvasClassName="h-[340px] sm:h-[440px]"
+              caption="Arrastra para girar y toca el diente. Tu derecha queda a la izquierda, como te ve el doctor."
+              label="Elige el diente que te molesta"
+            />
+            <AnimatePresence>
+              {!tooth && (
+                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute left-1/2 top-[46%] -translate-x-1/2 whitespace-nowrap rounded-full bg-white/15 px-4 py-2 text-[14px] font-semibold backdrop-blur">
+                  <motion.span aria-hidden className="mr-2 inline-block" animate={reduce ? undefined : { x: [-4, 4, -4] }} transition={{ duration: 1.8, repeat: Infinity }}>
+                    ↔
+                  </motion.span>
+                  Arrastra y toca un diente
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          <div className="mt-4">
+            <p className="text-[14px] font-semibold text-white/65">O elige la zona</p>
+            <div className="mt-2 -mx-5 px-5 sm:mx-0 sm:px-0 scroll-row gap-2 sm:flex-wrap">
+              {ZONES.map((z) => (
+                <button key={z.tooth} onClick={() => choose(z.tooth)} className={cx("h-10 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap transition-colors", tooth === z.tooth ? "bg-white text-ink" : "bg-white/10 hover:bg-white/20")}>
+                  {z.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <div className="lg:col-span-5 order-1 lg:order-2">
-          <h2 className="text-[clamp(2.2rem,4vw,3.6rem)] font-extrabold leading-[1.02]">¿Dónde te molesta?</h2>
-          <p className="mt-4 text-[17px] text-white/85 max-w-[44ch]">Toca el diente en el modelo y cuéntanos qué sientes. Te decimos con qué empezar.</p>
+          <h2 id="molesta-titulo" className={cx(H2, "text-white")}>¿Dónde te molesta?</h2>
+          <p className="mt-4 text-[17px] text-white/80 max-w-[44ch]">Toca el diente en el modelo y cuéntanos qué sientes. Te decimos con qué empezar.</p>
 
-          {/* progreso del juego: tres pasos */}
           <ol className="mt-8 grid grid-cols-3 gap-2" aria-label="Pasos">
             {steps.map((label, i) => (
-              <li key={label} className="text-[13px] sm:text-[15px]">
+              <li key={label} className="text-[13px] sm:text-[14px]">
                 <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
-                  <motion.div className="h-full bg-[#f2b8c0] origin-left" initial={false} animate={{ scaleX: step >= i ? 1 : 0 }} transition={{ duration: reduce ? 0 : 0.5, ease: [0.2, 0.7, 0.2, 1] }} />
+                  <motion.div className="h-full bg-gold origin-left" initial={false} animate={{ scaleX: step >= i ? 1 : 0 }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
                 </div>
                 <span className={cx("mt-2 block font-semibold transition-colors", step >= i ? "text-white" : "text-white/55")}>{label}</span>
               </li>
             ))}
           </ol>
 
-          <div className="mt-8 min-h-[320px]" aria-live="polite">
+          <div className="mt-8 min-h-[300px]" aria-live="polite">
             <AnimatePresence mode="wait">
               {!tooth ? (
                 <motion.div key="none" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                  <p className="text-[22px] font-display font-bold">Toca un diente para empezar.</p>
-                  <p className="mt-2 text-[15px] text-white/75">Puedes usar el dedo, el mouse o el teclado.</p>
+                  <p className="text-[21px] font-display font-bold">Toca un diente para empezar.</p>
+                  <p className="mt-2 text-[15px] text-white/70">Con el dedo, el mouse o los atajos de zona.</p>
                 </motion.div>
               ) : (
-                <motion.div key={tooth} initial={reduce ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={spring}>
-                  <div className="flex items-baseline gap-3">
-                    <motion.p initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 500, damping: 14 }} className="font-display text-[36px] font-extrabold leading-tight origin-left">
-                      Pieza {tooth}
-                    </motion.p>
-                  </div>
-                  <p className="text-[17px] text-white/85 first-letter:uppercase">{toothName(tooth)}. {kindLabel[kindOf(tooth)]}</p>
-                  <motion.div className="mt-6 flex flex-wrap gap-2" role="radiogroup" aria-label="Qué sientes" initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: reduce ? 0 : 0.05 } } }}>
+                <motion.div key={tooth} initial={reduce ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ type: "spring", stiffness: 420, damping: 30 }}>
+                  <p className="font-display text-[32px] font-extrabold leading-tight">Pieza {tooth}</p>
+                  <p className="text-[16px] text-white/80 first-letter:uppercase">{toothName(tooth)}. {kindLabel[kindOf(tooth)]}</p>
+                  <div className="mt-5 flex flex-wrap gap-2" role="radiogroup" aria-label="Qué sientes">
                     {SYMPTOMS.map((x) => (
-                      <motion.button
-                        key={x.id}
-                        role="radio"
-                        aria-checked={symptom === x.id}
-                        onClick={() => setSymptom(x.id)}
-                        variants={{ hidden: { opacity: 0, y: 12, scale: 0.9 }, show: { opacity: 1, y: 0, scale: 1 } }}
-                        whileHover={reduce ? undefined : { y: -2 }}
-                        whileTap={{ scale: 0.92 }}
-                        animate={symptom === x.id ? { scale: [1, 1.12, 1] } : undefined}
-                        className={cx("rounded-full px-4 h-11 text-[15px] font-semibold transition-colors", symptom === x.id ? "bg-white text-ink" : "bg-white/10 hover:bg-white/20")}
-                      >
+                      <button key={x.id} role="radio" aria-checked={symptom === x.id} onClick={() => setSymptom(x.id)} className={cx("rounded-full px-4 h-10 text-[14px] font-semibold transition-colors active:scale-95", symptom === x.id ? "bg-white text-ink" : "bg-white/10 hover:bg-white/20")}>
                         {x.label}
-                      </motion.button>
+                      </button>
                     ))}
-                  </motion.div>
+                  </div>
                   <AnimatePresence mode="wait">
                     {sym && suggestion && (
-                      <motion.div key={sym.id} initial={reduce ? false : { opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12 }} transition={{ type: "spring", stiffness: 300, damping: 22 }}>
-                        <div className="mt-6 rounded-[4px] bg-white text-ink p-5">
-                          <div>
-                            <p className="text-[15px]">Te recomendamos empezar con</p>
-                            <p className="font-display text-[22px] font-bold">{suggestion.name} · {suggestion.priceFrom ? "desde " : ""}{soles(suggestion.price)}</p>
-                            <p className="mt-2 text-[15px]">{sym.note}</p>
-                            <div className="mt-4 flex flex-wrap gap-2">
-                              {canBook && (
-                                <motion.button whileHover={reduce ? undefined : { scale: 1.03 }} whileTap={{ scale: 0.95 }} onClick={() => onBook(suggestion)} className="h-11 px-5 rounded-[4px] bg-carbon text-white font-semibold hover:bg-[#1b35b3]">
-                                  Reservar {suggestion.name.toLowerCase()}
-                                </motion.button>
-                              )}
-                              <a target="_blank" rel="noreferrer" href={waLink(clinic.whatsappDoctor, `Hola doctor(a), me molesta la pieza ${tooth} (${toothName(tooth)}): ${sym.label.toLowerCase()}.`)} className="h-11 px-5 rounded-[4px] bg-enamel font-semibold inline-flex items-center hover:bg-carbon-soft">Contarle al doctor</a>
-                            </div>
-                            <p className="mt-3 text-[13px] text-ink-soft">Es una orientación, no un diagnóstico: el doctor lo confirma al revisarte.</p>
-                          </div>
+                      <motion.div key={sym.id} initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ type: "spring", stiffness: 320, damping: 26 }} className="mt-6 rounded-2xl bg-paper text-ink p-5">
+                        <p className="text-[14px] text-ink-soft">Te recomendamos empezar con</p>
+                        <p className="font-display text-[21px] font-bold">{suggestion.name} · {priceLabel(suggestion)}</p>
+                        <p className="mt-2 text-[15px]">{sym.note}</p>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {canBook && (
+                            <button onClick={() => onBook(suggestion)} className="h-11 px-5 rounded-xl bg-carbon text-white font-semibold hover:bg-carbon-deep">
+                              Reservar {suggestion.name.toLowerCase()}
+                            </button>
+                          )}
+                          <a target="_blank" rel="noreferrer" href={waLink(clinic.whatsappDoctor, `Hola doctor(a), me molesta la pieza ${tooth} (${toothName(tooth)}): ${sym.label.toLowerCase()}.`)} className="h-11 px-5 rounded-xl bg-enamel font-semibold inline-flex items-center hover:bg-carbon-soft">Contarle al doctor</a>
                         </div>
+                        <p className="mt-3 text-[13px] text-ink-soft">Es una orientación, no un diagnóstico: el doctor lo confirma al revisarte.</p>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -394,243 +721,9 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
   );
 }
 
-// ---------- Servicios: carta en dos columnas; la viñeta es una pieza del odontograma ----------
+// ---------- Fotos: proporción 4:3 en todas (casi sin recorte); en el celular se deslizan ----------
 
-function ServicesMenu({ services, canBook, onBook }: { services: Service[]; canBook: boolean; onBook: (s: Service) => void }) {
-  return (
-    <section id="servicios" className="px-5 sm:px-8 py-14 lg:py-20">
-      <div className="mx-auto max-w-[1280px]">
-        <Reveal className="flex items-baseline justify-between gap-4">
-          <h2 className={H2}>Servicios y precios</h2>
-          <span className="text-[17px] whitespace-nowrap">{services.length} tratamientos</span>
-        </Reveal>
-        <p className="mt-3 text-[17px] max-w-[60ch]">El precio final se confirma en la consulta, según cada caso. Pagas en efectivo, Yape o Plin.</p>
-        <ul className="mt-12 grid md:grid-cols-2 gap-x-16 gap-y-10">
-          {services.map((s, i) => {
-            const dep = depositAmount(s);
-            return (
-              <li key={s.id}>
-                <Reveal delay={(i % 2) * 0.07} className="grid grid-cols-[56px_1fr] gap-5 group">
-                  <ToothIcon kind={serviceTooth(s.name, i)} size={56} accent={dep ? BLUE : undefined} className="transition-transform duration-500 group-hover:rotate-[18deg] group-hover:scale-110" />
-                  <div>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <h3 className="text-[22px] font-bold leading-snug">{s.name}</h3>
-                      <p className="font-display text-[22px] font-bold whitespace-nowrap">
-                        {s.priceFrom && <span className="text-[17px] font-normal">desde </span>}
-                        {soles(s.price)}
-                      </p>
-                    </div>
-                    <p className="mt-1 text-[17px] max-w-[44ch]">{s.description} {s.durationMin} min.</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
-                      {dep > 0 && <span className="text-[17px] text-gum-deep font-semibold">Separas con {soles(dep)}</span>}
-                      {canBook && (
-                        <button onClick={() => onBook(s)} className="text-[17px] font-semibold text-carbon hover:underline underline-offset-4">
-                          Reservar {s.name.toLowerCase()}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </Reveal>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-// ---------- Cómo funciona: acordeón horizontal de paneles azules ----------
-
-const UI_CARD = "rounded-[4px] bg-white text-ink p-5 w-full max-w-[340px]";
-
-function SlotsFragment() {
-  const times = ["09:00", "09:30", "10:30", "11:00", "15:00", "16:30"];
-  return (
-    <div data-ui className={UI_CARD}>
-      <p className="font-display font-bold text-[17px]">Mañana</p>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {times.map((t, i) => (
-          <span key={t} className={cx("rounded-[4px] px-2 py-2 text-center font-display font-bold text-[17px]", i === 2 ? "bg-carbon text-white" : "bg-enamel")}>{t}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function YapeFragment({ clinic }: { clinic: Clinic }) {
-  return (
-    <div data-ui className={UI_CARD}>
-      <p className="text-[15px]">Adelanto para separar</p>
-      <p className="font-display font-extrabold text-[36px] leading-tight">S/ 20</p>
-      <p className="text-[15px]">Yape o Plin al {clinic.yapeNumber}</p>
-      <div className="mt-4 flex items-center gap-3 rounded-[4px] bg-ok-soft px-3 py-2.5 text-ok font-semibold text-[15px]">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="11" fill="#17805a" /><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg> Captura recibida
-      </div>
-    </div>
-  );
-}
-
-function ReminderFragment({ clinic }: { clinic: Clinic }) {
-  return (
-    <div data-ui className="w-full max-w-[340px] rounded-[4px] bg-[#e7f6ea] p-4 text-ink">
-      <p className="rounded-[4px] bg-white px-3.5 py-3 text-[15px] leading-snug">
-        Hola Rosa, te recordamos tu cita de mañana a las 10:00 en {clinic.name}. ¿Confirmas?
-      </p>
-      <div className="mt-2 grid grid-cols-2 gap-2 text-[15px] font-semibold text-[#157a43]">
-        <span className="rounded-[4px] bg-white py-2 text-center">Sí, confirmo</span>
-        <span className="rounded-[4px] bg-white py-2 text-center">Cambiar hora</span>
-      </div>
-    </div>
-  );
-}
-
-function ChartFragment() {
-  return (
-    <div data-ui className={UI_CARD}>
-      <p className="font-display font-bold text-[17px]">Mi odontograma</p>
-      <Dental3D chart={{ "16": { surfaces: { O: "restauracion" } }, "26": { surfaces: { O: "restauracion" } }, "14": { surfaces: { O: "caries" } } }} view="superior" views={false} angles={false} interaction="none" autoRotate tone="light" footer={false} className="mt-2" canvasClassName="h-[200px]" label="Arcada superior con una caries y dos restauraciones" />
-      <p className="mt-2 text-[15px]"><b className="text-caries">1 por tratar</b> · <b className="text-carbon">2 tratadas</b></p>
-    </div>
-  );
-}
-
-function Steps({ clinic }: { clinic: Clinic }) {
-  const stages: { name: string; body: string; visual: ReactNode }[] = [
-    { name: "Eliges tu horario", body: "Ves los horarios libres de verdad y reservas en un minuto, sin llamar ni esperar respuesta.", visual: <SlotsFragment /> },
-    ...(hasFeature(clinic, "adelantoYape") ? [{ name: "Separas con Yape", body: "Solo si el tratamiento lo pide: yapeas el adelanto, subes la captura y el consultorio la confirma.", visual: <YapeFragment clinic={clinic} /> }] : []),
-    { name: "Te recordamos", body: "Un día antes te llega un WhatsApp para confirmar o cambiar la hora.", visual: <ReminderFragment clinic={clinic} /> },
-    { name: "Te atendemos", body: "Llegas, te sientas y el doctor ya tiene tu historia y tu odontograma a la mano.", visual: <ChartFragment /> },
-    { name: "Sigues tu boca", body: "En tu cuenta ves tus citas, lo que se hizo en cada visita y lo que falta tratar.", visual: <ChartFragment /> },
-  ];
-  const [open, setOpen] = useState(0);
-  const tones = STAGE_TONES.slice(STAGE_TONES.length - stages.length);
-  return (
-    <section className="px-5 sm:px-8 py-14 lg:py-20" id="como-funciona">
-      <div className="mx-auto max-w-[1280px]">
-        <div className="grid md:grid-cols-12 gap-6 items-end">
-          <Reveal className="md:col-span-5"><h2 className={H2}>Así de simple</h2></Reveal>
-          <Reveal className="md:col-start-7 md:col-span-6" delay={0.08}>
-            <p className="text-[17px] max-w-[58ch]">De la reserva al control, todo pasa por tu celular. El consultorio sigue siendo el de siempre, a la vuelta de tu casa.</p>
-          </Reveal>
-        </div>
-        <div className="mt-14 flex flex-col md:flex-row md:h-[460px] overflow-hidden rounded-[4px]">
-          {stages.map((st, i) => {
-            const active = i === open;
-            const tone = tones[i];
-            return (
-              <motion.div key={st.name} layout transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }} style={{ background: tone.bg, color: tone.fg }} className={cx("relative overflow-hidden", active ? "md:flex-[6]" : "md:flex-1")}>
-                {active ? (
-                  <div className="p-6 md:p-10 md:h-full grid md:grid-cols-2 gap-8 items-stretch">
-                    <div className="flex flex-col">
-                      <h3 className="text-[clamp(1.8rem,2.8vw,2.5rem)] font-extrabold leading-tight">{st.name}</h3>
-                      <p className="mt-auto pt-6 text-[22px] leading-snug max-w-[28ch]">{st.body}</p>
-                    </div>
-                    <motion.div key={st.name} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }} className="flex items-center justify-center md:justify-end">
-                      {st.visual}
-                    </motion.div>
-                  </div>
-                ) : (
-                  <button onClick={() => setOpen(i)} aria-expanded={false} className="w-full h-16 md:h-full text-left px-5 md:px-0 hover:brightness-110">
-                    <span className="md:absolute md:left-1/2 md:bottom-6 md:-translate-x-1/2 md:[writing-mode:vertical-rl] md:rotate-180 whitespace-nowrap text-[17px] font-bold">{st.name}</span>
-                  </button>
-                )}
-              </motion.div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ---------- Promociones: la franja rosa que parte la página ----------
-
-function PromoBand({ promos, canBook, onBook }: { promos: Promotion[]; canBook: boolean; onBook: () => void }) {
-  return (
-    <section className="bg-gum px-5 sm:px-8 py-20 lg:py-28" aria-labelledby="promos">
-      <div className="mx-auto max-w-[1280px] grid lg:grid-cols-12 gap-10">
-        <Reveal className="lg:col-span-4">
-          <h2 id="promos" className={cx(H2, "text-gum-deep")}>Este mes</h2>
-          {canBook && <button onClick={onBook} className="mt-6 h-12 px-5 rounded-[4px] bg-ink text-white font-semibold hover:bg-[#22304d] active:translate-y-px transition-[background-color,transform]">Aprovechar y reservar</button>}
-        </Reveal>
-        <div className="lg:col-span-8 grid sm:grid-cols-2 gap-10">
-          {promos.map((p, i) => (
-            <Reveal key={p.id} delay={i * 0.08}>
-              <ToothIcon kind={(["molar", "incisor", "premolar"] as ToothKind[])[i % 3]} size={48} accent={i % 2 ? undefined : BLUE} />
-              <h3 className="mt-4 text-[22px] font-bold leading-tight">{p.title}</h3>
-              <p className="mt-2 text-[17px]">{p.body}</p>
-              {p.validUntil && <p className="mt-2 text-[17px] text-gum-deep font-semibold">Hasta el {fmtDate(p.validUntil, { day: "numeric", month: "long" }).toLowerCase()}.</p>}
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ---------- Pregunta: cupón para recortar que se envía por WhatsApp ----------
-
-function Coupon({ clinic, services }: { clinic: Clinic; services: Service[] }) {
-  const [f, setF] = useState({ name: "", service: "", question: "" });
-  const text = `Hola, soy ${f.name || "un vecino"}.${f.service ? ` Consulto por: ${f.service}.` : ""} ${f.question}`.trim();
-  const notch =
-    "radial-gradient(circle 14px at 46% 0, transparent 13.5px, #000 14px) top / 100% 51% no-repeat, radial-gradient(circle 14px at 46% 100%, transparent 13.5px, #000 14px) bottom / 100% 51% no-repeat";
-  const field = "h-13 rounded-[4px] bg-white/15 px-4 text-[17px] placeholder:text-white/80 outline-none focus:bg-white/25";
-  return (
-    <section id="pregunta" className="px-3 sm:px-8 py-20 lg:py-28">
-      <Reveal className="mx-auto max-w-[1180px]">
-        <form
-          className="bg-carbon text-white rounded-[4px] grid md:grid-cols-[46%_54%]"
-          style={{ mask: notch, WebkitMask: notch }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            window.open(waLink(clinic.whatsappClinic, text), "_blank", "noreferrer");
-          }}
-        >
-          <div className="p-8 md:p-12 flex flex-col gap-6 md:border-r-[5px] md:border-dotted md:border-enamel">
-            <h2 className="text-[clamp(2rem,3.2vw,2.9rem)] font-extrabold leading-[1.02]">¿Tienes una duda?</h2>
-            <p className="mt-auto text-[17px] max-w-[34ch]">Escríbela aquí y se abre tu WhatsApp con el mensaje listo para el consultorio. Respondemos el mismo día.</p>
-          </div>
-          <div className="p-8 md:p-12 flex flex-col gap-2.5">
-            <label className="sr-only" htmlFor="q-name">Tu nombre</label>
-            <input id="q-name" placeholder="Tu nombre" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
-            <label className="sr-only" htmlFor="q-service">Tratamiento</label>
-            <select id="q-service" value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })} className={field}>
-              <option value="" className="text-ink">¿Sobre qué tratamiento?</option>
-              {services.map((s) => <option key={s.id} className="text-ink">{s.name}</option>)}
-            </select>
-            <label className="sr-only" htmlFor="q-text">Tu pregunta</label>
-            <textarea id="q-text" required placeholder="Tu pregunta" value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} className={cx(field, "h-auto min-h-28 py-3")} />
-            <button className="mt-1 h-14 rounded-[4px] bg-ink font-semibold text-[17px] hover:bg-[#22304d] active:translate-y-px transition-[background-color,transform]">Enviar por WhatsApp</button>
-            <button type="button" onClick={() => window.dispatchEvent(new Event("abrir-asistente"))} className="mt-2 text-[17px] font-semibold underline underline-offset-4 text-left">O pregúntale ahora al asistente</button>
-          </div>
-        </form>
-      </Reveal>
-    </section>
-  );
-}
-
-// ---------- Cómo llegar ----------
-
-// ---------- Fotos: así es el consultorio, antes de ver cómo llegar ----------
-
-const photosOf = (clinic: Clinic) => (clinic.photos ?? []).slice(0, MAX_CLINIC_PHOTOS);
-const photoAlt = (clinic: Clinic, url: string, i: number, n: number) => DEMO_PHOTOS[url]?.alt ?? `${clinic.name}, foto ${i + 1} de ${n}`;
-
-// Una grande con dos al lado y, debajo, una fila que reparte el ancho entre las que queden.
-const BOTTOM_ROW = ["", "lg:col-span-12", "lg:col-span-6", "lg:col-span-4", "lg:col-span-3"];
-function tileClass(i: number, n: number) {
-  const wideOnPhone = i === 0 || (i === n - 1 && (n - 1) % 2 === 1);
-  const phone = wideOnPhone ? cx("col-span-2", i === 0 ? "aspect-[4/3]" : "aspect-[16/10]") : "aspect-square";
-  const desk =
-    n === 1 ? "lg:col-span-12 lg:h-[560px]"
-    : n === 2 ? (i === 0 ? "lg:col-span-7 lg:h-[480px]" : "lg:col-span-5 lg:h-[480px]")
-    : i === 0 ? "lg:col-span-8 lg:row-span-2 lg:h-[524px]"
-    : i <= 2 ? "lg:col-span-4 lg:h-[254px]"
-    : `${BOTTOM_ROW[n - 3]} lg:h-[280px]`;
-  return cx(phone, "lg:aspect-auto", desk);
-}
+const GRID_MAX = 5;
 
 function Gallery({ clinic }: { clinic: Clinic }) {
   const photos = photosOf(clinic);
@@ -643,7 +736,7 @@ function Gallery({ clinic }: { clinic: Clinic }) {
   useEffect(() => {
     if (shown === null) return;
     const from = shown;
-    const list = tiles.current; // la misma lista que React va llenando; se lee al cerrar
+    const list = tiles.current;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setShown(null);
       if (e.key === "ArrowRight") setShown((i) => (i === null ? i : (i + 1) % n));
@@ -656,33 +749,35 @@ function Gallery({ clinic }: { clinic: Clinic }) {
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
-      list[from]?.focus();
+      list[Math.min(from, GRID_MAX - 1)]?.focus();
     };
     // Solo al abrir y cerrar: pasar de foto no mueve el foco.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown === null, n]);
 
   if (!n) return null;
+  const grid = photos.slice(0, GRID_MAX);
   return (
-    <section id="fotos" className="px-5 sm:px-8 py-14 lg:py-20" aria-labelledby="fotos-titulo">
-      <div className="mx-auto max-w-[1280px]">
-        <Reveal>
+    <section id="fotos" className={SECTION} aria-labelledby="fotos-titulo">
+      <div className={WRAP}>
+        <Reveal className="flex flex-wrap items-end justify-between gap-4">
           <h2 id="fotos-titulo" className={H2}>Así es el consultorio</h2>
+          <p className="text-[15px] text-ink-soft sm:hidden">Desliza para ver más →</p>
         </Reveal>
-        <ul className="mt-8 grid grid-cols-2 lg:grid-cols-12 gap-3 lg:gap-4">
-          {photos.map((url, i) => (
-            <li key={`${i}:${url.slice(-40)}`} className={tileClass(i, n)}>
-              <button
-                type="button"
-                ref={(el) => { tiles.current[i] = el; }}
-                onClick={() => setShown(i)}
-                className="group relative block h-full w-full overflow-hidden rounded-[4px] bg-line cursor-zoom-in"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- fotos del consultorio, ya comprimidas al subirlas */}
-                <img src={url} alt={photoAlt(clinic, url, i, n)} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]" />
-              </button>
-            </li>
-          ))}
+        <ul className={cx("mt-8 -mx-5 px-5 scroll-row gap-3 sm:mx-0 sm:px-0 sm:grid sm:overflow-visible", n === 1 ? "sm:grid-cols-1" : n === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4")}>
+          {grid.map((url, i) => {
+            const big = i === 0 && n >= 3;
+            const more = i === GRID_MAX - 1 && n > GRID_MAX ? n - GRID_MAX : 0;
+            return (
+              <li key={`${i}:${url.slice(-40)}`} className={cx("w-[82%] sm:w-auto aspect-[4/3]", big && "sm:col-span-2 lg:row-span-2 lg:aspect-auto")}>
+                <button type="button" ref={(el) => { tiles.current[i] = el; }} onClick={() => setShown(i)} className="group relative block h-full w-full overflow-hidden rounded-2xl bg-line cursor-zoom-in">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- fotos del consultorio, ya comprimidas al subirlas */}
+                  <img src={url} alt={photoAlt(clinic, url, i, n)} loading={i < 2 ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.04]" />
+                  {more > 0 && <span className="absolute inset-0 grid place-items-center bg-ink/55 font-display text-[28px] font-bold text-white">+{more}</span>}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
@@ -700,8 +795,8 @@ function Gallery({ clinic }: { clinic: Clinic }) {
             onClick={() => setShown(null)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- la misma foto, en grande */}
-            <img src={photos[shown]} alt={photoAlt(clinic, photos[shown], shown, n)} className="max-h-full max-w-full object-contain rounded-[4px]" onClick={(e) => e.stopPropagation()} />
-            <button ref={closeBtn} type="button" onClick={() => setShown(null)} className="absolute right-3 top-3 h-11 px-4 rounded-[4px] bg-white/10 font-semibold hover:bg-white/20">
+            <img key={shown} src={photos[shown]} alt={photoAlt(clinic, photos[shown], shown, n)} className="max-h-full max-w-full object-contain rounded-xl motion-safe:animate-[fadein_.2s_ease]" onClick={(e) => e.stopPropagation()} />
+            <button ref={closeBtn} type="button" onClick={() => setShown(null)} className="absolute right-3 top-3 h-11 px-4 rounded-xl bg-white/10 font-semibold hover:bg-white/20">
               Cerrar
             </button>
             {n > 1 && (
@@ -718,98 +813,289 @@ function Gallery({ clinic }: { clinic: Clinic }) {
   );
 }
 
-function Location({ clinic, infoLink }: { clinic: Clinic; infoLink: string }) {
+// ---------- Cómo funciona: acordeón horizontal; las pantallas son dibujos livianos, sin 3D ----------
+
+const UI_CARD = "rounded-2xl bg-white text-ink p-5 w-full max-w-[340px] shadow-[var(--shadow-soft)]";
+
+function SlotsFragment() {
+  const times = ["09:00", "09:30", "10:30", "11:00", "15:00", "16:30"];
+  return (
+    <div data-ui className={UI_CARD}>
+      <p className="font-display font-bold text-[17px]">Mañana</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {times.map((t, i) => (
+          <span key={t} className={cx("rounded-xl px-2 py-2 text-center font-display font-bold text-[16px]", i === 2 ? "bg-carbon text-white" : "bg-enamel")}>{t}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function YapeFragment({ clinic }: { clinic: Clinic }) {
+  return (
+    <div data-ui className={UI_CARD}>
+      <p className="text-[15px] text-ink-soft">Adelanto para separar</p>
+      <p className="font-display font-extrabold text-[34px] leading-tight">S/ 20</p>
+      <p className="text-[15px]">Yape o Plin al {clinic.yapeNumber}</p>
+      <div className="mt-4 flex items-center gap-3 rounded-xl bg-ok-soft px-3 py-2.5 text-ok font-semibold text-[15px]">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="11" fill="#17805a" /><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg> Captura recibida
+      </div>
+    </div>
+  );
+}
+
+function ReminderFragment({ clinic }: { clinic: Clinic }) {
+  return (
+    <div data-ui className="w-full max-w-[340px] rounded-2xl bg-[#e7f6ea] p-4 text-ink">
+      <p className="rounded-xl bg-white px-3.5 py-3 text-[15px] leading-snug">Hola Rosa, te recordamos tu cita de mañana a las 10:00 en {clinic.name}. ¿Confirmas?</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 text-[15px] font-semibold text-wa">
+        <span className="rounded-xl bg-white py-2 text-center">Sí, confirmo</span>
+        <span className="rounded-xl bg-white py-2 text-center">Cambiar hora</span>
+      </div>
+    </div>
+  );
+}
+
+function ChartFragment() {
+  return (
+    <div data-ui className={UI_CARD}>
+      <p className="font-display font-bold text-[17px]">Mi odontograma</p>
+      <DentalArch arches={["upper"]} marks={{ "16": "restauracion", "26": "restauracion", "14": "caries" }} className="mt-2 h-auto w-full" label="Arcada superior con una caries y dos restauraciones" />
+      <p className="mt-2 text-[15px]"><b className="text-caries">1 por tratar</b> · <b className="text-carbon">2 tratadas</b></p>
+    </div>
+  );
+}
+
+function Steps({ clinic }: { clinic: Clinic }) {
+  const stages: { name: string; body: string; visual: ReactNode }[] = [
+    { name: "Eliges tu horario", body: "Ves los horarios libres de verdad y reservas en un minuto, sin llamar ni esperar respuesta.", visual: <SlotsFragment /> },
+    ...(hasFeature(clinic, "adelantoYape") ? [{ name: "Separas con Yape", body: "Solo si el tratamiento lo pide: yapeas el adelanto, subes la captura y el consultorio la confirma.", visual: <YapeFragment clinic={clinic} /> }] : []),
+    { name: "Te recordamos", body: "Antes de tu cita te llega un WhatsApp para confirmar o cambiar la hora.", visual: <ReminderFragment clinic={clinic} /> },
+    { name: "Te atendemos", body: "El doctor ya tiene tu historia y tu odontograma. Después, en tu cuenta ves lo que se hizo y lo que falta.", visual: <ChartFragment /> },
+  ];
+  const [open, setOpen] = useState(0);
+  const tones = STAGE_TONES.slice(STAGE_TONES.length - stages.length);
+  return (
+    <section className={cx(SECTION, "bg-paper")} id="como-funciona" aria-labelledby="como-titulo">
+      <div className={WRAP}>
+        <div className="grid gap-6 md:grid-cols-12 md:items-end">
+          <Reveal className="md:col-span-6"><h2 id="como-titulo" className={H2}>Así de simple</h2></Reveal>
+          <Reveal className="md:col-start-7 md:col-span-6" delay={0.08}>
+            <p className="text-[17px] text-ink-soft max-w-[52ch]">De la reserva al control, todo pasa por tu celular.</p>
+          </Reveal>
+        </div>
+        <div className="mt-10 flex flex-col overflow-hidden rounded-3xl md:h-[440px] md:flex-row">
+          {stages.map((st, i) => {
+            const active = i === open;
+            const tone = tones[i];
+            return (
+              <motion.div key={st.name} layout transition={{ duration: 0.45, ease: EASE }} style={{ background: tone.bg, color: tone.fg }} className={cx("relative overflow-hidden", active ? "md:flex-[6]" : "md:flex-1")}>
+                {active ? (
+                  <div className="grid gap-8 p-6 md:h-full md:grid-cols-2 md:p-10 items-stretch">
+                    <div className="flex flex-col">
+                      <p className="font-display text-[15px] font-bold opacity-70">Paso {i + 1}</p>
+                      <h3 className="mt-1 text-[clamp(1.7rem,2.6vw,2.3rem)] font-extrabold leading-tight">{st.name}</h3>
+                      <p className="mt-auto pt-6 text-[19px] leading-snug max-w-[28ch]">{st.body}</p>
+                    </div>
+                    <motion.div key={st.name} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }} className="flex items-center justify-center md:justify-end">
+                      {st.visual}
+                    </motion.div>
+                  </div>
+                ) : (
+                  <button onClick={() => setOpen(i)} aria-expanded={false} className="h-16 w-full px-5 text-left hover:brightness-110 md:h-full md:px-0">
+                    <span className="whitespace-nowrap text-[16px] font-bold md:absolute md:bottom-6 md:left-1/2 md:-translate-x-1/2 md:rotate-180 md:[writing-mode:vertical-rl]">{i + 1}. {st.name}</span>
+                  </button>
+                )}
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------- Ubicación y horario ----------
+
+function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: string; mapsLink: string }) {
   const todayIdx = new Date().getDay();
   return (
-    <section id="como-llegar" className="px-5 sm:px-8 py-14 lg:py-20" aria-labelledby="como-llegar-titulo">
-      <div className="mx-auto max-w-[1280px] grid lg:grid-cols-12 gap-10 items-start">
+    <section id="como-llegar" className={SECTION} aria-labelledby="como-llegar-titulo">
+      <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12 lg:items-start")}>
         <Reveal className="lg:col-span-5">
-          <h2 id="como-llegar-titulo" className={H2}>Cómo llegar</h2>
-          <p className="mt-4 text-[22px]">{clinic.address}<br />{clinic.district}</p>
-          <table className="mt-8 w-full max-w-sm text-[17px]">
+          <h2 id="como-llegar-titulo" className={H2}>Ubicación y horario</h2>
+          <p className="mt-4 text-[19px]">{clinic.address}<br /><span className="text-ink-soft">{clinic.district}</span></p>
+          <table className="mt-8 w-full max-w-sm text-[16px]">
             <caption className="sr-only">Horario de atención</caption>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {[1, 2, 3, 4, 5, 6, 0].map((d) => {
                 const h = clinic.hours[d];
                 return (
                   <tr key={d} className={cx(d === todayIdx && "font-bold text-carbon")}>
-                    <th scope="row" className="py-1.5 pr-4 text-left font-[inherit]">{DAYS[d]}{d === todayIdx && " (hoy)"}</th>
-                    <td className="py-1.5 text-right">{h ? `${h.open} – ${h.close}` : "Cerrado"}</td>
+                    <th scope="row" className="py-2 pr-4 text-left font-[inherit]">{DAYS[d]}{d === todayIdx && " (hoy)"}</th>
+                    <td className="py-2 text-right tabular-nums">{h ? `${h.open} – ${h.close}` : "Cerrado"}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a className="h-12 px-5 rounded-[4px] bg-ink text-white font-semibold inline-flex items-center hover:bg-[#22304d]" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinic.mapQuery)}`}>Abrir en Google Maps</a>
-            <a className="h-12 px-5 rounded-[4px] bg-[#157a43] text-white font-semibold inline-flex items-center hover:bg-[#106437]" target="_blank" rel="noreferrer" href={infoLink}>Pedir información</a>
+            <a className="inline-flex h-12 items-center rounded-xl bg-ink px-5 font-semibold text-white hover:bg-ink-2" target="_blank" rel="noreferrer" href={mapsLink}>Abrir en Google Maps</a>
+            <a className="inline-flex h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep" target="_blank" rel="noreferrer" href={infoLink}><WaIcon /> Pedir información</a>
           </div>
         </Reveal>
         <Reveal className="lg:col-span-7" delay={0.08}>
-          <iframe
-            title={`Mapa de ${clinic.name}`}
-            className="w-full h-[420px] lg:h-[520px] rounded-[4px] bg-line"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            src={`https://www.google.com/maps?q=${encodeURIComponent(clinic.mapQuery)}&output=embed`}
-          />
+          <iframe title={`Mapa de ${clinic.name}`} className="h-[380px] w-full rounded-3xl bg-line lg:h-[500px]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${encodeURIComponent(clinic.mapQuery)}&output=embed`} />
         </Reveal>
       </div>
     </section>
   );
 }
 
-// ---------- Pie estándar: marca, enlaces, contacto y línea final ----------
+// ---------- Preguntas frecuentes: acordeón, una abierta a la vez ----------
+
+function Faq({ clinic, services }: { clinic: Clinic; services: Service[] }) {
+  const anyDeposit = services.some((s) => depositAmount(s) > 0);
+  const qa: [string, string][] = [
+    ["¿Los precios de la página son finales?", "Son referenciales y corresponden al monto total. El costo final se confirma en la consulta, después de evaluar tu caso; si cambia, te lo explicamos antes de empezar."],
+    [
+      "¿Necesito pagar un adelanto para reservar?",
+      anyDeposit
+        ? `Solo algunos tratamientos lo piden y lo verás al reservar. Se paga por Yape o Plin al ${clinic.yapeNumber} y el consultorio confirma tu cita al recibirlo.`
+        : "No. Reservas tu horario y pagas en el consultorio.",
+    ],
+    ["¿Cómo puedo pagar?", "En el consultorio puedes pagar en efectivo, Yape o Plin."],
+    ["¿Puedo cambiar o cancelar mi cita?", "Sí. Antes de tu cita te escribimos por WhatsApp para confirmarla o cambiarla, y desde tu cuenta de paciente también puedes cancelarla."],
+    ["¿Dónde veo mis citas y mi odontograma?", "En «Mi cuenta de paciente», con tu DNI y el código de 6 dígitos que te da el consultorio en tu primera visita."],
+  ];
+  const [open, setOpen] = useState<number | null>(0);
+  return (
+    <section id="preguntas" className={cx(SECTION, "bg-paper")} aria-labelledby="faq-titulo">
+      <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12")}>
+        <Reveal className="lg:col-span-4">
+          <h2 id="faq-titulo" className={H2}>Preguntas frecuentes</h2>
+          <p className="mt-3 text-[17px] text-ink-soft">¿Otra duda? Escríbenos y te respondemos el mismo día.</p>
+        </Reveal>
+        <ul className="lg:col-span-8 divide-y divide-line border-y border-line">
+          {qa.map(([q, a], i) => {
+            const on = open === i;
+            return (
+              <li key={q}>
+                <button aria-expanded={on} onClick={() => setOpen(on ? null : i)} className="flex w-full items-center justify-between gap-6 py-5 text-left">
+                  <span className="font-display text-[19px] font-bold leading-snug">{q}</span>
+                  <motion.span aria-hidden animate={{ rotate: on ? 45 : 0 }} transition={{ duration: 0.2 }} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-enamel text-[20px] leading-none">+</motion.span>
+                </button>
+                <AnimatePresence initial={false}>
+                  {on && (
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: EASE }} className="overflow-hidden">
+                      <p className="pb-5 pr-12 text-[17px] text-ink-soft">{a}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+// ---------- ¿Tienes una duda?: se abre WhatsApp con el mensaje listo ----------
+
+function Ask({ clinic, services, hasBot }: { clinic: Clinic; services: Service[]; hasBot: boolean }) {
+  const [f, setF] = useState({ name: "", service: "", question: "" });
+  const text = `Hola, soy ${f.name || "un paciente"}.${f.service ? ` Consulto por: ${f.service}.` : ""} ${f.question}`.trim();
+  const field = "h-12 w-full rounded-xl bg-white/12 px-4 text-[16px] placeholder:text-white/70 outline-none focus:bg-white/20";
+  return (
+    <section id="pregunta" className="px-3 sm:px-8 py-16 lg:py-24">
+      <Reveal className={WRAP}>
+        <form
+          className="grid gap-8 rounded-3xl bg-carbon p-7 text-white md:grid-cols-2 md:p-12"
+          onSubmit={(e) => {
+            e.preventDefault();
+            window.open(waLink(clinic.whatsappClinic, text), "_blank", "noreferrer");
+          }}
+        >
+          <div className="flex flex-col">
+            <h2 className="text-[clamp(2rem,3.2vw,2.8rem)] font-extrabold leading-[1.05]">¿Tienes una duda?</h2>
+            <p className="mt-4 text-[17px] text-white/85 max-w-[34ch]">Escríbela aquí y se abre tu WhatsApp con el mensaje listo para el consultorio.</p>
+            {hasBot && (
+              <button type="button" onClick={openAssistant} className="mt-auto pt-6 text-left text-[16px] font-semibold underline underline-offset-4">
+                O pregúntale ahora al asistente
+              </button>
+            )}
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <label className="sr-only" htmlFor="q-name">Tu nombre</label>
+            <input id="q-name" placeholder="Tu nombre" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <label className="sr-only" htmlFor="q-service">Tratamiento</label>
+            <select id="q-service" value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })} className={field}>
+              <option value="" className="text-ink">¿Sobre qué tratamiento?</option>
+              {services.map((s) => <option key={s.id} className="text-ink">{s.name}</option>)}
+            </select>
+            <label className="sr-only" htmlFor="q-text">Tu pregunta</label>
+            <textarea id="q-text" required placeholder="Tu pregunta" value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} className={cx(field, "h-auto min-h-28 py-3")} />
+            <button className="mt-1 inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-white font-semibold text-ink hover:bg-enamel active:scale-[0.99] transition"><WaIcon /> Enviar por WhatsApp</button>
+          </div>
+        </form>
+      </Reveal>
+    </section>
+  );
+}
+
+// ---------- Pie ----------
 
 const YEAR = new Date().getFullYear();
-const footLink = "hover:text-[#f2b8c0] text-left";
+const footLink = "hover:text-gold text-left";
 
 function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean; onBook: () => void }) {
   return (
     <footer className="bg-ink text-white px-5 sm:px-8 pt-16 pb-8">
-      <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-12">
+      <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12")}>
         <div className="lg:col-span-4">
           <a href="#inicio" className="inline-flex items-center gap-3" aria-label={`${clinic.name}, volver arriba`}>
             <LogoMark seed={clinic.slug} size={40} />
-            <span className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em]">{clinic.name}</span>
+            <span className="font-display text-[21px] font-extrabold leading-tight">{clinic.name}</span>
           </a>
-          <p className="mt-4 max-w-[32ch] text-[16px] leading-relaxed text-white/80">Consultorio dental en {clinic.district}.</p>
+          <p className="mt-4 max-w-[32ch] text-[16px] leading-relaxed text-white/75">Consultorio dental en {clinic.district}.</p>
           {canBook && (
-            <button onClick={onBook} className="mt-6 h-12 px-5 rounded-[4px] bg-white text-ink font-semibold hover:bg-carbon-soft active:scale-95 transition">
+            <button onClick={onBook} className="mt-6 h-12 px-5 rounded-xl bg-white text-ink font-semibold hover:bg-carbon-soft active:scale-95 transition">
               Reservar cita
             </button>
           )}
         </div>
         <nav aria-label="Pie de página" className="lg:col-span-7 lg:col-start-6 grid grid-cols-2 sm:grid-cols-3 gap-8 text-[16px]">
           <div>
-            <h2 className="text-[15px] font-semibold text-white/60">Consultorio</h2>
+            <h2 className="text-[14px] font-semibold text-white/55">Consultorio</h2>
             <ul className="mt-3 space-y-2.5">
               <li><a href="#servicios" className={footLink}>Servicios y precios</a></li>
               <li><a href="#como-funciona" className={footLink}>Cómo funciona</a></li>
+              <li><a href="#preguntas" className={footLink}>Preguntas frecuentes</a></li>
               <li><a href="#pregunta" className={footLink}>Hacer una pregunta</a></li>
-              <li><button onClick={() => window.dispatchEvent(new Event("abrir-asistente"))} className={footLink}>Preguntar al asistente</button></li>
             </ul>
           </div>
           <div>
-            <h2 className="text-[15px] font-semibold text-white/60">Pacientes</h2>
+            <h2 className="text-[14px] font-semibold text-white/55">Pacientes</h2>
             <ul className="mt-3 space-y-2.5">
               <li><a href={`/paciente?c=${clinic.slug}`} className={footLink}>Mi cuenta de paciente</a></li>
               {photosOf(clinic).length > 0 && <li><a href="#fotos" className={footLink}>Fotos del consultorio</a></li>}
-              <li><a href="#como-llegar" className={footLink}>Cómo llegar</a></li>
+              <li><a href="#como-llegar" className={footLink}>Ubicación y horario</a></li>
+              <li><a href="/ingresar" className={footLink}>Ingreso del equipo</a></li>
             </ul>
           </div>
           <div className="col-span-2 sm:col-span-1">
-            <h2 className="text-[15px] font-semibold text-white/60">Dirección</h2>
+            <h2 className="text-[14px] font-semibold text-white/55">Dirección</h2>
             <address className="mt-3 not-italic leading-relaxed">
               {clinic.address}
               <br />
               {clinic.district}
             </address>
-            <p className="mt-3 text-white/80">Yape y Plin: {clinic.yapeNumber}</p>
+            <p className="mt-3 text-white/75">Yape y Plin: {clinic.yapeNumber}</p>
           </div>
         </nav>
       </div>
-      <div className="mx-auto max-w-[1280px] mt-14 pt-6 border-t border-white/10 flex flex-wrap justify-between gap-3 text-[14px] text-white/60">
+      <div className={cx(WRAP, "mt-14 pt-6 border-t border-white/10 flex flex-wrap justify-between gap-3 text-[14px] text-white/55")}>
         <p suppressHydrationWarning>© {YEAR} {clinic.name}</p>
         <Link href="/" className="hover:text-white">Página hecha con GoDental</Link>
       </div>
@@ -823,8 +1109,8 @@ function PhotoCredits({ clinic }: { clinic: Clinic }) {
   const credits = photosOf(clinic).flatMap((url) => DEMO_PHOTOS[url]?.credit ?? []);
   if (!credits.length) return null;
   return (
-    <div className="mx-auto max-w-[1280px] mt-3">
-      <p className="max-w-[60ch] text-[14px] leading-relaxed text-white/60">Fotos: {credits.join(" · ")}.</p>
+    <div className={cx(WRAP, "mt-3")}>
+      <p className="max-w-[70ch] text-[13px] leading-relaxed text-white/50">Fotos: {credits.join(" · ")}.</p>
     </div>
   );
 }

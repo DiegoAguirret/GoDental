@@ -78,7 +78,7 @@ function labelMaterial(n: string, active: boolean) {
     g.beginPath();
     g.roundRect(6, 6, 84, 44, 12);
     g.fill();
-    g.fillStyle = active ? "#ffffff" : "#152036";
+    g.fillStyle = active ? "#ffffff" : "#0e1a2e";
     g.font = "700 30px system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";

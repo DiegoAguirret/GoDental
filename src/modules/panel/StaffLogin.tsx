@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { data, useLive } from "@/core/data";
 import { Button, Field, Input } from "@/components/ui";
 import { GoDentalLogo } from "@/components/Brand";
+import { ClinicLogo } from "@/components/ClinicLogo";
+import type { Clinic } from "@/core/types";
 import { Arch3D } from "@/modules/site/three/Arch3D";
 import { Splash, homeFor, safeNext } from "./AuthGate";
 
@@ -20,7 +22,10 @@ export function StaffLogin() {
   const router = useRouter();
   const access = useLive(() => data.access(), []);
   const recovering = params.get("nueva") === "1";
-  const [mode, setMode] = useState<Mode>(recovering ? "nueva" : "entrar");
+  // ?c=slug llega desde el aviso de invitación: se muestra el consultorio y se empieza por «Activar mi cuenta».
+  const slug = params.get("c");
+  const invitedTo = useLive(async () => (slug ? ((await data.list("clinics", { slug }))[0] ?? null) : null), [slug]);
+  const [mode, setMode] = useState<Mode>(recovering ? "nueva" : slug ? "activar" : "entrar");
   const next = safeNext(params.get("next"));
   const home = access?.userId ? homeFor(access) : null;
 
@@ -41,7 +46,7 @@ export function StaffLogin() {
           ) : mode === "olvide" ? (
             <Forgot onBack={() => setMode("entrar")} />
           ) : (
-            <Credentials mode={mode} setMode={setMode} />
+            <Credentials mode={mode} setMode={setMode} clinic={invitedTo ?? undefined} />
           )}
         </motion.div>
       </AnimatePresence>
@@ -52,7 +57,7 @@ export function StaffLogin() {
 function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="flex-1 grid lg:grid-cols-[1.05fr_1fr] min-h-svh">
-      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[radial-gradient(90%_70%_at_50%_42%,#2b44b8_0%,#13206a_38%,#080f33_72%,#050a22_100%)] p-12 text-white">
+      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[radial-gradient(90%_70%_at_50%_42%,#2b44b8_0%,#13206a_38%,#0a1430_72%,#050a22_100%)] p-12 text-white">
         <Link href="/" aria-label="GoDental, inicio"><GoDentalLogo invert size={36} /></Link>
         <Arch3D className="mx-auto w-full max-w-[600px] h-[min(60svh,560px)]" view="mordida" initialMarks={{ "16": "restauracion", "36": "restauracion", "45": "caries" }} />
         <ul className="grid grid-cols-3 gap-6 text-[15px] text-white/75">
@@ -72,7 +77,7 @@ function Layout({ children }: { children: ReactNode }) {
 
 function Notice({ msg }: { msg: Msg }) {
   if (!msg) return null;
-  return <p className={msg.ok ? "rounded-[4px] bg-ok-soft text-ok px-4 py-3 font-semibold" : "rounded-[4px] bg-caries-soft text-caries px-4 py-3 font-semibold"} role={msg.ok ? "status" : "alert"}>{msg.text}</p>;
+  return <p className={msg.ok ? "rounded-xl bg-ok-soft text-ok px-4 py-3 font-semibold" : "rounded-xl bg-caries-soft text-caries px-4 py-3 font-semibold"} role={msg.ok ? "status" : "alert"}>{msg.text}</p>;
 }
 
 function PasswordInput({ value, onChange, autoComplete }: { value: string; onChange: (v: string) => void; autoComplete: string }) {
@@ -80,7 +85,7 @@ function PasswordInput({ value, onChange, autoComplete }: { value: string; onCha
   return (
     <div className="relative">
       <Input type={show ? "text" : "password"} autoComplete={autoComplete} required minLength={8} value={value} onChange={(e) => onChange(e.target.value)} className="pr-24" />
-      <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 px-3 rounded-[4px] text-[15px] font-semibold text-carbon hover:bg-carbon-soft" aria-pressed={show}>
+      <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 px-3 rounded-xl text-[15px] font-semibold text-carbon hover:bg-carbon-soft" aria-pressed={show}>
         {show ? "Ocultar" : "Mostrar"}
       </button>
     </div>
@@ -105,16 +110,24 @@ function useSubmit() {
   return { busy, msg, run };
 }
 
-function Credentials({ mode, setMode }: { mode: "entrar" | "activar"; setMode: (m: Mode) => void }) {
+function Credentials({ mode, setMode, clinic }: { mode: "entrar" | "activar"; setMode: (m: Mode) => void; clinic?: Clinic }) {
   const [f, setF] = useState({ email: "", password: "" });
   const { busy, msg, run } = useSubmit();
   const entrar = mode === "entrar";
 
   return (
     <>
+      {clinic && (
+        <div className="mb-6 flex items-center gap-3 rounded-[6px] border border-line bg-paper px-4 py-3">
+          <ClinicLogo clinic={clinic} size={36} showName={false} />
+          <p className="text-[15px] leading-snug text-ink-soft"><b className="block text-[17px] text-ink">{clinic.name}</b>te invitó a su panel en GoDental</p>
+        </div>
+      )}
       <h1 className="text-[clamp(2.2rem,4vw,3rem)] font-extrabold">{entrar ? "Ingresar" : "Activa tu cuenta"}</h1>
       <p className="mt-3 text-[18px] text-ink-soft">
-        {entrar ? "Para el equipo de los consultorios. Entra con tu cuenta de Google o con tu correo y contraseña." : "Si te invitaron a un consultorio, entra con la cuenta de Google de ese correo, o crea aquí una contraseña. Usa el mismo correo con el que te invitaron."}
+        {entrar
+          ? "Para el equipo de los consultorios. Entra con tu cuenta de Google o con tu correo y contraseña."
+          : `${clinic ? "Usa el mismo correo con el que te invitaron" : "Si te invitaron a un consultorio, usa el mismo correo con el que te invitaron"}: entra con la cuenta de Google de ese correo, o crea aquí una contraseña.`}
       </p>
       {data.kind === "supabase" && (
         <>
@@ -122,7 +135,7 @@ function Credentials({ mode, setMode }: { mode: "entrar" | "activar"; setMode: (
             type="button"
             disabled={busy}
             onClick={() => run(() => data.signInWithGoogle())}
-            className="mt-8 w-full h-14 rounded-[4px] border border-line bg-white font-semibold text-ink inline-flex items-center justify-center gap-3 hover:bg-enamel disabled:opacity-60 transition-colors"
+            className="mt-8 w-full h-14 rounded-xl border border-line bg-white font-semibold text-ink inline-flex items-center justify-center gap-3 hover:bg-enamel disabled:opacity-60 transition-colors"
           >
             <GoogleMark />
             Continuar con Google
@@ -137,7 +150,7 @@ function Credentials({ mode, setMode }: { mode: "entrar" | "activar"; setMode: (
           run(async () => {
             const email = f.email.trim().toLowerCase();
             if (entrar) return data.signIn(email, f.password);
-            const r = await data.signUp(email, f.password);
+            const r = await data.signUp(email, f.password, { clinicName: clinic?.name });
             if (r.needsConfirmation) return { ok: true, text: `Listo. Te enviamos un correo a ${email}: ábrelo para confirmar y luego vuelve a entrar aquí.` };
           });
         }}

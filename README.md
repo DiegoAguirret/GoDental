@@ -52,8 +52,9 @@ Luego entra a `/ingresar` → «Activar mi cuenta» con ese correo, confirma el 
 
 **Supabase → Authentication:**
 - *Sign In / Providers → Email:* deja activo *Confirm email* (sin eso, alguien podría registrarse con el correo de un invitado) y pide contraseñas de 8 caracteres o más. *Leaked password protection* solo existe en el plan Pro de Supabase.
-- *URL Configuration:* Site URL = tu dominio (por ejemplo `https://godental.vercel.app`) y en Redirect URLs agrega `https://tu-dominio/ingresar` y `http://localhost:3000/ingresar`.
+- *URL Configuration:* Site URL = tu dominio (por ejemplo `https://godental-pe.vercel.app`; cualquier ruta de ese dominio ya queda permitida) y en Redirect URLs agrega `https://tu-dominio/ingresar` y `http://localhost:3000/**` (el comodín cubre también `/ingresar?nueva=1`, el enlace de nueva contraseña). No agregues comodines de `*.vercel.app`: cualquiera puede crear un proyecto con ese dominio.
 - *Emails → SMTP Settings:* sin un SMTP propio, Supabase solo envía correos a los miembros de tu organización en Supabase (y unos pocos por hora), así que los dentistas invitados no recibirían el correo para activar su cuenta. Opciones gratis: Brevo (300 correos al día) o tu Gmail con una contraseña de aplicación (`smtp.gmail.com`, puerto 587).
+- *Emails → Templates:* pega `supabase/templates/confirmar-cuenta.html` en **Confirm signup** (asunto `{{ if .Data.clinic_name }}{{ .Data.clinic_name }} te invitó a GoDental{{ else }}Confirma tu correo para entrar a GoDental{{ end }}`; el nombre del consultorio llega desde el enlace de invitación `?c=slug`) y `supabase/templates/nueva-contrasena.html` en **Reset password** (asunto «Crea una nueva contraseña de GoDental»).
 
 ## Publicar (gratis)
 

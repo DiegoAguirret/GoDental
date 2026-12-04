@@ -89,7 +89,8 @@ export const supabaseAdapter: DataAdapter = {
     const [kind, ...rest] = folder.split("/");
     const bucket = kind === "deposits" ? "deposits" : kind === "clinical" ? "clinical" : "vitrina";
     const body = await compressImage(file);
-    const ext = body.type === "image/jpeg" ? "jpg" : (file as File).name?.split(".").pop() ?? "bin";
+    const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "png", "image/svg+xml": "svg", "application/pdf": "pdf" };
+    const ext = EXT[body.type] ?? (file as File).name?.split(".").pop() ?? "bin";
     const path = `${rest.join("/")}/${crypto.randomUUID()}.${ext}`;
     const { error } = await sb().storage.from(bucket).upload(path, body, { contentType: body.type || undefined, upsert: false });
     fail(error);

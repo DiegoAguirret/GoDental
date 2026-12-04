@@ -28,10 +28,12 @@ export function StaffLogin() {
   const [mode, setMode] = useState<Mode>(recovering ? "nueva" : slug ? "activar" : "entrar");
   const next = safeNext(params.get("next"));
   const home = access?.userId ? homeFor(access) : null;
+  // Quien entra desde la invitación de un consultorio llega al panel de ese consultorio.
+  const dest = next ?? (home === "/panel" && slug ? `/panel?c=${encodeURIComponent(slug)}` : home);
 
   useEffect(() => {
-    if (home && mode !== "nueva") router.replace(next ?? home);
-  }, [home, mode, next, router]);
+    if (dest && mode !== "nueva") router.replace(dest);
+  }, [dest, mode, router]);
 
   if (!access || (home && mode !== "nueva")) return <Splash />;
 

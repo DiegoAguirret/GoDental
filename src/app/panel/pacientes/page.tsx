@@ -4,21 +4,40 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { data, useLive } from "@/core/data";
-import { fmtDate, fullName, isDni, soles } from "@/core/format";
-import { Button, Field, Input } from "@/components/ui";
+import { fmtDate, fmtTime, fullName, isDni, phoneLabel, soles } from "@/core/format";
+import { Button, Field, Input, PageHeader, cx } from "@/components/ui";
+import { useNow } from "@/core/useNow";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
+
+type Show = "todos" | "deben";
 
 export default function PacientesPage() {
   const clinic = usePanelClinic();
   const router = useRouter();
   const patients = useLive(() => data.list("patients", { clinicId: clinic.id }), [clinic.id]);
   const visits = useLive(() => data.list("visits", { clinicId: clinic.id }), [clinic.id]);
+  const appts = useLive(() => data.list("appointments", { clinicId: clinic.id }), [clinic.id]);
+  const now = useNow();
   const [q, setQ] = useState("");
+  const [show, setShow] = useState<Show>("todos");
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ dni: "", firstName: "", lastName: "", phone: "" });
 
   const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  const list = (patients ?? []).filter((p) => !q || norm(`${p.firstName} ${p.lastName} ${p.dni}`).includes(norm(q))).sort((a, b) => a.lastName.localeCompare(b.lastName));
+  const rows = (patients ?? []).map((p) => {
+    const vs = (visits ?? []).filter((v) => v.patientId === p.id);
+    const last = [...vs].sort((a, b) => b.date.localeCompare(a.date))[0];
+    const debt = vs.reduce((s, v) => s + v.amount - v.paid, 0);
+    const next = (appts ?? [])
+      .filter((a) => a.patientId === p.id && new Date(a.start).getTime() > now && ["reservada", "confirmada", "por_verificar"].includes(a.status))
+      .sort((a, b) => a.start.localeCompare(b.start))[0];
+    return { p, visits: vs.length, last, debt, next };
+  });
+  const owing = rows.filter((r) => r.debt > 0);
+  const list = (show === "deben" ? owing : rows)
+    .filter(({ p }) => !q || norm(`${p.firstName} ${p.lastName} ${p.dni} ${p.phone}`).includes(norm(q)))
+    .sort((a, b) => a.p.lastName.localeCompare(b.p.lastName));
+  const duplicate = (patients ?? []).some((p) => p.dni === form.dni);
 
   async function create() {
     const p = await data.insert("patients", { clinicId: clinic.id, dni: form.dni, firstName: form.firstName.trim(), lastName: form.lastName.trim(), phone: "51" + form.phone.replace(/\D/g, "") });
@@ -26,48 +45,74 @@ export default function PacientesPage() {
   }
 
   return (
-    <div className="max-w-4xl">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-4xl font-bold">Pacientes</h1>
-        <Button onClick={() => setAdding((a) => !a)}>{adding ? "Cancelar" : "Nuevo paciente"}</Button>
-      </div>
+    <div>
+      <PageHeader
+        title="Pacientes"
+        sub={patients ? `${patients.length} ${patients.length === 1 ? "paciente" : "pacientes"}${owing.length ? ` · ${owing.length} con saldo por cobrar` : ""}` : undefined}
+      >
+        <Button variant={adding ? "ghost" : "primary"} onClick={() => setAdding((a) => !a)}>{adding ? "Cancelar" : "Nuevo paciente"}</Button>
+      </PageHeader>
 
       {adding && (
-        <div className="mt-6 rounded-2xl bg-paper border border-line p-5 grid sm:grid-cols-2 gap-4">
-          <Field label="DNI"><Input inputMode="numeric" maxLength={8} value={form.dni} onChange={(e) => setForm({ ...form, dni: e.target.value.replace(/\D/g, "") })} /></Field>
-          <Field label="Celular"><Input inputMode="tel" placeholder="9XX XXX XXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-          <Field label="Nombres"><Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} /></Field>
-          <Field label="Apellidos"><Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} /></Field>
-          <div className="sm:col-span-2">
-            <Button disabled={!isDni(form.dni) || !form.firstName || !form.lastName || (patients ?? []).some((p) => p.dni === form.dni)} onClick={create}>Crear y abrir ficha</Button>
-            {(patients ?? []).some((p) => p.dni === form.dni) && <span className="ml-3 text-caries font-semibold">Ya existe un paciente con ese DNI.</span>}
+        <div className="mt-6 rounded-2xl bg-paper border border-line p-5">
+          <h2 className="font-bold">Nuevo paciente</h2>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Field label="DNI"><Input inputMode="numeric" maxLength={8} value={form.dni} onChange={(e) => setForm({ ...form, dni: e.target.value.replace(/\D/g, "") })} /></Field>
+            <Field label="Nombres"><Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} /></Field>
+            <Field label="Apellidos"><Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} /></Field>
+            <Field label="Celular"><Input inputMode="tel" placeholder="9XX XXX XXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button disabled={!isDni(form.dni) || !form.firstName || !form.lastName || duplicate} onClick={create}>Crear y abrir ficha</Button>
+            {duplicate && <span className="text-caries font-semibold">Ya existe un paciente con ese DNI.</span>}
           </div>
         </div>
       )}
 
-      <Input className="mt-6" placeholder="Buscar por nombre o DNI" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar paciente" />
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Input className="sm:max-w-md" placeholder="Buscar por nombre, DNI o celular" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar paciente" />
+        <div className="flex gap-2" role="tablist" aria-label="Mostrar">
+          {([["todos", "Todos", rows.length], ["deben", "Con saldo", owing.length]] as const).map(([id, label, n]) => (
+            <button key={id} role="tab" aria-selected={show === id} onClick={() => setShow(id)} className={cx("inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold", show === id ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-ink/40")}>
+              {label} <span className={cx("tabular-nums", show === id ? "text-white/70" : "text-ink-soft")}>{n}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <table className="mt-4 w-full text-left">
-        <thead className="text-sm text-ink-soft">
-          <tr><th className="py-2 font-semibold">Paciente</th><th className="font-semibold">DNI</th><th className="font-semibold hidden sm:table-cell">Última atención</th><th className="font-semibold text-right">Saldo</th></tr>
-        </thead>
-        <tbody>
-          {list.map((p) => {
-            const vs = (visits ?? []).filter((v) => v.patientId === p.id);
-            const last = vs.sort((a, b) => b.date.localeCompare(a.date))[0];
-            const debt = vs.reduce((s, v) => s + v.amount - v.paid, 0);
-            return (
-              <tr key={p.id} className="border-t border-line hover:bg-paper">
-                <td className="py-3"><Link href={`/panel/pacientes/${p.id}`} className="font-semibold text-lg hover:text-carbon">{fullName(p)}</Link></td>
-                <td>{p.dni}</td>
-                <td className="hidden sm:table-cell text-ink-soft">{last ? `${fmtDate(last.date, { day: "numeric", month: "short", year: "numeric" })} · ${last.title}` : "Sin atenciones"}</td>
-                <td className={debt > 0 ? "text-right font-semibold text-caries" : "text-right text-ink-soft"}>{debt > 0 ? soles(debt) : "—"}</td>
+      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-paper">
+        <table className="w-full text-left">
+          <thead className="bg-enamel text-sm text-ink-soft">
+            <tr>
+              <th className="py-3 pl-5 pr-3 font-semibold">Paciente</th>
+              <th className="px-3 font-semibold">DNI</th>
+              <th className="hidden px-3 font-semibold md:table-cell">Celular</th>
+              <th className="hidden px-3 font-semibold lg:table-cell">Última atención</th>
+              <th className="hidden px-3 font-semibold lg:table-cell">Próxima cita</th>
+              <th className="hidden px-3 text-right font-semibold xl:table-cell">Atenciones</th>
+              <th className="py-3 pl-3 pr-5 text-right font-semibold">Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map(({ p, visits: n, last, debt, next }) => (
+              <tr key={p.id} className="border-t border-line hover:bg-enamel/60">
+                <td className="py-3 pl-5 pr-3"><Link href={`/panel/pacientes/${p.id}`} className="font-semibold text-lg hover:text-carbon">{fullName(p)}</Link></td>
+                <td className="px-3 tabular-nums">{p.dni}</td>
+                <td className="hidden px-3 tabular-nums md:table-cell">{phoneLabel(p.phone)}</td>
+                <td className="hidden px-3 text-ink-soft lg:table-cell">{last ? `${fmtDate(last.date, { day: "numeric", month: "short", year: "numeric" })} · ${last.title}` : "Sin atenciones"}</td>
+                <td className="hidden px-3 lg:table-cell">{next ? <span className="tabular-nums">{fmtDate(next.start, { weekday: "short", day: "numeric", month: "short" })}, {fmtTime(next.start)}</span> : <span className="text-ink-soft">—</span>}</td>
+                <td className="hidden px-3 text-right tabular-nums xl:table-cell">{n}</td>
+                <td className={cx("py-3 pl-3 pr-5 text-right tabular-nums", debt > 0 ? "font-semibold text-caries" : "text-ink-soft")}>{debt > 0 ? soles(debt) : "—"}</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {list.length === 0 && <p className="mt-6 text-ink-soft">No hay pacientes con esa búsqueda.</p>}
+            ))}
+          </tbody>
+        </table>
+        {patients && list.length === 0 && (
+          <p className="border-t border-line px-5 py-8 text-center text-ink-soft">
+            {q ? "No hay pacientes con esa búsqueda." : show === "deben" ? "Nadie tiene saldo por cobrar." : "Todavía no hay pacientes. Llegan solos cuando reservan en tu página, o créalos con «Nuevo paciente»."}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

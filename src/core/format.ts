@@ -23,8 +23,32 @@ export const dayLabel = (d: Date) => {
 // Va directo a api.whatsapp.com: el atajo wa.me redirige y en esa vuelta cambia cada emoji por «�».
 // Sin número, WhatsApp deja elegir a quién enviarlo.
 export const waLink = (phone: string, text: string) => {
-  const to = phone.replace(/\D/g, "");
+  const to = waNumber(phone);
   return `https://api.whatsapp.com/send?${to ? `phone=${to}&` : ""}text=${encodeURIComponent(text)}`;
+};
+
+// El número como lo pide WhatsApp: con código de país. Un celular peruano escrito como se dice
+// ("999 742 152", 9 dígitos que empiezan en 9) se completa con el 51; sin él, WhatsApp no lo encuentra.
+export const waNumber = (phone: string) => {
+  const d = phone.replace(/\D/g, "");
+  return /^9\d{8}$/.test(d) ? `51${d}` : d;
+};
+
+// "51999742152" o "999742152" → "999 742 152", para leerlo en pantalla.
+export const phoneLabel = (phone: string) => {
+  const d = waNumber(phone);
+  const local = d.startsWith("51") && d.length === 11 ? d.slice(2) : d;
+  return local.length === 9 ? `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}` : phone.trim();
+};
+
+// Dirección y mapa del consultorio. Uno recién creado puede no tenerlos aún (se completan en
+// Configuración): entonces todo queda vacío y quien lo muestra lo omite, sin cajas en blanco.
+type Place = { address?: string; district?: string; mapQuery?: string };
+export const clinicAddress = (c: Place) => [c.address, c.district].map((s) => s?.trim()).filter(Boolean).join(", ");
+export const mapsQuery = (c: Place) => c.mapQuery?.trim() || clinicAddress(c);
+export const mapsLink = (c: Place) => {
+  const q = mapsQuery(c);
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : undefined;
 };
 
 export const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;

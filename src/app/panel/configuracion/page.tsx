@@ -4,7 +4,7 @@ import { useState } from "react";
 import { data, useLive } from "@/core/data";
 import { FEATURES } from "@/core/features";
 import { MAX_CLINIC_PHOTOS, type Clinic, type FeatureKey, type Service } from "@/core/types";
-import { Button, Field, Input, ProBadge, Textarea, cx } from "@/components/ui";
+import { Button, Field, Input, PageHeader, ProBadge, SettingsSection, Textarea, cx } from "@/components/ui";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { useAccess } from "@/modules/panel/AuthGate";
 import { TeamEditor } from "@/modules/panel/TeamEditor";
@@ -13,6 +13,7 @@ import { HoursTable } from "@/modules/panel/HoursTable";
 import { canManage } from "@/core/data/adapter";
 import Link from "next/link";
 import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
+import { cap, clinicAddress, phoneLabel } from "@/core/format";
 
 type Tab = "consultorio" | "servicios" | "horario" | "dentistas" | "promos" | "asistente" | "equipo" | "plan";
 const TABS: { id: Tab; label: string }[] = [
@@ -47,15 +48,16 @@ export default function ConfigPage() {
       </div>
     );
   return (
-    <div className={tab === "equipo" ? "max-w-5xl" : "max-w-4xl"}>
-      <h1 className="text-4xl font-bold">Configuración</h1>
-      <p className="mt-2 text-ink-soft">Todo lo que cambies aquí se ve al instante en tu página y en el asistente. No hace falta tocar código.</p>
+    <div>
+      <PageHeader title="Configuración" sub="Todo lo que cambies aquí se ve al instante en tu página y en el asistente. No hace falta tocar código.">
+        <a href={`/c/${clinic.slug}`} target="_blank" rel="noreferrer" className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5">Ver mi página ↗</a>
+      </PageHeader>
       <nav className="mt-6 flex gap-1 border-b border-line overflow-x-auto" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cx("px-4 py-3 font-semibold border-b-2 -mb-px whitespace-nowrap", tab === t.id ? "border-carbon text-carbon" : "border-transparent text-ink-soft hover:text-ink")}>{t.label}</button>
         ))}
       </nav>
-      <div className="mt-6">
+      <div className="mt-8">
         {tab === "consultorio" && <ClinicForm clinic={clinic} />}
         {tab === "servicios" && <ServicesEditor clinic={clinic} />}
         {tab === "horario" && <HoursEditor clinic={clinic} />}
@@ -77,26 +79,107 @@ const clinicFields = (c: Clinic) => Object.fromEntries(CLINIC_FIELDS.map((k) => 
 function ClinicForm({ clinic }: { clinic: Clinic }) {
   const [f, setF] = useState(() => clinicFields(clinic));
   const [saved, flash] = useSaved();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const set = (k: keyof ClinicFields) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const val = (k: keyof ClinicFields) => f[k] ?? "";
+  const dirty = CLINIC_FIELDS.some((k) => (f[k] ?? "") !== (clinic[k] ?? ""));
+
+  async function save() {
+    setBusy(true);
+    setError("");
+    try {
+      await data.update("clinics", clinic.id, f);
+      flash();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar. Revisa tu conexión.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="grid sm:grid-cols-2 gap-4 max-w-3xl">
-      <div className="sm:col-span-2"><LogoEditor clinic={clinic} /></div>
-      <div className="sm:col-span-2"><PhotosEditor clinic={clinic} /></div>
-      <Field label="Nombre del consultorio"><Input value={f.name} onChange={set("name")} /></Field>
-      <Field label="Distrito"><Input value={f.district} onChange={set("district")} /></Field>
-      <div className="sm:col-span-2"><Field label="Frase principal de tu página"><Input value={f.tagline} onChange={set("tagline")} /></Field></div>
-      <div className="sm:col-span-2"><Field label="Dirección"><Input value={f.address} onChange={set("address")} /></Field></div>
-      <div className="sm:col-span-2"><Field label="Búsqueda para el mapa" hint="Escribe lo que pondrías en Google Maps para encontrarte."><Input value={f.mapQuery} onChange={set("mapQuery")} /></Field></div>
-      <Field label="WhatsApp del consultorio" hint="Recibe las consultas e información."><Input value={f.whatsappClinic} onChange={set("whatsappClinic")} /></Field>
-      <Field label="WhatsApp personal del doctor" hint="Solo para “Hablar con el doctor”."><Input value={f.whatsappDoctor} onChange={set("whatsappDoctor")} /></Field>
-      <Field label="Número de Yape/Plin"><Input value={f.yapeNumber} onChange={set("yapeNumber")} /></Field>
-      <Field label="Titular del Yape"><Input value={f.yapeHolder} onChange={set("yapeHolder")} /></Field>
-      <div className="sm:col-span-2"><Field label="Política del adelanto" hint="El paciente la acepta antes de pagar."><Textarea value={f.depositPolicy} onChange={set("depositPolicy")} /></Field></div>
-      <div className="sm:col-span-2 flex items-center gap-3">
-        <Button onClick={async () => { await data.update("clinics", clinic.id, f); flash(); }}>Guardar cambios</Button>
-        <Saved on={saved} />
+    <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0">
+        <SettingsSection title="Logo y nombre" description="Salen arriba en tu página, en el asistente y en los mensajes de WhatsApp. El logo se guarda apenas lo subes.">
+          <LogoEditor clinic={clinic} />
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="Nombre del consultorio"><Input value={val("name")} onChange={set("name")} /></Field>
+            <Field label="Frase principal de tu página" hint="Una línea sobre lo que hacen por el paciente."><Input value={val("tagline")} onChange={set("tagline")} /></Field>
+          </div>
+        </SettingsSection>
+        <SettingsSection title="Fotos" description="Salen en «Así es el consultorio». La primera es la principal y se ve más grande. Se guardan apenas las subes.">
+          <PhotosEditor clinic={clinic} />
+        </SettingsSection>
+        <SettingsSection title="Ubicación" description="Si la dejas vacía, tu página no muestra dirección ni mapa, y el paciente te la pide por WhatsApp.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Dirección"><Input value={val("address")} onChange={set("address")} placeholder="Ej. Av. Los Próceres 123, 2.º piso" /></Field>
+            <Field label="Distrito"><Input value={val("district")} onChange={set("district")} placeholder="Ej. San Isidro, Lima" /></Field>
+            <div className="sm:col-span-2"><Field label="Búsqueda para el mapa" hint="Lo que escribirías en Google Maps para encontrarte. Si lo dejas vacío, se usa la dirección."><Input value={val("mapQuery")} onChange={set("mapQuery")} /></Field></div>
+          </div>
+        </SettingsSection>
+        <SettingsSection title="WhatsApp" description="Escribe el celular como lo dices: 999 742 152. El código del Perú se agrega solo.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="WhatsApp del consultorio" hint="Recibe las consultas y los avisos de reserva."><Input inputMode="tel" value={val("whatsappClinic")} onChange={set("whatsappClinic")} /></Field>
+            <Field label="WhatsApp personal del doctor" hint="Solo para «Hablar con el doctor»."><Input inputMode="tel" value={val("whatsappDoctor")} onChange={set("whatsappDoctor")} /></Field>
+          </div>
+        </SettingsSection>
+        <SettingsSection title="Adelantos por Yape o Plin" description="Si un tratamiento pide adelanto, el paciente lo paga a este número y te manda la captura para que la revises.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Número de Yape o Plin"><Input inputMode="tel" value={val("yapeNumber")} onChange={set("yapeNumber")} /></Field>
+            <Field label="Titular del Yape" hint="El nombre que ve el paciente al pagar."><Input value={val("yapeHolder")} onChange={set("yapeHolder")} /></Field>
+            <div className="sm:col-span-2"><Field label="Política del adelanto" hint="El paciente la acepta antes de pagar."><Textarea value={val("depositPolicy")} onChange={set("depositPolicy")} /></Field></div>
+          </div>
+        </SettingsSection>
+
+        {/* Siempre a la vista: el formulario es largo y lo de arriba (logo, fotos) se guarda solo. */}
+        <div className="sticky bottom-4 z-10 mt-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper px-5 py-3 shadow-[0_12px_32px_-16px_rgba(14,26,46,0.35)]">
+          <p role="status" className={cx("text-[15px] font-semibold", error ? "text-caries" : saved ? "text-ok" : dirty ? "text-wait" : "text-ink-soft")}>
+            {error || (saved ? "Guardado." : dirty ? "Tienes cambios sin guardar." : "Todo está guardado.")}
+          </p>
+          <Button disabled={!dirty || busy} onClick={save}>{busy ? "Guardando…" : "Guardar cambios"}</Button>
+        </div>
       </div>
+      <PagePreview clinic={clinic} f={f} />
     </div>
+  );
+}
+
+// Lo que ve el paciente arriba de tu página, con lo que vas escribiendo (aún sin guardar).
+function PagePreview({ clinic, f }: { clinic: Clinic; f: ClinicFields }) {
+  const photo = clinic.photos?.[0];
+  const place = clinicAddress(f);
+  const wa = (f.whatsappClinic ?? "").trim();
+  const yape = (f.yapeNumber ?? "").trim();
+  return (
+    <aside className="hidden xl:block xl:sticky xl:top-8" aria-label="Vista previa de tu página">
+      <p className="text-sm font-semibold text-ink-soft">Así se ve tu página</p>
+      <div className="mt-2 overflow-hidden rounded-2xl border border-line bg-paper">
+        <div className="aspect-[16/10] bg-enamel">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- foto subida (Storage o, en la demo, dentro del navegador)
+            <img src={photo} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <p className="grid h-full place-items-center px-8 text-center text-sm text-ink-soft">Aquí va la foto principal. Súbela en «Fotos».</p>
+          )}
+        </div>
+        <div className="p-5">
+          <ClinicLogo clinic={{ ...clinic, name: f.name?.trim() || "Tu consultorio" }} size={32} />
+          <p className={cx("mt-3 font-display text-xl font-bold leading-snug", !f.tagline?.trim() && "text-ink-soft")}>{f.tagline?.trim() || "Tu frase principal"}</p>
+          {place && <p className="mt-2 text-sm text-ink-soft">{place}</p>}
+          <div className="mt-4 grid gap-2 text-sm font-semibold">
+            <span className="grid h-10 place-items-center rounded-xl bg-carbon text-white">Reservar cita</span>
+            {wa && <span className="grid h-10 place-items-center rounded-xl border border-line tabular-nums">WhatsApp {phoneLabel(wa)}</span>}
+          </div>
+        </div>
+        {yape && (
+          <p className="border-t border-line px-5 py-3 text-sm">
+            <b>Yape o Plin:</b> <span className="tabular-nums">{phoneLabel(yape)}</span>{f.yapeHolder?.trim() && ` · ${f.yapeHolder.trim()}`}
+          </p>
+        )}
+      </div>
+      <a href={`/c/${clinic.slug}`} target="_blank" rel="noreferrer" className="mt-3 inline-block font-semibold text-carbon underline-offset-4 hover:underline">Abrir mi página ↗</a>
+    </aside>
   );
 }
 
@@ -104,9 +187,15 @@ function ServicesEditor({ clinic }: { clinic: Clinic }) {
   const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
   const sorted = (services ?? []).sort((a, b) => a.order - b.order);
   return (
-    <div className="space-y-3">
-      {sorted.map((s) => <ServiceRow key={s.id} s={s} />)}
-      <Button variant="soft" onClick={() => data.insert("services", { clinicId: clinic.id, name: "Nuevo servicio", description: "", price: 0, durationMin: 30, bookable: true, order: sorted.length + 1 })}>Agregar servicio</Button>
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <p className="max-w-[70ch] text-ink-soft">Salen en tu página con su precio y su duración. Cada tarjeta se guarda por separado.</p>
+        <Button variant="soft" onClick={() => data.insert("services", { clinicId: clinic.id, name: "Nuevo servicio", description: "", price: 0, durationMin: 30, bookable: true, order: sorted.length + 1 })}>Agregar servicio</Button>
+      </div>
+      <div className="mt-6 grid gap-4 xl:grid-cols-2">
+        {sorted.map((s) => <ServiceRow key={s.id} s={s} />)}
+      </div>
+      {services && sorted.length === 0 && <p className="mt-6 rounded-2xl border-2 border-dashed border-line p-6 text-ink-soft">Aún no hay servicios. Agrega los tratamientos que ofreces, con su precio.</p>}
     </div>
   );
 }
@@ -116,12 +205,14 @@ function ServiceRow({ s }: { s: Service }) {
   const [saved, flash] = useSaved();
   const dirty = JSON.stringify(f) !== JSON.stringify(s);
   return (
-    <div className="rounded-2xl bg-paper border border-line p-4 grid sm:grid-cols-[2fr_1fr_1fr] gap-3">
-      <Field label="Servicio"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+    <div className="flex h-full flex-col rounded-2xl bg-paper border border-line p-5">
+      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="sm:col-span-2"><Field label="Servicio"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field></div>
       <Field label="Precio S/" hint="Monto total. 0 = «Precio a consultar»."><Input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) || 0 })} /></Field>
       <Field label="Duración (min)"><Input inputMode="numeric" value={f.durationMin} onChange={(e) => setF({ ...f, durationMin: Number(e.target.value) || 0 })} /></Field>
-      <div className="sm:col-span-3"><Field label="Descripción"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field></div>
-      <div className="sm:col-span-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
+      <div className="sm:col-span-2"><Field label="Descripción"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field></div>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
         <label className="flex items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-carbon" checked={!!f.priceFrom} onChange={(e) => setF({ ...f, priceFrom: e.target.checked })} />Mostrar “desde”</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-carbon" checked={f.bookable} onChange={(e) => setF({ ...f, bookable: e.target.checked })} />Se puede reservar en línea</label>
         <label className="flex items-center gap-2">
@@ -136,11 +227,13 @@ function ServiceRow({ s }: { s: Service }) {
             </select>
           </span>
         )}
-        <span className="ml-auto flex items-center gap-2">
-          <Saved on={saved} />
+      </div>
+      <div className="mt-auto pt-5">
+        <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+          <span className="mr-auto"><Saved on={saved} /></span>
           <Button size="sm" variant="danger" onClick={() => confirm(`¿Eliminar “${s.name}”?`) && data.remove("services", s.id)}>Eliminar</Button>
           <Button size="sm" disabled={!dirty} onClick={async () => { await data.update("services", s.id, f); flash(); }}>Guardar</Button>
-        </span>
+        </div>
       </div>
     </div>
   );
@@ -150,14 +243,15 @@ function HoursEditor({ clinic }: { clinic: Clinic }) {
   const [h, setH] = useState(clinic.hours);
   const [saved, flash] = useSaved();
   return (
-    <div className="max-w-2xl">
-      <p className="mb-3 text-[15px] text-ink-soft">Es el horario de la página. Si un dentista atiende en otro horario, cámbialo en la pestaña Dentistas.</p>
-      <HoursTable value={h} onChange={setH} />
+    <SettingsSection title="Horario de atención" description="Es el horario de tu página y de las reservas en línea. Si un dentista atiende en otro horario, cámbialo en la pestaña Dentistas.">
+      <div className="max-w-4xl overflow-x-auto rounded-2xl border border-line bg-paper px-5 py-2">
+        <HoursTable value={h} onChange={setH} />
+      </div>
       <div className="mt-5 flex items-center gap-3">
         <Button onClick={async () => { await data.update("clinics", clinic.id, { hours: h }); flash(); }}>Guardar horario</Button>
         <Saved on={saved} />
       </div>
-    </div>
+    </SettingsSection>
   );
 }
 
@@ -165,14 +259,19 @@ function PromosEditor({ clinic }: { clinic: Clinic }) {
   const promos = useLive(() => data.list("promotions", { clinicId: clinic.id }), [clinic.id]);
   const [f, setF] = useState({ title: "", body: "" });
   return (
-    <div className="max-w-3xl space-y-4">
-      <div className="rounded-2xl bg-sand/60 p-5 space-y-3">
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_384px]">
+      <div className="rounded-2xl bg-sand/60 p-5 space-y-3 lg:order-last lg:sticky lg:top-8">
         <h2 className="text-xl font-bold">Nueva promoción</h2>
         <Field label="Título"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Ej. Limpieza a S/ 99 todo diciembre" /></Field>
         <Field label="Detalle"><Textarea value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
         <Button disabled={!f.title.trim()} onClick={async () => { await data.insert("promotions", { clinicId: clinic.id, title: f.title.trim(), body: f.body.trim(), active: true }); setF({ title: "", body: "" }); }}>Publicar promoción</Button>
         <p className="text-sm text-ink-soft">Aparece en tu página, en el asistente y en la cuenta de cada paciente.</p>
       </div>
+      <section className="min-w-0" aria-labelledby="promos-publicadas">
+      <h2 id="promos-publicadas" className="text-lg font-bold">Promociones publicadas</h2>
+      <p className="mt-1 text-[15px] text-ink-soft">Desmarca «Activa» para dejar de mostrar una sin borrarla.</p>
+      {promos && promos.length === 0 && <p className="mt-4 rounded-2xl border-2 border-dashed border-line p-6 text-ink-soft">Aún no hay promociones.</p>}
+      <div className="mt-4 grid gap-3 2xl:grid-cols-2">
       {(promos ?? []).map((p) => (
         <div key={p.id} className="rounded-2xl bg-paper border border-line p-4 flex items-start justify-between gap-4">
           <div>
@@ -185,6 +284,8 @@ function PromosEditor({ clinic }: { clinic: Clinic }) {
           </label>
         </div>
       ))}
+      </div>
+      </section>
     </div>
   );
 }
@@ -193,8 +294,13 @@ function FaqEditor({ clinic }: { clinic: Clinic }) {
   const faqs = useLive(() => data.list("faqs", { clinicId: clinic.id }), [clinic.id]);
   const [f, setF] = useState({ question: "", answer: "", keywords: "" });
   return (
-    <div className="max-w-3xl space-y-4">
-      <p className="text-ink-soft">El asistente responde estas preguntas cuando el paciente escribe alguna de las palabras clave. Lo demás lo resuelve con el menú.</p>
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_384px]">
+      <section className="min-w-0 space-y-4" aria-labelledby="faqs-titulo">
+      <div>
+        <h2 id="faqs-titulo" className="text-lg font-bold">Preguntas frecuentes</h2>
+        <p className="mt-1 text-[15px] text-ink-soft">El asistente responde estas preguntas cuando el paciente escribe alguna de las palabras clave. Lo demás lo resuelve con el menú.</p>
+      </div>
+      {faqs && faqs.length === 0 && <p className="rounded-2xl border-2 border-dashed border-line p-6 text-ink-soft">Aún no hay preguntas. Agrega las que más te hacen por WhatsApp.</p>}
       {(faqs ?? []).map((q) => (
         <div key={q.id} className="rounded-2xl bg-paper border border-line p-4">
           <div className="flex justify-between gap-4">
@@ -205,7 +311,8 @@ function FaqEditor({ clinic }: { clinic: Clinic }) {
           <p className="mt-2 text-sm text-ink-soft">Palabras clave: {q.keywords.join(", ")}</p>
         </div>
       ))}
-      <div className="rounded-2xl border-2 border-dashed border-line p-5 space-y-3">
+      </section>
+      <div className="rounded-2xl bg-paper border border-line p-5 space-y-3 lg:sticky lg:top-8">
         <h2 className="text-xl font-bold">Agregar pregunta frecuente</h2>
         <Field label="Pregunta"><Input value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} /></Field>
         <Field label="Respuesta"><Textarea value={f.answer} onChange={(e) => setF({ ...f, answer: e.target.value })} /></Field>
@@ -218,14 +325,13 @@ function FaqEditor({ clinic }: { clinic: Clinic }) {
 
 function PlanView({ clinic }: { clinic: Clinic }) {
   return (
-    <div className="max-w-3xl">
-      <p className="text-lg">Plan actual: <b className="capitalize">{clinic.plan}</b></p>
-      <ul className="mt-4 divide-y divide-line border-y border-line">
+    <SettingsSection title={`Plan ${cap(clinic.plan)}`} description="Es el plan con el que funciona tu consultorio. Para activar módulos Pro, habla con quien administra tu sistema.">
+      <ul className="grid gap-x-10 border-t border-line md:grid-cols-2">
         {(Object.keys(FEATURES) as FeatureKey[]).map((k) => {
           const f = FEATURES[k];
           const on = clinic.features[k];
           return (
-            <li key={k} className="py-3.5 flex items-start justify-between gap-4">
+            <li key={k} className="border-b border-line py-3.5 flex items-start justify-between gap-4">
               <div>
                 <p className="font-semibold flex items-center gap-2">{f.label} {f.plan === "pro" && <ProBadge />}{!f.ready && <span className="text-xs text-ink-soft">(próximamente)</span>}</p>
                 <p className="text-ink-soft text-[15px]">{f.description}</p>
@@ -235,19 +341,29 @@ function PlanView({ clinic }: { clinic: Clinic }) {
           );
         })}
       </ul>
-      <p className="mt-4 text-ink-soft">Para activar módulos Pro, habla con quien administra tu sistema.</p>
-    </div>
+    </SettingsSection>
   );
 }
 
 function LogoEditor({ clinic }: { clinic: Clinic }) {
   const [busy, setBusy] = useState(false);
-  async function upload(file?: File) {
+  const [error, setError] = useState("");
+  async function upload(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = ""; // permite volver a elegir el mismo archivo
     if (!file) return;
+    setError("");
+    // El SVG se sube tal cual (no se comprime): el almacenamiento acepta hasta 2 MB por archivo.
+    if (file.type === "image/svg+xml" && file.size > 2 * 1024 * 1024) return setError("Ese SVG pesa más de 2 MB. Usa uno más liviano o un PNG.");
     setBusy(true);
-    const url = await data.upload(file, `logos/${clinic.id}`);
-    await data.update("clinics", clinic.id, { logoUrl: url });
-    setBusy(false);
+    try {
+      const url = await data.upload(file, `logos/${clinic.id}`);
+      await data.update("clinics", clinic.id, { logoUrl: url });
+    } catch {
+      setError("No se pudo subir el logo. Prueba con un PNG, JPG o SVG.");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <div className="rounded-2xl bg-paper border border-line p-5 flex flex-wrap items-center gap-5">
@@ -261,7 +377,7 @@ function LogoEditor({ clinic }: { clinic: Clinic }) {
       <div className="flex flex-wrap gap-2">
         <label className="h-11 px-4 rounded-xl bg-carbon text-white font-semibold grid place-items-center cursor-pointer">
           {busy ? "Subiendo…" : clinic.logoUrl ? "Cambiar logo" : "Subir mi logo"}
-          <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
+          <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="sr-only" disabled={busy} onChange={(e) => upload(e.currentTarget)} />
         </label>
         {clinic.logoUrl && (
           <Button variant="ghost" onClick={() => data.update("clinics", clinic.id, { logoUrl: undefined })}>
@@ -269,6 +385,7 @@ function LogoEditor({ clinic }: { clinic: Clinic }) {
           </Button>
         )}
       </div>
+      {error && <p role="alert" className="w-full text-[15px] text-caries">{error}</p>}
     </div>
   );
 }
@@ -324,11 +441,8 @@ function PhotosEditor({ clinic }: { clinic: Clinic }) {
 
   return (
     <div className="rounded-2xl bg-paper border border-line p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-md">
-          <p className="font-semibold">Fotos del consultorio <span className="font-normal text-ink-soft tabular-nums">· {photos.length} de {MAX_CLINIC_PHOTOS}</span></p>
-          <p className="text-sm text-ink-soft">Salen en tu página, en “Así es el consultorio”. La primera es la principal y se ve más grande.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="font-semibold">Fotos del consultorio <span className="font-normal text-ink-soft tabular-nums">· {photos.length} de {MAX_CLINIC_PHOTOS}</span></p>
         <label className={cx("h-11 px-4 rounded-xl bg-carbon text-white font-semibold grid place-items-center", busy || room <= 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-carbon-deep")}>
           {busy ?? (room <= 0 ? `Ya tienes las ${MAX_CLINIC_PHOTOS}` : photos.length ? "Agregar fotos" : "Subir fotos")}
           <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={!!busy || room <= 0} onChange={(e) => add(e.currentTarget)} />
@@ -340,7 +454,7 @@ function PhotosEditor({ clinic }: { clinic: Clinic }) {
           Sube la fachada, la sala de espera y el sillón. Es lo primero que mira un paciente que todavía no te conoce.
         </p>
       ) : (
-        <ul className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <ul className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {photos.map((url, i) => (
             <li key={`${i}:${url.slice(-40)}`}>
               <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-enamel">

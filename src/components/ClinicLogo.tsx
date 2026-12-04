@@ -56,7 +56,8 @@ export function ClinicLogo({ clinic, size = 40, showName = true, invert = false,
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       {clinic.logoUrl ? (
-        <img src={clinic.logoUrl} alt={showName ? "" : `Logo de ${clinic.name}`} style={{ height: size, width: "auto", maxWidth: size * 3 }} className="object-contain rounded-lg" />
+        // Sobre fondo oscuro, el logo subido va en una placa clara: un logo de letras oscuras y fondo transparente no se vería.
+        <img src={clinic.logoUrl} alt={showName ? "" : `Logo de ${clinic.name}`} style={{ height: size, width: "auto", maxWidth: size * 3 }} className={`object-contain rounded-lg ${invert ? "bg-white p-1" : ""}`} />
       ) : (
         <MolarMark seed={clinic.slug || clinic.name} size={size} />
       )}

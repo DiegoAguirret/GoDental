@@ -20,18 +20,22 @@ export function DentistsEditor({ clinic }: { clinic: Clinic }) {
   }
 
   return (
-    <div className="max-w-3xl space-y-4">
-      <div className="rounded-2xl bg-enamel px-5 py-4 text-[15px] leading-relaxed">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="max-w-[75ch] text-[15px] leading-relaxed">
         <p>
           <b>Con dentistas cargados, cada uno tiene su agenda.</b> La página deja que el paciente elija con quién atenderse (o «el primero disponible») y ofrece la misma hora una vez por dentista.
         </p>
         <p className="mt-1 text-ink-soft">Sin dentistas, el consultorio tiene una sola agenda y una cita por horario.</p>
       </div>
-      {sorted.map((d) => (
-        <DentistRow key={d.id} d={d} clinic={clinic} services={(services ?? []).sort((a, b) => a.order - b.order)} />
-      ))}
-      {dentists && sorted.length === 0 && <p className="rounded-xl border-2 border-dashed border-line p-5 text-ink-soft">Aún no hay dentistas. Agrega a cada uno, incluido tú.</p>}
       <Button variant="soft" onClick={add}>Agregar dentista</Button>
+      </div>
+      <div className="grid gap-4 2xl:grid-cols-2">
+        {sorted.map((d) => (
+          <DentistRow key={d.id} d={d} clinic={clinic} services={(services ?? []).sort((a, b) => a.order - b.order)} />
+        ))}
+      </div>
+      {dentists && sorted.length === 0 && <p className="rounded-xl border-2 border-dashed border-line p-5 text-ink-soft">Aún no hay dentistas. Agrega a cada uno, incluido tú.</p>}
     </div>
   );
 }
@@ -54,7 +58,7 @@ function DentistRow({ d, clinic, services }: { d: Dentist; clinic: Clinic; servi
   }
 
   return (
-    <div className={cx("rounded-2xl border border-line bg-paper p-5", !f.active && "opacity-75")}>
+    <div className={cx("flex h-full flex-col rounded-2xl border border-line bg-paper p-5", !f.active && "opacity-75")}>
       <div className="flex items-center gap-3">
         <DentistAvatar dentist={f} size={44} />
         <div className="min-w-0">
@@ -137,7 +141,7 @@ function DentistRow({ d, clinic, services }: { d: Dentist; clinic: Clinic; servi
         )}
       </fieldset>
 
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+      <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-5">
         {saved && <span className="mr-auto font-semibold text-ok" role="status">Guardado.</span>}
         <Button size="sm" variant="danger" onClick={remove}>Eliminar</Button>
         <Button size="sm" disabled={!dirty || !f.name.trim()} onClick={save}>Guardar</Button>

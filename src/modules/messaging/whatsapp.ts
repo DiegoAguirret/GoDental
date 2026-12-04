@@ -1,7 +1,7 @@
 // Todos los mensajes de WhatsApp que arma GoDental, en un solo lugar y con el mismo estilo:
 // saludo corto, un dato por línea con su ícono, lo importante en *negrita* y un siguiente paso claro.
 // WhatsApp muestra *texto* en negrita y respeta los saltos de línea.
-import { fmtDate, fmtTime, soles } from "@/core/format";
+import { clinicAddress, fmtDate, fmtTime, soles } from "@/core/format";
 import type { Clinic } from "@/core/types";
 import type { StaffRole } from "@/core/data/adapter";
 import type { BudgetLine } from "@/modules/clinical/budget";
@@ -68,7 +68,7 @@ export function reminderMessage(o: {
     !!o.dentist && `🩺 Con ${o.dentist}`,
     `📅 *${o.isToday ? "Hoy" : t.date}*`,
     `🕐 *${t.time}*`,
-    `📍 ${o.clinic.address}${o.clinic.district ? `, ${o.clinic.district}` : ""}`,
+    !!clinicAddress(o.clinic) && `📍 ${clinicAddress(o.clinic)}`,
     "",
     "Responde *SÍ* para confirmar.",
     "Si necesitas otra hora, escríbenos por aquí y te ayudamos a cambiarla. 😊",

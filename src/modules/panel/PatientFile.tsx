@@ -6,7 +6,7 @@ import { data, useLive } from "@/core/data";
 import { fmtDate, fullName, sameDay, soles, waLink } from "@/core/format";
 import { DentistTag } from "@/components/DentistBadge";
 import type { ChartState, ClinicalFile, Patient, Visit } from "@/core/types";
-import { Button, Field, Input, Textarea, cx, inputCls } from "@/components/ui";
+import { Button, Field, Input, SettingsSection, Textarea, cx, inputCls } from "@/components/ui";
 import { useNow } from "@/core/useNow";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { StoredImage, StoredLink } from "@/components/StoredImage";
@@ -39,7 +39,7 @@ export function PatientFile({ params }: { params: Promise<{ id: string }> }) {
   const age = patient.birthDate ? Math.floor((now - new Date(patient.birthDate).getTime()) / 31557600000) : null;
 
   return (
-    <div className="max-w-5xl">
+    <div>
       <Link href="/panel/pacientes" className="text-ink-soft hover:text-ink">‹ Pacientes</Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -74,6 +74,7 @@ export function PatientFile({ params }: { params: Promise<{ id: string }> }) {
       <div className="mt-6">
         {tab === "odontograma" && <ChartTab patient={patient} />}
         {tab === "atenciones" && (
+          <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
           <ol className="relative border-l-2 border-line ml-2 space-y-6">
             {[...visits].sort((a, b) => b.date.localeCompare(a.date)).map((v) => (
               <li key={v.id} className="pl-6 relative">
@@ -93,11 +94,35 @@ export function PatientFile({ params }: { params: Promise<{ id: string }> }) {
             ))}
             {visits.length === 0 && <li className="pl-6 text-ink-soft">Aún no hay atenciones. Registra la primera desde la pestaña Odontograma.</li>}
           </ol>
+          <Account visits={visits} />
+          </div>
         )}
         {tab === "archivos" && <FilesTab patient={patient} files={files ?? []} />}
         {tab === "datos" && <DataTab patient={patient} />}
       </div>
     </div>
+  );
+}
+
+// La cuenta del paciente: lo que costaron sus atenciones, lo que pagó y lo que debe.
+function Account({ visits }: { visits: Visit[] }) {
+  const total = visits.reduce((s, v) => s + v.amount, 0);
+  const paid = visits.reduce((s, v) => s + v.paid, 0);
+  const owed = visits.filter((v) => v.amount > v.paid).length;
+  return (
+    <section className="rounded-2xl border border-line bg-paper p-5 xl:sticky xl:top-8" aria-labelledby="cuenta">
+      <h2 id="cuenta" className="font-bold">Cuenta del paciente</h2>
+      <dl className="mt-3 divide-y divide-line text-[15px]">
+        <div className="flex justify-between gap-3 py-2.5"><dt className="text-ink-soft">Atenciones</dt><dd className="tabular-nums">{visits.length}</dd></div>
+        <div className="flex justify-between gap-3 py-2.5"><dt className="text-ink-soft">Total de tratamientos</dt><dd className="tabular-nums">{soles(total)}</dd></div>
+        <div className="flex justify-between gap-3 py-2.5"><dt className="text-ink-soft">Pagado</dt><dd className="tabular-nums">{soles(paid)}</dd></div>
+      </dl>
+      <p className={cx("mt-1 flex items-baseline justify-between gap-3 border-t-2 border-ink pt-2.5 font-bold", total > paid && "text-caries")}>
+        <span>{total > paid ? "Saldo por cobrar" : "Saldo"}</span>
+        <span className="font-display text-2xl tabular-nums">{soles(total - paid)}</span>
+      </p>
+      {owed > 0 && <p className="mt-2 text-sm text-ink-soft">Debe en {owed} {owed === 1 ? "atención" : "atenciones"}: usa «Registrar pago completo» en cada una.</p>}
+    </section>
   );
 }
 
@@ -141,7 +166,7 @@ function ChartEditor({ patient, visits, initial }: { patient: Patient; visits: V
   }
 
   return (
-    <div className="grid xl:grid-cols-[1fr_320px] gap-8 items-start">
+    <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-8 items-start">
       <div className="rounded-3xl bg-paper border border-line p-4 sm:p-6">
         <ChartHistory visits={visits} draft={draft} onDraftChange={setDraft} />
       </div>
@@ -243,7 +268,7 @@ function FilesTab({ patient, files }: { patient: Patient; files: ClinicalFile[] 
           <input type="file" className="sr-only" multiple accept="image/*,application/pdf" onChange={(e) => upload(e.target.files)} />
         </label>
       </div>
-      <ul className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+      <ul className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4">
         {files.map((f) => (
           <li key={f.id} className="rounded-2xl bg-paper border border-line overflow-hidden">
             <StoredLink src={f.url} className="block h-36 bg-ink/90">
@@ -270,20 +295,30 @@ function DataTab({ patient }: { patient: Patient }) {
   const [saved, setSaved] = useState(false);
   const set = (k: keyof Patient) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
-    <div className="max-w-2xl grid sm:grid-cols-2 gap-4">
-      <Field label="Nombres"><Input value={f.firstName} onChange={set("firstName")} /></Field>
-      <Field label="Apellidos"><Input value={f.lastName} onChange={set("lastName")} /></Field>
-      <Field label="Celular"><Input value={f.phone} onChange={set("phone")} /></Field>
-      <Field label="Correo"><Input value={f.email ?? ""} onChange={set("email")} /></Field>
-      <Field label="Fecha de nacimiento"><Input type="date" value={f.birthDate ?? ""} onChange={set("birthDate")} /></Field>
-      <Field label="Alergias"><Input value={f.allergies ?? ""} onChange={set("allergies")} /></Field>
-      <div className="sm:col-span-2"><Field label="Enfermedades"><Input value={f.conditions ?? ""} onChange={set("conditions")} /></Field></div>
-      <div className="sm:col-span-2"><Field label="Medicamentos"><Input value={f.medications ?? ""} onChange={set("medications")} /></Field></div>
-      <div className="sm:col-span-2"><Field label="Notas internas (el paciente no las ve)"><Textarea value={f.notes ?? ""} onChange={set("notes")} /></Field></div>
-      <div className="sm:col-span-2 flex items-center gap-3">
-        <Button onClick={async () => { await data.update("patients", patient.id, f); setSaved(true); setTimeout(() => setSaved(false), 2000); }}>Guardar cambios</Button>
-        {saved && <span className="text-ok font-semibold" role="status">Guardado.</span>}
-      </div>
+    <div>
+      <SettingsSection title="Datos personales" description="Con el celular le llegan los recordatorios y el código de su cuenta.">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Field label="Nombres"><Input value={f.firstName} onChange={set("firstName")} /></Field>
+          <Field label="Apellidos"><Input value={f.lastName} onChange={set("lastName")} /></Field>
+          <Field label="Fecha de nacimiento"><Input type="date" value={f.birthDate ?? ""} onChange={set("birthDate")} /></Field>
+          <Field label="Celular"><Input value={f.phone} onChange={set("phone")} /></Field>
+          <Field label="Correo"><Input value={f.email ?? ""} onChange={set("email")} /></Field>
+        </div>
+      </SettingsSection>
+      <SettingsSection title="Antecedentes" description="Las alergias salen en rojo arriba de la ficha, para verlas antes de atender.">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Field label="Alergias"><Input value={f.allergies ?? ""} onChange={set("allergies")} /></Field>
+          <Field label="Enfermedades"><Input value={f.conditions ?? ""} onChange={set("conditions")} /></Field>
+          <Field label="Medicamentos"><Input value={f.medications ?? ""} onChange={set("medications")} /></Field>
+        </div>
+      </SettingsSection>
+      <SettingsSection title="Notas internas" description="Solo las ve el equipo del consultorio. El paciente no las ve en su cuenta.">
+        <Textarea value={f.notes ?? ""} onChange={set("notes")} aria-label="Notas internas" />
+        <div className="mt-6 flex items-center gap-3">
+          <Button onClick={async () => { await data.update("patients", patient.id, f); setSaved(true); setTimeout(() => setSaved(false), 2000); }}>Guardar cambios</Button>
+          {saved && <span className="text-ok font-semibold" role="status">Guardado.</span>}
+        </div>
+      </SettingsSection>
     </div>
   );
 }

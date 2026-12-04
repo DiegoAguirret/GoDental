@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { data, useLive } from "@/core/data";
 import { canManage } from "@/core/data/adapter";
 import type { Clinic } from "@/core/types";
@@ -33,7 +33,18 @@ export function PanelShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const access = useAccess();
-  const [slug, setSlug] = useState(() => localStorage.getItem(PANEL_CLINIC_KEY));
+  // ?c=slug: el consultorio que eligió quien te trajo aquí (Administración, el ingreso). Manda sobre el
+  // último que se vio, porque el panel puede seguir montado de una visita anterior con otro consultorio.
+  const asked = useSearchParams().get("c");
+  const [slug, setSlug] = useState(() => asked ?? localStorage.getItem(PANEL_CLINIC_KEY));
+  const [lastAsked, setLastAsked] = useState(asked);
+  if (asked !== lastAsked) {
+    setLastAsked(asked);
+    if (asked) setSlug(asked);
+  }
+  useEffect(() => {
+    if (asked) localStorage.setItem(PANEL_CLINIC_KEY, asked);
+  }, [asked]);
   const clinics = useLive(async () => (await data.list("clinics")).filter((c) => !access || access.superadmin || access.clinicIds.includes(c.id)), [access]);
   const clinic = clinics?.find((c) => c.slug === slug) ?? clinics?.[0];
   const pending = useLive(async () => (clinic ? (await data.list("deposits", { clinicId: clinic.id, status: "pendiente" })).length : 0), [clinic?.id]);
@@ -47,6 +58,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
   const pick = (s: string) => {
     localStorage.setItem(PANEL_CLINIC_KEY, s);
     setSlug(s);
+    router.replace(`${pathname}?c=${encodeURIComponent(s)}`);
   };
   async function signOut() {
     await data.signOut();
@@ -94,7 +106,10 @@ export function PanelShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </aside>
-        <main className="flex-1 min-w-0 px-5 md:px-10 py-8">{children}</main>
+        {/* Las pantallas ocupan el ancho disponible hasta ~1320 px y se centran en monitores más grandes. */}
+        <main className="flex-1 min-w-0 px-5 md:px-8 xl:px-10 py-8">
+          <div className="mx-auto w-full max-w-[1320px]">{children}</div>
+        </main>
       </div>
     </ClinicCtx.Provider>
   );

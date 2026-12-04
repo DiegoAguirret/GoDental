@@ -28,8 +28,9 @@ export function StaffLogin() {
   const [mode, setMode] = useState<Mode>(recovering ? "nueva" : slug ? "activar" : "entrar");
   const next = safeNext(params.get("next"));
   const home = access?.userId ? homeFor(access) : null;
-  // Quien entra desde la invitación de un consultorio llega al panel de ese consultorio.
-  const dest = next ?? (home === "/panel" && slug ? `/panel?c=${encodeURIComponent(slug)}` : home);
+  // Solo se sale de aquí con acceso: sin sesión, ?next= espera a que entres (si no, el panel te devuelve aquí y
+  // la pantalla queda cargando para siempre). Quien entra desde una invitación llega al panel de ese consultorio.
+  const dest = home ? (next ?? (home === "/panel" && slug ? `/panel?c=${encodeURIComponent(slug)}` : home)) : null;
 
   useEffect(() => {
     if (dest && mode !== "nueva") router.replace(dest);

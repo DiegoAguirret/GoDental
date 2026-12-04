@@ -118,6 +118,7 @@ export function SearchPalette({ open, onClose, items, placeholder = "¿Qué busc
               <input
                 ref={input}
                 value={q}
+                maxLength={80}
                 onChange={(e) => {
                   setQ(e.target.value);
                   setActive(0);

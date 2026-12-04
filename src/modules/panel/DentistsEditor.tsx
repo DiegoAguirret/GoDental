@@ -7,6 +7,7 @@ import { Button, Field, Input, cx } from "@/components/ui";
 import { DentistAvatar } from "@/components/DentistBadge";
 import { DENTIST_COLORS } from "@/modules/scheduling/service";
 import { HoursTable } from "./HoursTable";
+import { MAX } from "@/core/validate";
 
 // Los dentistas del consultorio. Con al menos uno, cada dentista tiene su agenda y el paciente elige con quién.
 export function DentistsEditor({ clinic }: { clinic: Clinic }) {
@@ -43,13 +44,19 @@ export function DentistsEditor({ clinic }: { clinic: Clinic }) {
 function DentistRow({ d, clinic, services }: { d: Dentist; clinic: Clinic; services: Service[] }) {
   const [f, setF] = useState(d);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
   const dirty = JSON.stringify(f) !== JSON.stringify(d);
   const some = f.serviceIds.length > 0;
 
   async function save() {
-    await data.update("dentists", d.id, { ...f, name: f.name.trim(), specialty: f.specialty.trim() });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setError("");
+    try {
+      setF(await data.update("dentists", d.id, f));
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+    }
   }
 
   function remove() {
@@ -69,10 +76,10 @@ function DentistRow({ d, clinic, services }: { d: Dentist; clinic: Clinic; servi
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Nombre" hint="Como lo verá el paciente. Ej. Dra. Ana Torres">
-          <Input value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <Input value={f.name} maxLength={MAX.dentistName} onChange={(e) => setF({ ...f, name: e.target.value })} />
         </Field>
         <Field label="Especialidad">
-          <Input value={f.specialty} maxLength={80} placeholder="Ej. Ortodoncia" onChange={(e) => setF({ ...f, specialty: e.target.value })} />
+          <Input value={f.specialty} maxLength={MAX.specialty} placeholder="Ej. Ortodoncia" onChange={(e) => setF({ ...f, specialty: e.target.value })} />
         </Field>
       </div>
 
@@ -143,6 +150,7 @@ function DentistRow({ d, clinic, services }: { d: Dentist; clinic: Clinic; servi
 
       <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-5">
         {saved && <span className="mr-auto font-semibold text-ok" role="status">Guardado.</span>}
+        {error && <span className="mr-auto font-semibold text-caries" role="alert">{error}</span>}
         <Button size="sm" variant="danger" onClick={remove}>Eliminar</Button>
         <Button size="sm" disabled={!dirty || !f.name.trim()} onClick={save}>Guardar</Button>
       </div>

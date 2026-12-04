@@ -16,6 +16,7 @@ import { DentistAvatar } from "@/components/DentistBadge";
 import { DEMO_PHOTOS } from "./demo-credits";
 import { cx } from "@/components/ui";
 import { ClinicLogo } from "@/components/ClinicLogo";
+import { MAX, keep } from "@/core/validate";
 import { DentalArch, ToothIcon, kindOf, type ToothKind } from "@/components/teeth";
 import { SearchButton, SearchIcon, SearchPalette, useSearchShortcut, type SearchItem } from "@/components/SearchPalette";
 import { Dental3D } from "@/modules/dental3d/Dental3D";
@@ -517,7 +518,7 @@ function ServicesSection({ services, canBook, onBook }: { services: Service[]; c
             <label className="relative block">
               <span className="sr-only">Buscar tratamiento</span>
               <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft"><SearchIcon /></span>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar tratamiento: limpieza, resina…" className="h-12 w-full rounded-xl border border-line bg-enamel pl-11 pr-4 text-[16px] outline-none focus:border-carbon focus:bg-paper" />
+              <input value={q} maxLength={MAX.search} onChange={(e) => setQ(e.target.value)} placeholder="Buscar tratamiento: limpieza, resina…" className="h-12 w-full rounded-xl border border-line bg-enamel pl-11 pr-4 text-[16px] outline-none focus:border-carbon focus:bg-paper" />
             </label>
           </div>
         </div>
@@ -1109,14 +1110,14 @@ function Ask({ clinic, services, hasBot }: { clinic: Clinic; services: Service[]
           </div>
           <div className="flex flex-col gap-2.5">
             <label className="sr-only" htmlFor="q-name">Tu nombre</label>
-            <input id="q-name" placeholder="Tu nombre" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={field} />
+            <input id="q-name" placeholder="Tu nombre" autoComplete="name" maxLength={MAX.personName} value={f.name} onChange={(e) => setF({ ...f, name: keep.name(e.target.value) })} className={field} />
             <label className="sr-only" htmlFor="q-service">Tratamiento</label>
             <select id="q-service" value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })} className={field}>
               <option value="" className="text-ink">¿Sobre qué tratamiento?</option>
               {services.map((s) => <option key={s.id} className="text-ink">{s.name}</option>)}
             </select>
             <label className="sr-only" htmlFor="q-text">Tu pregunta</label>
-            <textarea id="q-text" required placeholder="Tu pregunta" value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} className={cx(field, "h-auto min-h-28 py-3")} />
+            <textarea id="q-text" required placeholder="Tu pregunta" maxLength={MAX.question} value={f.question} onChange={(e) => setF({ ...f, question: keep.text(e.target.value) })} className={cx(field, "h-auto min-h-28 py-3")} />
             <button className="mt-1 inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-white font-semibold text-ink hover:bg-enamel active:scale-[0.99] transition"><WaIcon /> Enviar por WhatsApp</button>
           </div>
         </form>

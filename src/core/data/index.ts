@@ -1,12 +1,35 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { DataAdapter } from "./adapter";
+import type { DataAdapter, PublicBookInput, StaffRole } from "./adapter";
 import { demoAdapter } from "./demo-adapter";
 import { supabaseAdapter } from "./supabase-adapter";
+import { MAX, ValidationError, cleanRow, isEmail } from "../validate";
 
 // Con las variables de Supabase en .env.local, la app usa la base en la nube; sin ellas, la demo del navegador.
-export const data: DataAdapter = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_KEY ? supabaseAdapter : demoAdapter;
+const adapter: DataAdapter = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_KEY ? supabaseAdapter : demoAdapter;
+
+// Toda escritura pasa por las reglas de datos (core/validate): se limpian los espacios y se rechaza lo que no
+// cumple, con un mensaje para el usuario. La base repite los mismos límites con restricciones CHECK.
+export const data: DataAdapter = Object.assign(Object.create(adapter) as DataAdapter, {
+  insert: (async (table, row) => adapter.insert(table, cleanRow(table, row as Record<string, unknown>, true) as typeof row)) as DataAdapter["insert"],
+  update: (async (table, id, patch) => adapter.update(table, id, cleanRow(table, patch as Record<string, unknown>, false) as typeof patch)) as DataAdapter["update"],
+  // La reserva pública (web y asistente) crea o actualiza al paciente: sus datos pasan por las mismas reglas.
+  book: async (input: PublicBookInput) => {
+    const op = input.deposit?.operationNumber.replace(/\D/g, "") ?? "";
+    if (input.deposit && (op.length < 6 || op.length > MAX.operationNumber)) throw new ValidationError("El número de operación tiene entre 6 y 20 dígitos.", "operationNumber");
+    return adapter.book({
+      ...input,
+      patient: cleanRow("patients", { ...input.patient }, true),
+      deposit: input.deposit && { ...input.deposit, operationNumber: op },
+    });
+  },
+  invite: async (email: string, role: StaffRole | "superadmin", clinicId?: string) => {
+    const clean = email.trim().toLowerCase();
+    if (!isEmail(clean)) throw new ValidationError("El correo no es válido (ej. nombre@gmail.com).", "email");
+    return adapter.invite(clean, role, clinicId);
+  },
+});
 
 let version = 0;
 const versionListeners = new Set<() => void>();

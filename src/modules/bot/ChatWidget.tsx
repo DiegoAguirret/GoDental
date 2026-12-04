@@ -169,8 +169,9 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
               >
                 <input
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  inputMode={secret ? "numeric" : "text"}
+                  onChange={(e) => setText(e.target.value.replace(/\D/g, ""))}
+                  inputMode="numeric"
+                  autoComplete="off"
                   placeholder={state.stage === "ask_dni" ? "Tu DNI (8 dígitos)" : "Código de 6 dígitos"}
                   maxLength={state.stage === "ask_dni" ? 8 : 6}
                   autoFocus

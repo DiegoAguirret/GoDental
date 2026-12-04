@@ -57,7 +57,7 @@ export function StaffLogin() {
 function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="flex-1 grid lg:grid-cols-[1.05fr_1fr] min-h-svh">
-      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[radial-gradient(90%_70%_at_50%_42%,#2b44b8_0%,#13206a_38%,#080f33_72%,#050a22_100%)] p-12 text-white">
+      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[radial-gradient(90%_70%_at_50%_42%,#2b44b8_0%,#13206a_38%,#0a1430_72%,#050a22_100%)] p-12 text-white">
         <Link href="/" aria-label="GoDental, inicio"><GoDentalLogo invert size={36} /></Link>
         <Arch3D className="mx-auto w-full max-w-[600px] h-[min(60svh,560px)]" view="mordida" initialMarks={{ "16": "restauracion", "36": "restauracion", "45": "caries" }} />
         <ul className="grid grid-cols-3 gap-6 text-[15px] text-white/75">
@@ -77,7 +77,7 @@ function Layout({ children }: { children: ReactNode }) {
 
 function Notice({ msg }: { msg: Msg }) {
   if (!msg) return null;
-  return <p className={msg.ok ? "rounded-[4px] bg-ok-soft text-ok px-4 py-3 font-semibold" : "rounded-[4px] bg-caries-soft text-caries px-4 py-3 font-semibold"} role={msg.ok ? "status" : "alert"}>{msg.text}</p>;
+  return <p className={msg.ok ? "rounded-xl bg-ok-soft text-ok px-4 py-3 font-semibold" : "rounded-xl bg-caries-soft text-caries px-4 py-3 font-semibold"} role={msg.ok ? "status" : "alert"}>{msg.text}</p>;
 }
 
 function PasswordInput({ value, onChange, autoComplete }: { value: string; onChange: (v: string) => void; autoComplete: string }) {
@@ -85,7 +85,7 @@ function PasswordInput({ value, onChange, autoComplete }: { value: string; onCha
   return (
     <div className="relative">
       <Input type={show ? "text" : "password"} autoComplete={autoComplete} required minLength={8} value={value} onChange={(e) => onChange(e.target.value)} className="pr-24" />
-      <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 px-3 rounded-[4px] text-[15px] font-semibold text-carbon hover:bg-carbon-soft" aria-pressed={show}>
+      <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 px-3 rounded-xl text-[15px] font-semibold text-carbon hover:bg-carbon-soft" aria-pressed={show}>
         {show ? "Ocultar" : "Mostrar"}
       </button>
     </div>
@@ -135,7 +135,7 @@ function Credentials({ mode, setMode, clinic }: { mode: "entrar" | "activar"; se
             type="button"
             disabled={busy}
             onClick={() => run(() => data.signInWithGoogle())}
-            className="mt-8 w-full h-14 rounded-[4px] border border-line bg-white font-semibold text-ink inline-flex items-center justify-center gap-3 hover:bg-enamel disabled:opacity-60 transition-colors"
+            className="mt-8 w-full h-14 rounded-xl border border-line bg-white font-semibold text-ink inline-flex items-center justify-center gap-3 hover:bg-enamel disabled:opacity-60 transition-colors"
           >
             <GoogleMark />
             Continuar con Google

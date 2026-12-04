@@ -2,6 +2,7 @@
 // El menú funciona sin IA (gratis y sin caídas). La IA solo responde preguntas libres con
 // información PÚBLICA del consultorio: nunca recibe DNI ni datos clínicos.
 import { fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
+import { priceLabel } from "@/core/price";
 import type { Clinic, Faq, Promotion, Service } from "@/core/types";
 import type { PortalData } from "@/core/data/adapter";
 
@@ -68,7 +69,7 @@ async function publicKnowledge(ctx: BotContext) {
   return [
     `Consultorio: ${ctx.clinic.name}. Dirección: ${ctx.clinic.address}, ${ctx.clinic.district}.`,
     `Horario:\n${hoursText(ctx.clinic)}`,
-    `Servicios:\n${services.map((s) => `- ${s.name}: ${s.priceFrom ? "desde " : ""}${soles(s.price)}, ${s.durationMin} min. ${s.description}`).join("\n")}`,
+    `Servicios:\n${services.map((s) => `- ${s.name}: ${priceLabel(s)} (referencial), ${s.durationMin} min. ${s.description}`).join("\n")}`,
     `Promociones:\n${promos.filter((p) => p.active).map((p) => `- ${p.title}: ${p.body}`).join("\n") || "ninguna"}`,
     `Preguntas frecuentes:\n${faqs.map((f) => `- ${f.question} ${f.answer}`).join("\n")}`,
     `Política de adelanto: ${ctx.clinic.depositPolicy}`,
@@ -117,7 +118,7 @@ async function option(ctx: BotContext, state: BotState, id: OptionId): Promise<{
       const s = (await ctx.services()).filter((x) => x.bookable).sort((a, b) => a.order - b.order);
       return {
         state,
-        reply: { messages: ["Estos son nuestros servicios:", s.map((x) => `• ${x.name}: ${x.priceFrom ? "desde " : ""}${soles(x.price)}`).join("\n"), "El precio final se confirma en la consulta."], options: [{ id: "reservar", label: "Reservar cita" }, ...BACK] },
+        reply: { messages: ["Estos son nuestros servicios:", s.map((x) => `• ${x.name}: ${priceLabel(x)}`).join("\n"), "Son precios referenciales por el total. El precio final se confirma en la consulta, tras evaluar tu caso."], options: [{ id: "reservar", label: "Reservar cita" }, ...BACK] },
       };
     }
     case "horarios":

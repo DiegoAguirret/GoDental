@@ -41,8 +41,8 @@ export function SquareMark({ seed, size = 40, className }: { seed: string; size?
         <polygon
           key={f}
           points={FACES[f]}
-          fill={p.blue.includes(f) ? "#2442d4" : p.pink.includes(f) ? "#f2b8c0" : "#ffffff"}
-          stroke="#152036"
+          fill={p.blue.includes(f) ? "#2442d4" : p.pink.includes(f) ? "#d8c3a0" : "#ffffff"}
+          stroke="#0e1a2e"
           strokeWidth="2.4"
           strokeLinejoin="round"
         />
@@ -66,7 +66,7 @@ export function ClinicLogo({ clinic, size = 40, showName = true, invert = false,
 }
 
 // El motivo suelto: una pieza del odontograma con las caras que se pidan pintadas.
-export function Motif({ fill = {}, size = 24, stroke = "#152036", className, strokeWidth = 2.4 }: { fill?: Partial<Record<Face, string>>; size?: number | string; stroke?: string; className?: string; strokeWidth?: number }) {
+export function Motif({ fill = {}, size = 24, stroke = "#0e1a2e", className, strokeWidth = 2.4 }: { fill?: Partial<Record<Face, string>>; size?: number | string; stroke?: string; className?: string; strokeWidth?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
       {(Object.keys(FACES) as Face[]).map((f) => (

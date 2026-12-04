@@ -41,7 +41,7 @@ export default function ConfigPage() {
       <div className="max-w-xl">
         <h1 className="text-4xl font-bold">Configuración</h1>
         <p className="mt-3 text-[18px]">Esta sección es del dentista a cargo: precios, horarios, la página del consultorio y el equipo. Si necesitas cambiar algo, pídeselo.</p>
-        <Link href="/panel" className="mt-6 inline-flex h-11 items-center rounded-[4px] bg-carbon px-4 font-semibold text-white">Ir a la agenda</Link>
+        <Link href="/panel" className="mt-6 inline-flex h-11 items-center rounded-xl bg-carbon px-4 font-semibold text-white">Ir a la agenda</Link>
       </div>
     );
   return (
@@ -115,7 +115,7 @@ function ServiceRow({ s }: { s: Service }) {
   return (
     <div className="rounded-2xl bg-paper border border-line p-4 grid sm:grid-cols-[2fr_1fr_1fr] gap-3">
       <Field label="Servicio"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-      <Field label="Precio S/"><Input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) || 0 })} /></Field>
+      <Field label="Precio S/" hint="Monto total. 0 = «Precio a consultar»."><Input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) || 0 })} /></Field>
       <Field label="Duración (min)"><Input inputMode="numeric" value={f.durationMin} onChange={(e) => setF({ ...f, durationMin: Number(e.target.value) || 0 })} /></Field>
       <div className="sm:col-span-3"><Field label="Descripción"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field></div>
       <div className="sm:col-span-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
@@ -183,7 +183,7 @@ function PromosEditor({ clinic }: { clinic: Clinic }) {
   const [f, setF] = useState({ title: "", body: "" });
   return (
     <div className="max-w-3xl space-y-4">
-      <div className="rounded-2xl bg-gum/60 p-5 space-y-3">
+      <div className="rounded-2xl bg-sand/60 p-5 space-y-3">
         <h2 className="text-xl font-bold">Nueva promoción</h2>
         <Field label="Título"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Ej. Limpieza a S/ 99 todo diciembre" /></Field>
         <Field label="Detalle"><Textarea value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
@@ -346,7 +346,7 @@ function PhotosEditor({ clinic }: { clinic: Clinic }) {
           <p className="font-semibold">Fotos del consultorio <span className="font-normal text-ink-soft tabular-nums">· {photos.length} de {MAX_CLINIC_PHOTOS}</span></p>
           <p className="text-sm text-ink-soft">Salen en tu página, en “Así es el consultorio”. La primera es la principal y se ve más grande.</p>
         </div>
-        <label className={cx("h-11 px-4 rounded-xl bg-carbon text-white font-semibold grid place-items-center", busy || room <= 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-[#1b35b3]")}>
+        <label className={cx("h-11 px-4 rounded-xl bg-carbon text-white font-semibold grid place-items-center", busy || room <= 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-carbon-deep")}>
           {busy ?? (room <= 0 ? `Ya tienes las ${MAX_CLINIC_PHOTOS}` : photos.length ? "Agregar fotos" : "Subir fotos")}
           <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={!!busy || room <= 0} onChange={(e) => add(e.currentTarget)} />
         </label>

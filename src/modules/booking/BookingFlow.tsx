@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { data, useLive } from "@/core/data";
 import { dayLabel, fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
 import { hasFeature } from "@/core/features";
+import { priceLabel } from "@/core/price";
 import type { Clinic, Service } from "@/core/types";
 import { Button, Field, Input, cx } from "@/components/ui";
 import { depositAmount, freeSlots, nextDays } from "@/modules/scheduling/service";
@@ -123,7 +124,7 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
                           <span className="block font-semibold text-lg">{s.name}</span>
                           <span className="block text-ink-soft text-[15px]">{s.durationMin} min{depositAmount(s) > 0 && ` · adelanto ${soles(depositAmount(s))}`}</span>
                         </span>
-                        <span className="font-display text-xl font-bold whitespace-nowrap">{s.priceFrom && <span className="text-sm font-normal text-ink-soft">desde </span>}{soles(s.price)}</span>
+                        <span className="font-display text-xl font-bold whitespace-nowrap">{priceLabel(s)}</span>
                       </button>
                     </li>
                   ))}
@@ -263,7 +264,7 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
                   </p>
                   <div className="mt-6 flex flex-col gap-3">
                     <a
-                      className="h-12 rounded-xl bg-[#1f9d55] text-white font-semibold grid place-items-center"
+                      className="h-12 rounded-xl bg-wa text-white font-semibold grid place-items-center"
                       target="_blank"
                       rel="noreferrer"
                       href={waLink(clinic.whatsappClinic, `Hola, soy ${form.firstName} ${form.lastName} (DNI ${form.dni}). Reservé ${service.name} para el ${fmtDate(start.toISOString()).toLowerCase()} a las ${fmtTime(start.toISOString())}.`)}

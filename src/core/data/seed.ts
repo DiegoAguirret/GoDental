@@ -42,7 +42,7 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
       slug: "cuspide",
       name: "Cúspide Dental",
       logoUrl: "/demo/logo-cuspide.svg",
-      tagline: "Tu dentista del barrio",
+      tagline: "Tu sonrisa, en manos expertas",
       district: "San Martín de Porres, Lima",
       address: "Av. Ejemplo 123, 2.º piso (frente al parque)",
       mapQuery: "Parque Naranjal, San Martín de Porres, Lima",

@@ -196,7 +196,7 @@ function Admin() {
               </label>
               <div className="flex gap-1 overflow-x-auto rounded-[6px] border border-line bg-paper p-1" role="tablist" aria-label="Filtrar consultorios">
                 {([["todos", "Todos"], ["atencion", "Piden atención"], ["gratis", "Gratis"], ["pro", "Pro"]] as const).map(([k, label]) => (
-                  <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={cx("shrink-0 h-8 px-3 rounded-[4px] text-[15px] font-semibold whitespace-nowrap", filter === k ? "bg-ink text-white" : "text-ink-soft hover:bg-ink/5 hover:text-ink")}>
+                  <button key={k} role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={cx("shrink-0 h-8 px-3 rounded-xl text-[15px] font-semibold whitespace-nowrap", filter === k ? "bg-ink text-white" : "text-ink-soft hover:bg-ink/5 hover:text-ink")}>
                     {label} <span className={cx("tabular-nums font-normal", filter === k ? "text-white/70" : k === "atencion" && counts.atencion ? "text-wait" : "")}>{counts[k]}</span>
                   </button>
                 ))}
@@ -359,7 +359,7 @@ function PanelHeader({ title, sub, logo, onClose }: { title: string; sub?: React
         <h2 className="text-xl font-bold leading-tight truncate">{title}</h2>
         {sub && <div className="mt-0.5 text-[14px] text-ink-soft truncate">{sub}</div>}
       </div>
-      <button onClick={onClose} className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-[4px] text-ink-soft hover:bg-ink/5 hover:text-ink" aria-label="Cerrar panel">
+      <button onClick={onClose} className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-soft hover:bg-ink/5 hover:text-ink" aria-label="Cerrar panel">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       </button>
     </div>
@@ -435,7 +435,7 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
       <div className="px-5 py-5 space-y-7">
         <div className="flex gap-2">
           <Button className="flex-1" onClick={onOpen}>Abrir su panel</Button>
-          <a href={`/c/${c.slug}`} target="_blank" rel="noreferrer" className="h-11 px-4 rounded-[4px] border border-line font-semibold grid place-items-center hover:bg-ink/5">Ver página</a>
+          <a href={`/c/${c.slug}`} target="_blank" rel="noreferrer" className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5">Ver página</a>
         </div>
 
         <dl className="grid grid-cols-3 rounded-[6px] border border-line [&>div]:p-3 [&>div+div]:border-l [&>div+div]:border-line">
@@ -453,7 +453,7 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
         <Section title="Plan">
           <div className="inline-flex rounded-[6px] border border-line p-1" role="radiogroup" aria-label={`Plan de ${c.name}`}>
             {(["gratis", "pro"] as const).map((p) => (
-              <button key={p} role="radio" aria-checked={c.plan === p} onClick={() => setPlan(p)} className={cx("h-9 px-4 rounded-[4px] font-semibold", c.plan === p ? "bg-ink text-white" : "hover:bg-ink/5")}>
+              <button key={p} role="radio" aria-checked={c.plan === p} onClick={() => setPlan(p)} className={cx("h-9 px-4 rounded-xl font-semibold", c.plan === p ? "bg-ink text-white" : "hover:bg-ink/5")}>
                 {p === "pro" ? "Pro" : "Gratis"}
               </button>
             ))}
@@ -489,7 +489,7 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
           <form onSubmit={sendInvite} className="mt-3 space-y-2">
             <div className="flex gap-2">
               <Input type="email" required placeholder="correo@ejemplo.com" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className="h-10 text-[15px] flex-1 min-w-0" aria-label={`Correo a invitar a ${c.name}`} />
-              <select value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value as StaffRole })} className="h-10 rounded-[4px] border border-line bg-paper px-2 text-[15px]" aria-label="Rol">
+              <select value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value as StaffRole })} className="h-10 rounded-xl border border-line bg-paper px-2 text-[15px]" aria-label="Rol">
                 <option value="admin">{roleLabel("admin")}</option>
                 <option value="staff">{roleLabel("staff")}</option>
               </select>
@@ -582,7 +582,7 @@ function NewClinic({ taken, onClose, onCreated }: { taken: (slug: string) => boo
 
 function Result({ msg, className }: { msg: { ok: boolean; text: string; share?: string }; className?: string }) {
   return (
-    <div className={cx("rounded-[4px] px-4 py-3 text-[15px] font-semibold", msg.ok ? "bg-ok-soft text-ok" : "bg-caries-soft text-caries", className)} role={msg.ok ? "status" : "alert"}>
+    <div className={cx("rounded-xl px-4 py-3 text-[15px] font-semibold", msg.ok ? "bg-ok-soft text-ok" : "bg-caries-soft text-caries", className)} role={msg.ok ? "status" : "alert"}>
       {msg.text}
       {msg.share && (
         <a className="mt-1 block underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(msg.share)}`}>Enviarle el aviso por WhatsApp</a>

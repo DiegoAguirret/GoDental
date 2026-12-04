@@ -67,7 +67,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
           {clinics.length > 1 && (
             <label className="block px-5 pb-4 text-sm">
               <span className="text-white/55">Consultorio</span>
-              <select value={clinic.slug} onChange={(e) => pick(e.target.value)} className="mt-1 w-full h-10 rounded-[4px] bg-white/10 px-2">
+              <select value={clinic.slug} onChange={(e) => pick(e.target.value)} className="mt-1 w-full h-10 rounded-xl bg-white/10 px-2">
                 {clinics.map((c) => (
                   <option key={c.id} value={c.slug} className="text-ink">{c.name}</option>
                 ))}
@@ -78,7 +78,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             {nav.map((n) => {
               const active = n.href === "/panel" ? pathname === "/panel" : pathname.startsWith(n.href);
               return (
-                <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={cx("shrink-0 rounded-[4px] px-3 py-2.5 font-semibold flex items-center justify-between gap-2 transition-colors", active ? "bg-white text-ink" : "text-white/80 hover:bg-white/10")}>
+                <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={cx("shrink-0 rounded-xl px-3 py-2.5 font-semibold flex items-center justify-between gap-2 transition-colors", active ? "bg-white text-ink" : "text-white/80 hover:bg-white/10")}>
                   {n.label}
                   {n.href === "/panel/adelantos" && !!pending && <span className="rounded-full bg-caries text-white text-xs px-2 py-0.5" aria-label={`${pending} por revisar`}>{pending}</span>}
                 </Link>

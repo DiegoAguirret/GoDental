@@ -14,10 +14,10 @@ export function Button({ variant = "primary", size = "md", className, ...p }: Bt
       {...p}
       className={cx(
         "inline-flex items-center justify-center gap-2 font-semibold transition-[background-color,transform] active:translate-y-px disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer",
-        size === "lg" && "h-13 px-6 rounded-[4px] text-lg",
-        size === "md" && "h-11 px-4 rounded-[4px]",
-        size === "sm" && "h-9 px-3 rounded-[4px] text-sm",
-        variant === "primary" && "bg-carbon text-white hover:bg-[#1b35b3]",
+        size === "lg" && "h-13 px-6 rounded-xl text-lg",
+        size === "md" && "h-11 px-4 rounded-xl",
+        size === "sm" && "h-9 px-3 rounded-xl text-sm",
+        variant === "primary" && "bg-carbon text-white hover:bg-carbon-deep",
         variant === "soft" && "bg-carbon-soft text-carbon hover:bg-[#d6ddfb]",
         variant === "ghost" && "bg-transparent text-ink hover:bg-ink/5 border border-line",
         variant === "danger" && "bg-caries-soft text-caries hover:bg-[#fbd5d5]",
@@ -34,10 +34,10 @@ export function LinkButton({ href, children, className, variant = "primary" }: {
       target={href.startsWith("http") ? "_blank" : undefined}
       rel="noreferrer"
       className={cx(
-        "inline-flex items-center justify-center gap-2 h-11 px-4 rounded-[4px] font-semibold transition-colors active:translate-y-px",
-        variant === "primary" && "bg-carbon text-white hover:bg-[#1b35b3]",
+        "inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl font-semibold transition-colors active:translate-y-px",
+        variant === "primary" && "bg-carbon text-white hover:bg-carbon-deep",
         variant === "ghost" && "border border-line hover:bg-ink/5",
-        variant === "whatsapp" && "bg-[#1f9d55] text-white hover:bg-[#188247]",
+        variant === "whatsapp" && "bg-wa text-white hover:bg-wa-deep",
         className,
       )}
     >
@@ -56,7 +56,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export const inputCls = "w-full h-12 rounded-[4px] border border-line bg-paper px-3.5 text-[17px] focus:border-carbon outline-none";
+export const inputCls = "w-full h-12 rounded-xl border border-line bg-paper px-3.5 text-[17px] focus:border-carbon outline-none";
 
 export function Input(p: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...p} className={cx(inputCls, p.className)} />;
@@ -79,7 +79,7 @@ export function StatusPill({ status }: { status: AppointmentStatus }) {
 }
 
 export function ProBadge() {
-  return <span className="rounded-full bg-gum px-2 py-0.5 text-xs font-bold text-gum-deep">Pro</span>;
+  return <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-sand-deep">Pro</span>;
 }
 
 function BrowserGate({ children }: { children: ReactNode }) {

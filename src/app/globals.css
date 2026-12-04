@@ -1,16 +1,24 @@
 @import "tailwindcss";
 
-/* Identidad visual: los colores del odontograma.
-   Azul = lo que ya está hecho (restauraciones), rojo = lo que falta tratar (caries).
-   Fondo esmalte, superficies rosa encía, texto tinta azul oscuro. */
+/* Identidad visual de GoDental, compartida por todas las páginas de consultorio.
+   Base clínica y sobria: fondo perla, tinta azul noche y un solo azul de marca
+   (el mismo azul del odontograma: lo tratado). Rojo solo para lo que falta tratar.
+   Arena como acento cálido, en vez de colores chillones, para que también encaje
+   en clínicas de zonas exclusivas. */
 @theme {
-  --color-enamel: #f8fafc;
+  --color-enamel: #f7f7f4;
   --color-paper: #ffffff;
-  --color-ink: #152036;
-  --color-ink-soft: #56627a;
-  --color-line: #dfe4ec;
+  --color-ink: #0e1a2e;
+  --color-ink-2: #1c2a44;
+  --color-ink-soft: #4f5b70;
+  --color-line: #e4e6ea;
+  --color-night: #0a1430;
   --color-carbon: #2442d4;
-  --color-carbon-soft: #e6eafd;
+  --color-carbon-deep: #1c36a8;
+  --color-carbon-soft: #e8ecfb;
+  --color-sand: #efe7da;
+  --color-sand-deep: #6f5229;
+  --color-gold: #d8c3a0;
   --color-caries: #d63a3a;
   --color-caries-soft: #fde8e8;
   --color-gum: #f7dde0;
@@ -19,17 +27,23 @@
   --color-ok-soft: #e1f4ec;
   --color-wait: #a96300;
   --color-wait-soft: #fdf0d9;
+  --color-wa: #157a43;
+  --color-wa-deep: #106437;
 
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
   --radius-pill: 999px;
+  --shadow-soft: 0 1px 2px rgb(14 26 46 / 0.04), 0 8px 24px -12px rgb(14 26 46 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(14 26 46 / 0.05), 0 24px 48px -20px rgb(14 26 46 / 0.35);
 }
 
 /* Estilos base en su capa: así las clases de Tailwind (leading-*, tracking-*) sí pueden ajustarlos. */
 @layer base {
   html {
     color-scheme: light;
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px; /* los anclajes no quedan debajo de la barra fija */
   }
 
   body {
@@ -42,18 +56,37 @@
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     line-height: 1.08;
+  }
+}
+
+/* Carruseles con desplazamiento lateral: sin barra visible, con ajuste a cada tarjeta. */
+@utility scroll-row {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    scroll-snap-align: start;
+    flex-shrink: 0;
   }
 }
 
 :focus-visible {
   outline: 3px solid var(--color-carbon);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;

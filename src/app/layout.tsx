@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Manrope } from "next/font/google";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
+// Manrope: titulares sobrios y cifras claras para los precios; la misma en todos los consultorios.
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 // Atkinson Hyperlegible: diseñada para baja visión, pensada en pacientes mayores.
 const atkinson = Atkinson_Hyperlegible_Next({ variable: "--font-atkinson", subsets: ["latin"] });
 
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-PE" className={`${bricolage.variable} ${atkinson.variable} h-full antialiased`}>
+    <html lang="es-PE" className={`${manrope.variable} ${atkinson.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

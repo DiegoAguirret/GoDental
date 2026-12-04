@@ -11,7 +11,7 @@ import { Dental3D } from "@/modules/dental3d/Dental3D";
 
 // Odontograma en vista de arcada: cada diente visto desde arriba, en su lugar de la boca,
 // con sus 5 caras (vestibular, lingual/palatina, mesial, distal y oclusal) para marcar.
-const C = { caries: "#d63a3a", carbon: "#2442d4", empty: "#ffffff", line: "#9aa5b8", zone: "#d7dde7", ink: "#152036" };
+const C = { caries: "#d63a3a", carbon: "#2442d4", empty: "#ffffff", line: "#9aa5b8", zone: "#d7dde7", ink: "#0e1a2e" };
 const SCALE = 2.2;
 
 type Zone = "out" | "in" | "plusX" | "minusX" | "center";

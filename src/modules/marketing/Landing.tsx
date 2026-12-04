@@ -5,7 +5,7 @@ import { AnimatePresence, MotionConfig, motion, useInView } from "motion/react";
 import { GoDentalLogo } from "@/components/Brand";
 import { MolarMark, type ToothMark } from "@/components/teeth";
 import { cx } from "@/components/ui";
-import { soles } from "@/core/format";
+import { soles, waLink } from "@/core/format";
 import { useReducedMotion } from "@/core/useReducedMotion";
 import { budgetFromChart, budgetTotal } from "@/modules/clinical/budget";
 import { Arch3D, toChart } from "@/modules/site/three/Arch3D";
@@ -14,7 +14,7 @@ import { Arch3D, toChart } from "@/modules/site/three/Arch3D";
 
 const SALES = (process.env.NEXT_PUBLIC_SALES_WHATSAPP ?? "").replace(/\D/g, "");
 const EXAMPLE = "/c/cuspide";
-const salesLink = (text: string) => (SALES ? `https://wa.me/${SALES}?text=${encodeURIComponent(text)}` : EXAMPLE);
+const salesLink = (text: string) => (SALES ? waLink(SALES, text) : EXAMPLE);
 const ASK = salesLink("Hola 👋 Tengo un consultorio dental y quiero conocer *GoDental* para mi equipo.");
 const ASK_LABEL = SALES ? "Quiero GoDental" : "Ver un ejemplo";
 

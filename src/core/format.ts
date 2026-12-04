@@ -20,7 +20,12 @@ export const dayLabel = (d: Date) => {
 };
 
 // Enlace "click to chat" de WhatsApp: gratis, funciona con cuentas personales y de empresa.
-export const waLink = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+// Va directo a api.whatsapp.com: el atajo wa.me redirige y en esa vuelta cambia cada emoji por «�».
+// Sin número, WhatsApp deja elegir a quién enviarlo.
+export const waLink = (phone: string, text: string) => {
+  const to = phone.replace(/\D/g, "");
+  return `https://api.whatsapp.com/send?${to ? `phone=${to}&` : ""}text=${encodeURIComponent(text)}`;
+};
 
 export const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
 

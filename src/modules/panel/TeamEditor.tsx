@@ -5,6 +5,7 @@ import { data, useLive } from "@/core/data";
 import type { StaffRole, TeamMember } from "@/core/data/adapter";
 import type { Clinic } from "@/core/types";
 import { Button, Field, Input, cx } from "@/components/ui";
+import { waLink } from "@/core/format";
 import { inviteMessage } from "@/modules/messaging/whatsapp";
 
 const ROLES: { id: StaffRole; label: string; detail: string }[] = [
@@ -61,7 +62,7 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
                 </p>
               </div>
               {m.pending && (
-                <a className="h-9 px-3 rounded-xl border border-line text-sm font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(clinic, m.email, m.role))}`}>
+                <a className="h-9 px-3 rounded-xl border border-line text-sm font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={waLink("", inviteMessage(clinic, m.email, m.role))}>
                   Reenviar por WhatsApp
                 </a>
               )}
@@ -94,7 +95,7 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
           <div className={cx("rounded-xl px-4 py-3 font-semibold", msg.ok ? "bg-ok-soft text-ok" : "bg-caries-soft text-caries")} role={msg.ok ? "status" : "alert"}>
             {msg.text}
             {msg.share && (
-              <a className="mt-2 block underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(msg.share)}`}>Enviarle el aviso por WhatsApp</a>
+              <a className="mt-2 block underline underline-offset-4" target="_blank" rel="noreferrer" href={waLink("", msg.share)}>Enviarle el aviso por WhatsApp</a>
             )}
           </div>
         )}

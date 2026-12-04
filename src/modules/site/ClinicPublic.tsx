@@ -8,6 +8,7 @@ import { useReducedMotion } from "@/core/useReducedMotion";
 import { useNow } from "@/core/useNow";
 import { data, useLive } from "@/core/data";
 import { dayLabel, fmtDate, fmtTime, soles, waLink } from "@/core/format";
+import { askInfoMessage, askTreatmentMessage, questionMessage, toothSymptomMessage } from "@/modules/messaging/whatsapp";
 import { PRICE_NOTE, priceLabel } from "@/core/price";
 import { hasFeature } from "@/core/features";
 import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Dentist, type Promotion, type Service } from "@/core/types";
@@ -100,7 +101,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
   const canBook = hasFeature(clinic, "reservaOnline");
   const hasBot = hasFeature(clinic, "botWeb");
   const photos = photosOf(clinic);
-  const infoLink = waLink(clinic.whatsappClinic, `Hola, quisiera más información sobre los servicios de ${clinic.name}.`);
+  const infoLink = waLink(clinic.whatsappClinic, askInfoMessage(clinic.name));
   const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinic.mapQuery)}`;
   const book = (service?: Service) => setBooking({ service });
 
@@ -142,7 +143,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
         <PainFinder clinic={clinic} services={sorted} canBook={canBook} onBook={book} />
         <Gallery clinic={clinic} />
         <Steps clinic={clinic} />
-        <TreatmentExplainer services={sorted} canBook={canBook} onBook={book} askLink={waLink(clinic.whatsappDoctor, `Hola doctor(a), quisiera saber si un tratamiento es mi caso.`)} />
+        <TreatmentExplainer services={sorted} canBook={canBook} onBook={book} askLink={waLink(clinic.whatsappDoctor, askTreatmentMessage())} />
         <Location clinic={clinic} infoLink={infoLink} mapsLink={mapsLink} />
         <Faq clinic={clinic} services={sorted} />
         <Ask clinic={clinic} services={sorted} hasBot={hasBot} />
@@ -760,7 +761,7 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
                               Reservar {suggestion.name.toLowerCase()}
                             </button>
                           )}
-                          <a target="_blank" rel="noreferrer" href={waLink(clinic.whatsappDoctor, `Hola doctor(a), me molesta la pieza ${tooth} (${toothName(tooth)}): ${sym.label.toLowerCase()}.`)} className="h-11 px-5 rounded-xl bg-enamel font-semibold inline-flex items-center hover:bg-carbon-soft">Contarle al doctor</a>
+                          <a target="_blank" rel="noreferrer" href={waLink(clinic.whatsappDoctor, toothSymptomMessage({ tooth, toothName: toothName(tooth), symptom: sym.label }))} className="h-11 px-5 rounded-xl bg-enamel font-semibold inline-flex items-center hover:bg-carbon-soft">Contarle al doctor</a>
                         </div>
                         <p className="mt-3 text-[13px] text-ink-soft">Es una orientación, no un diagnóstico: el doctor lo confirma al revisarte.</p>
                       </motion.div>
@@ -1061,7 +1062,7 @@ function Faq({ clinic, services }: { clinic: Clinic; services: Service[] }) {
 
 function Ask({ clinic, services, hasBot }: { clinic: Clinic; services: Service[]; hasBot: boolean }) {
   const [f, setF] = useState({ name: "", service: "", question: "" });
-  const text = `Hola, soy ${f.name || "un paciente"}.${f.service ? ` Consulto por: ${f.service}.` : ""} ${f.question}`.trim();
+  const text = questionMessage(f);
   const field = "h-12 w-full rounded-xl bg-white/12 px-4 text-[16px] placeholder:text-white/70 outline-none focus:bg-white/20";
   return (
     <section id="pregunta" className="px-3 sm:px-8 py-16 lg:py-24">

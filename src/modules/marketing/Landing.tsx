@@ -15,7 +15,7 @@ import { Arch3D, toChart } from "@/modules/site/three/Arch3D";
 const SALES = (process.env.NEXT_PUBLIC_SALES_WHATSAPP ?? "").replace(/\D/g, "");
 const EXAMPLE = "/c/cuspide";
 const salesLink = (text: string) => (SALES ? `https://wa.me/${SALES}?text=${encodeURIComponent(text)}` : EXAMPLE);
-const ASK = salesLink("Hola, tengo un consultorio dental y quiero GoDental.");
+const ASK = salesLink("Hola 👋 Tengo un consultorio dental y quiero conocer *GoDental* para mi equipo.");
 const ASK_LABEL = SALES ? "Quiero GoDental" : "Ver un ejemplo";
 
 // Capítulos: cada sección es un campo de un color; la barra superior toma el color del capítulo que tiene debajo.

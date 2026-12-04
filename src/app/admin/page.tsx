@@ -12,7 +12,8 @@ import { GoDentalLogo } from "@/components/Brand";
 import { ClinicLogo } from "@/components/ClinicLogo";
 import { PANEL_CLINIC_KEY } from "@/modules/panel/PanelShell";
 import { AuthGate, Splash, useAccess } from "@/modules/panel/AuthGate";
-import { inviteMessage, roleLabel } from "@/modules/panel/TeamEditor";
+import { roleLabel } from "@/modules/panel/TeamEditor";
+import { inviteMessage } from "@/modules/messaging/whatsapp";
 
 export default function AdminPage() {
   return (
@@ -380,7 +381,10 @@ function Section({ title, aside, children }: { title: string; aside?: React.Reac
 
 function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => void; onOpen: () => void }) {
   const c = r.clinic;
-  const [invite, setInvite] = useState<{ email: string; role: StaffRole }>({ email: "", role: "admin" });
+  // Sin rol elegido: dentista a cargo si aún no hay uno; si ya hay, lo normal es sumar un asistente.
+  const [invite, setInvite] = useState<{ email: string; role?: StaffRole }>({ email: "" });
+  const hasAdmin = !!r.team?.some((m) => m.role === "admin");
+  const role: StaffRole = invite.role ?? (hasAdmin ? "staff" : "admin");
   const [msg, setMsg] = useState<{ ok: boolean; text: string; share?: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -389,7 +393,7 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
   if (seen !== c.id) {
     setSeen(c.id);
     setMsg(null);
-    setInvite({ email: "", role: "admin" });
+    setInvite({ email: "" });
   }
 
   async function sendInvite(e: React.FormEvent) {
@@ -398,9 +402,9 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
     setMsg(null);
     try {
       const clean = invite.email.trim().toLowerCase();
-      await data.invite(clean, invite.role, c.id);
-      setMsg({ ok: true, text: `Invitación lista para ${clean}.`, share: inviteMessage(c, clean, invite.role) });
-      setInvite({ email: "", role: invite.role });
+      await data.invite(clean, role, c.id);
+      setMsg({ ok: true, text: `Invitación lista para ${clean}.`, share: inviteMessage(c, clean, role) });
+      setInvite({ email: "" });
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : "No se pudo invitar." });
     } finally {
@@ -487,9 +491,10 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
           )}
 
           <form onSubmit={sendInvite} className="mt-3 space-y-2">
+            {hasAdmin && <p className="text-[14px] text-ink-soft">Invitar a alguien más: un asistente, u otro dentista a cargo si son varios.</p>}
             <div className="flex gap-2">
               <Input type="email" required placeholder="correo@ejemplo.com" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className="h-10 text-[15px] flex-1 min-w-0" aria-label={`Correo a invitar a ${c.name}`} />
-              <select value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value as StaffRole })} className="h-10 rounded-xl border border-line bg-paper px-2 text-[15px]" aria-label="Rol">
+              <select value={role} onChange={(e) => setInvite({ ...invite, role: e.target.value as StaffRole })} className="h-10 rounded-xl border border-line bg-paper px-2 text-[15px]" aria-label="Rol">
                 <option value="admin">{roleLabel("admin")}</option>
                 <option value="staff">{roleLabel("staff")}</option>
               </select>

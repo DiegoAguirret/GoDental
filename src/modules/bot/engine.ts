@@ -2,6 +2,7 @@
 // El menú funciona sin IA (gratis y sin caídas). La IA solo responde preguntas libres con
 // información PÚBLICA del consultorio: nunca recibe DNI ni datos clínicos.
 import { fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
+import { askDoctorMessage } from "@/modules/messaging/whatsapp";
 import { priceLabel } from "@/core/price";
 import type { Clinic, Dentist, Faq, Promotion, Service } from "@/core/types";
 import type { PortalData } from "@/core/data/adapter";
@@ -146,7 +147,7 @@ async function option(ctx: BotContext, state: BotState, id: OptionId): Promise<{
         reply: {
           messages: ["Te paso con el doctor por WhatsApp. Responde apenas termina de atender."],
           options: BACK,
-          actions: [{ type: "link", label: "Escribir al doctor", url: waLink(clinic.whatsappDoctor, `Hola doctor(a), le escribo desde la página de ${clinic.name}.`) }],
+          actions: [{ type: "link", label: "Escribir al doctor", url: waLink(clinic.whatsappDoctor, askDoctorMessage(clinic.name)) }],
         },
       };
     case "mis_citas": {

@@ -94,7 +94,7 @@ export const materials = {
   root: () => new THREE.MeshPhysicalMaterial({ color: "#ead7b0", roughness: 0.55, clearcoat: 0.2, transparent: true }),
   titanium: () => new THREE.MeshPhysicalMaterial({ color: "#dfe4ec", metalness: 0.75, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
   bone: () => new THREE.MeshPhysicalMaterial({ color: "#f3e6c9", roughness: 0.6, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }),
-  gum: () => new THREE.MeshPhysicalMaterial({ color: "#f39aab", roughness: 0.4, clearcoat: 0.6, transparent: true, opacity: 0.5, depthWrite: false }),
+  gum: () => new THREE.MeshPhysicalMaterial({ color: "#d4626f", roughness: 0.5, clearcoat: 0.25, transparent: true, opacity: 0.5, depthWrite: false }),
 };
 
 // Tronco y raíces de la muela con su material (en las capas también se usan para los conductos).

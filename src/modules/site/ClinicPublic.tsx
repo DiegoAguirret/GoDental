@@ -15,7 +15,7 @@ import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Dentist, type Pr
 import { DentistAvatar } from "@/components/DentistBadge";
 import { DEMO_PHOTOS } from "./demo-credits";
 import { cx } from "@/components/ui";
-import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
+import { ClinicLogo } from "@/components/ClinicLogo";
 import { DentalArch, ToothIcon, kindOf, type ToothKind } from "@/components/teeth";
 import { SearchButton, SearchIcon, SearchPalette, useSearchShortcut, type SearchItem } from "@/components/SearchPalette";
 import { Dental3D } from "@/modules/dental3d/Dental3D";
@@ -1029,9 +1029,14 @@ function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: st
 
 // ---------- Preguntas frecuentes: acordeón, una abierta a la vez ----------
 
+// Si el consultorio ya responde cómo se paga, la general sobra.
+const PAY_Q = "¿Cómo puedo pagar?";
+
 function Faq({ clinic, services }: { clinic: Clinic; services: Service[] }) {
   const anyDeposit = services.some((s) => depositAmount(s) > 0);
-  const qa: [string, string][] = [
+  // Primero las que cargó el consultorio en Configuración → Asistente; después las generales de GoDental.
+  const own = useLive(() => data.list("faqs", { clinicId: clinic.id }), [clinic.id]) ?? [];
+  const general: [string, string][] = [
     ["¿Los precios de la página son finales?", "Son referenciales y corresponden al monto total. El costo final se confirma en la consulta, después de evaluar tu caso; si cambia, te lo explicamos antes de empezar."],
     [
       "¿Necesito pagar un adelanto para reservar?",
@@ -1039,10 +1044,11 @@ function Faq({ clinic, services }: { clinic: Clinic; services: Service[] }) {
         ? `Solo algunos tratamientos lo piden y lo verás al reservar. Se paga por Yape o Plin al ${clinic.yapeNumber} y el consultorio confirma tu cita al recibirlo.`
         : "No. Reservas tu horario y pagas en el consultorio.",
     ],
-    ["¿Cómo puedo pagar?", "En el consultorio puedes pagar en efectivo, Yape o Plin."],
+    [PAY_Q, "En el consultorio puedes pagar en efectivo, Yape o Plin."],
     ["¿Puedo cambiar o cancelar mi cita?", "Sí. Antes de tu cita te escribimos por WhatsApp para confirmarla o cambiarla, y desde tu cuenta de paciente también puedes cancelarla."],
     ["¿Dónde veo mis citas y mi odontograma?", "En «Mi cuenta de paciente», con tu DNI y el código de 6 dígitos que te da el consultorio en tu primera visita."],
   ];
+  const qa: [string, string][] = [...own.map((q): [string, string] => [q.question, q.answer]), ...general.filter(([q]) => !own.some((o) => o.question === q || (q === PAY_Q && o.keywords.some((k) => /pag|yape|plin/i.test(k)))))];
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="preguntas" className={cx(SECTION, "bg-paper")} aria-labelledby="faq-titulo">
@@ -1130,7 +1136,8 @@ function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean;
       <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12")}>
         <div className="lg:col-span-4">
           <a href="#inicio" className="inline-flex items-center gap-3" aria-label={`${clinic.name}, volver arriba`}>
-            <LogoMark seed={clinic.slug} size={40} />
+            {/* El mismo logo de arriba: el subido por el consultorio o, si no hay, el generado. */}
+            <ClinicLogo clinic={clinic} size={40} showName={false} invert />
             <span className="font-display text-[21px] font-extrabold leading-tight">{clinic.name}</span>
           </a>
           <p className="mt-4 max-w-[32ch] text-[16px] leading-relaxed text-white/75">Consultorio dental{clinic.district.trim() ? ` en ${clinic.district.trim()}` : ""}.</p>

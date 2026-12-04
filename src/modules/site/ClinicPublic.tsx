@@ -15,7 +15,7 @@ import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Dentist, type Pr
 import { DentistAvatar } from "@/components/DentistBadge";
 import { DEMO_PHOTOS } from "./demo-credits";
 import { cx } from "@/components/ui";
-import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
+import { ClinicLogo } from "@/components/ClinicLogo";
 import { DentalArch, ToothIcon, kindOf, type ToothKind } from "@/components/teeth";
 import { SearchButton, SearchIcon, SearchPalette, useSearchShortcut, type SearchItem } from "@/components/SearchPalette";
 import { Dental3D } from "@/modules/dental3d/Dental3D";
@@ -1130,7 +1130,8 @@ function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean;
       <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12")}>
         <div className="lg:col-span-4">
           <a href="#inicio" className="inline-flex items-center gap-3" aria-label={`${clinic.name}, volver arriba`}>
-            <LogoMark seed={clinic.slug} size={40} />
+            {/* El mismo logo de arriba: el subido por el consultorio o, si no hay, el generado. */}
+            <ClinicLogo clinic={clinic} size={40} showName={false} invert />
             <span className="font-display text-[21px] font-extrabold leading-tight">{clinic.name}</span>
           </a>
           <p className="mt-4 max-w-[32ch] text-[16px] leading-relaxed text-white/75">Consultorio dental{clinic.district.trim() ? ` en ${clinic.district.trim()}` : ""}.</p>

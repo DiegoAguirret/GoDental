@@ -8,21 +8,23 @@ import { Button, Field, Input, ProBadge, Textarea, cx } from "@/components/ui";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { useAccess } from "@/modules/panel/AuthGate";
 import { TeamEditor } from "@/modules/panel/TeamEditor";
+import { DentistsEditor } from "@/modules/panel/DentistsEditor";
+import { HoursTable } from "@/modules/panel/HoursTable";
 import { canManage } from "@/core/data/adapter";
 import Link from "next/link";
 import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
 
-type Tab = "consultorio" | "servicios" | "horario" | "promos" | "asistente" | "equipo" | "plan";
+type Tab = "consultorio" | "servicios" | "horario" | "dentistas" | "promos" | "asistente" | "equipo" | "plan";
 const TABS: { id: Tab; label: string }[] = [
   { id: "consultorio", label: "Consultorio" },
   { id: "servicios", label: "Servicios y precios" },
   { id: "horario", label: "Horario" },
+  { id: "dentistas", label: "Dentistas" },
   { id: "promos", label: "Promociones" },
   { id: "asistente", label: "Asistente" },
   { id: "equipo", label: "Equipo" },
   { id: "plan", label: "Mi plan" },
 ];
-const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 function Saved({ on }: { on: boolean }) {
   return on ? <span className="text-ok font-semibold" role="status">Guardado.</span> : null;
@@ -57,6 +59,7 @@ export default function ConfigPage() {
         {tab === "consultorio" && <ClinicForm clinic={clinic} />}
         {tab === "servicios" && <ServicesEditor clinic={clinic} />}
         {tab === "horario" && <HoursEditor clinic={clinic} />}
+        {tab === "dentistas" && <DentistsEditor clinic={clinic} />}
         {tab === "promos" && <PromosEditor clinic={clinic} />}
         {tab === "asistente" && <FaqEditor clinic={clinic} />}
         {tab === "equipo" && <TeamEditor clinic={clinic} />}
@@ -148,28 +151,8 @@ function HoursEditor({ clinic }: { clinic: Clinic }) {
   const [saved, flash] = useSaved();
   return (
     <div className="max-w-2xl">
-      <table className="w-full text-left">
-        <thead className="text-sm text-ink-soft"><tr><th className="py-2">Día</th><th>Abre</th><th>Cierra</th><th>Refrigerio</th></tr></thead>
-        <tbody>
-          {[1, 2, 3, 4, 5, 6, 0].map((d) => {
-            const v = h[d];
-            const upd = (patch: Partial<NonNullable<typeof v>>) => setH({ ...h, [d]: { ...(v ?? { open: "09:00", close: "18:00" }), ...patch } });
-            return (
-              <tr key={d} className="border-t border-line">
-                <td className="py-2.5">
-                  <label className="flex items-center gap-2 font-semibold">
-                    <input type="checkbox" className="h-5 w-5 accent-carbon" checked={!!v} onChange={(e) => setH({ ...h, [d]: e.target.checked ? { open: "09:00", close: "18:00" } : null })} />
-                    {DAYS[d]}
-                  </label>
-                </td>
-                <td>{v && <input type="time" className="h-10 rounded-lg border border-line px-2" value={v.open} onChange={(e) => upd({ open: e.target.value })} />}</td>
-                <td>{v && <input type="time" className="h-10 rounded-lg border border-line px-2" value={v.close} onChange={(e) => upd({ close: e.target.value })} />}</td>
-                <td className="whitespace-nowrap">{v && (<><input type="time" className="h-10 rounded-lg border border-line px-2" value={v.breakStart ?? ""} onChange={(e) => upd({ breakStart: e.target.value || undefined })} aria-label="Inicio refrigerio" /> – <input type="time" className="h-10 rounded-lg border border-line px-2" value={v.breakEnd ?? ""} onChange={(e) => upd({ breakEnd: e.target.value || undefined })} aria-label="Fin refrigerio" /></>)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <p className="mb-3 text-[15px] text-ink-soft">Es el horario de la página. Si un dentista atiende en otro horario, cámbialo en la pestaña Dentistas.</p>
+      <HoursTable value={h} onChange={setH} />
       <div className="mt-5 flex items-center gap-3">
         <Button onClick={async () => { await data.update("clinics", clinic.id, { hours: h }); flash(); }}>Guardar horario</Button>
         <Saved on={saved} />

@@ -17,6 +17,7 @@ export function webBotContext(clinic: Clinic): BotContext {
     services: () => data.list("services", { clinicId: clinic.id }),
     promotions: () => data.list("promotions", { clinicId: clinic.id }),
     faqs: () => data.list("faqs", { clinicId: clinic.id }),
+    dentists: () => data.list("dentists", { clinicId: clinic.id }),
     portal: (dni, code) => data.portal(clinic.slug, dni, code),
     codeHint: showDemoHints() ? `(en la demo es ${DEMO_CODE})` : "",
     ai: async (question, knowledge) => {

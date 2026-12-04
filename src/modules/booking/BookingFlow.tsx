@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { data, useLive } from "@/core/data";
 import { dayLabel, fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
@@ -8,24 +8,31 @@ import { hasFeature } from "@/core/features";
 import { priceLabel } from "@/core/price";
 import type { Clinic, Service } from "@/core/types";
 import { Button, Field, Input, cx } from "@/components/ui";
-import { depositAmount, freeSlots, nextDays } from "@/modules/scheduling/service";
+import { DentistAvatar } from "@/components/DentistBadge";
+import { bookableDentists, depositAmount, freeSlots, hasTeam, nextDays, opensOn } from "@/modules/scheduling/service";
 import { BookingError, createBooking, findPatientByDni } from "./service";
 
-type Step = "servicio" | "horario" | "datos" | "adelanto" | "listo";
+type Step = "servicio" | "dentista" | "horario" | "datos" | "adelanto" | "listo";
 const STEPS: { key: Step; label: string }[] = [
   { key: "servicio", label: "Servicio" },
+  { key: "dentista", label: "Dentista" },
   { key: "horario", label: "Horario" },
   { key: "datos", label: "Tus datos" },
   { key: "adelanto", label: "Adelanto" },
   { key: "listo", label: "Listo" },
 ];
 
-export function BookingFlow({ clinic, initialService, initialStart, onClose }: { clinic: Clinic; initialService?: Service; initialStart?: Date; onClose: () => void }) {
+export function BookingFlow({ clinic, initialService, initialStart, initialDentistId, onClose }: { clinic: Clinic; initialService?: Service; initialStart?: Date; initialDentistId?: string; onClose: () => void }) {
   const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
   const appointments = useLive(() => data.busy(clinic.id), [clinic.id]);
+  const dentistRows = useLive(() => data.list("dentists", { clinicId: clinic.id }), [clinic.id]);
+  const dentists = useMemo(() => (dentistRows ?? []).filter((d) => d.active), [dentistRows]);
+  const [dentistId, setDentistId] = useState(initialDentistId ?? ""); // "" = el primero disponible
   const [service, setService] = useState<Service | undefined>(initialService);
-  const [day, setDay] = useState<Date>(() => {
-    const d = initialStart ? new Date(initialStart) : new Date();
+  // Día elegido por el paciente; sin elegir, se muestra el primero con horarios libres.
+  const [pickedDay, setDay] = useState<Date | undefined>(() => {
+    if (!initialStart) return undefined;
+    const d = new Date(initialStart);
     d.setHours(0, 0, 0, 0);
     return d;
   });
@@ -36,11 +43,22 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
   const [dep, setDep] = useState<{ method: "yape" | "plin"; op: string; file?: File; accept: boolean }>({ method: "yape", op: "", accept: false });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ needsDeposit: boolean } | null>(null);
+  const [result, setResult] = useState<{ needsDeposit: boolean; dentistId?: string } | null>(null);
 
   const deposit = service ? depositAmount(service) : 0;
   const needsDeposit = deposit > 0 && hasFeature(clinic, "adelantoYape");
-  const visibleSteps = STEPS.filter((s) => s.key !== "adelanto" || needsDeposit);
+  const team = hasTeam(dentists);
+  const choices = bookableDentists(dentists, service);
+  const chosen = choices.find((d) => d.id === dentistId);
+  const visibleSteps = STEPS.filter((s) => (s.key !== "adelanto" || needsDeposit) && (s.key !== "dentista" || choices.length > 1));
+  const pickService = (s: Service) => {
+    const keep = !!dentistId && bookableDentists(dentists, s).some((d) => d.id === dentistId);
+    setService(s);
+    setStart(undefined);
+    setDay(undefined);
+    if (!keep) setDentistId("");
+    setStep(!keep && bookableDentists(dentists, s).length > 1 ? "dentista" : "horario");
+  };
   const stepIndex = visibleSteps.findIndex((s) => s.key === step);
 
   // Si el DNI ya existe en este consultorio, se completan sus datos.
@@ -53,8 +71,15 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
     if (p) setForm((f) => ({ ...f, firstName: p.firstName, lastName: p.lastName, phone: f.phone || p.phone.replace(/^51/, ""), email: f.email || p.email || "" }));
   }
 
-  const slots = useMemo(() => (service && appointments ? freeSlots(clinic, service, day, appointments) : []), [service, appointments, clinic, day]);
+  const only = dentistId || undefined;
   const days = useMemo(() => nextDays(14), []);
+  const slotsOn = useCallback(
+    (d: Date) => (service && appointments ? freeSlots(clinic, service, d, appointments, { dentists, dentistId: only }) : []),
+    [service, appointments, clinic, dentists, only],
+  );
+  const day = useMemo(() => pickedDay ?? days.find((d) => slotsOn(d).length > 0) ?? days[0], [pickedDay, days, slotsOn]);
+  const slots = useMemo(() => slotsOn(day), [slotsOn, day]);
+  const withWho = team ? (chosen ? `con ${chosen.name}` : "con el primer dentista disponible") : "";
 
   const datosOk = isDni(form.dni) && form.firstName.trim() && form.lastName.trim() && /^9\d{8}$/.test(form.phone.replace(/\s/g, ""));
   const depOk = dep.file && dep.op.trim().length >= 6 && dep.accept;
@@ -69,10 +94,11 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
         service,
         start,
         source: "web",
+        dentistId: dentistId || undefined,
         patient: { dni: form.dni, firstName: form.firstName.trim(), lastName: form.lastName.trim(), phone: "51" + form.phone.replace(/\s/g, ""), email: form.email.trim() || undefined },
         deposit: needsDeposit && dep.file ? { method: dep.method, operationNumber: dep.op, screenshot: dep.file } : undefined,
       });
-      setResult({ needsDeposit: r.needsDeposit });
+      setResult({ needsDeposit: r.needsDeposit, dentistId: r.dentistId });
       setStep("listo");
     } catch (e) {
       setError(e instanceof BookingError ? e.message : "No se pudo guardar la reserva. Revisa tu conexión e inténtalo otra vez.");
@@ -110,16 +136,9 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
             <motion.div key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }}>
               {step === "servicio" && (
                 <ul className="divide-y divide-line">
-                  {services?.filter((s) => s.bookable).sort((a, b) => a.order - b.order).map((s) => (
+                  {services?.filter((s) => s.bookable && (!team || bookableDentists(dentists, s).some((d) => !dentistId || d.id === dentistId))).sort((a, b) => a.order - b.order).map((s) => (
                     <li key={s.id}>
-                      <button
-                        className="w-full text-left py-4 flex items-start justify-between gap-4 hover:bg-enamel -mx-2 px-2 rounded-xl"
-                        onClick={() => {
-                          setService(s);
-                          setStart(undefined);
-                          setStep("horario");
-                        }}
-                      >
+                      <button className="w-full text-left py-4 flex items-start justify-between gap-4 hover:bg-enamel -mx-2 px-2 rounded-xl" onClick={() => pickService(s)}>
                         <span>
                           <span className="block font-semibold text-lg">{s.name}</span>
                           <span className="block text-ink-soft text-[15px]">{s.durationMin} min{depositAmount(s) > 0 && ` · adelanto ${soles(depositAmount(s))}`}</span>
@@ -131,14 +150,55 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
                 </ul>
               )}
 
+              {step === "dentista" && service && (
+                <div>
+                  <p className="text-ink-soft mb-4">{service.name} · ¿Con quién quieres atenderte?</p>
+                  <ul className="space-y-2">
+                    {[undefined, ...choices].map((d) => {
+                      const on = (d?.id ?? "") === dentistId;
+                      return (
+                        <li key={d?.id ?? "primero"}>
+                          <button
+                            onClick={() => {
+                              setDentistId(d?.id ?? "");
+                              setStart(undefined);
+                              setDay(undefined);
+                              setStep("horario");
+                            }}
+                            className={cx("flex w-full items-center gap-4 rounded-2xl border p-3.5 text-left", on ? "border-carbon bg-carbon-soft" : "border-line hover:border-ink/40")}
+                          >
+                            {d ? (
+                              <DentistAvatar dentist={d} size={48} />
+                            ) : (
+                              <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-ink text-white">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                              </span>
+                            )}
+                            <span className="min-w-0">
+                              <span className="block text-lg font-semibold">{d ? d.name : "El primero disponible"}</span>
+                              <span className="block text-[15px] text-ink-soft">{d ? d.specialty || "Dentista" : "Te mostramos más horarios para elegir"}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <button className="mt-6 text-carbon font-semibold" onClick={() => setStep("servicio")}>Cambiar servicio</button>
+                </div>
+              )}
+
               {step === "horario" && service && (
                 <div>
                   <p className="text-ink-soft mb-4">
                     {service.name} · {service.durationMin} min
+                    {withWho && <> · {withWho}</>}
+                    {choices.length > 1 && (
+                      <button className="ml-2 font-semibold text-carbon" onClick={() => setStep("dentista")}>Cambiar</button>
+                    )}
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1" role="listbox" aria-label="Día">
                     {days.map((d) => {
-                      const closed = !clinic.hours[d.getDay()];
+                      const closed = !opensOn(clinic, service, d, { dentists, dentistId: only });
                       const active = d.getTime() === day.getTime();
                       return (
                         <button
@@ -178,6 +238,12 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
                     <b>{service.name}</b>
                     <br />
                     <span>{fmtDate(start.toISOString())}</span>, {fmtTime(start.toISOString())}
+                    {withWho && (
+                      <>
+                        <br />
+                        <span className="text-ink-soft">{withWho[0].toUpperCase() + withWho.slice(1)}</span>
+                      </>
+                    )}
                   </p>
                   <Field label="DNI" hint={known ? "Ya eres paciente: completamos tus datos." : "8 dígitos. Lo usamos para encontrar tu historia."}>
                     <Input inputMode="numeric" maxLength={8} value={form.dni} onChange={(e) => onDni(e.target.value)} autoFocus />
@@ -256,6 +322,10 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
                     <span>{fmtDate(start.toISOString())}</span>, {fmtTime(start.toISOString())}
                     <br />
                     {service.name}
+                    {(() => {
+                      const d = dentists.find((x) => x.id === result?.dentistId);
+                      return d && <><br /><span className="text-ink-soft">Te atiende {d.name}</span></>;
+                    })()}
                   </p>
                   <p className="mt-3 text-ink-soft max-w-sm mx-auto">
                     {result?.needsDeposit
@@ -267,7 +337,7 @@ export function BookingFlow({ clinic, initialService, initialStart, onClose }: {
                       className="h-12 rounded-xl bg-wa text-white font-semibold grid place-items-center"
                       target="_blank"
                       rel="noreferrer"
-                      href={waLink(clinic.whatsappClinic, `Hola, soy ${form.firstName} ${form.lastName} (DNI ${form.dni}). Reservé ${service.name} para el ${fmtDate(start.toISOString()).toLowerCase()} a las ${fmtTime(start.toISOString())}.`)}
+                      href={waLink(clinic.whatsappClinic, `Hola, soy ${form.firstName} ${form.lastName} (DNI ${form.dni}). Reservé ${service.name}${dentists.find((x) => x.id === result?.dentistId) ? ` con ${dentists.find((x) => x.id === result?.dentistId)!.name}` : ""} para el ${fmtDate(start.toISOString()).toLowerCase()} a las ${fmtTime(start.toISOString())}.`)}
                     >
                       Avisar al consultorio por WhatsApp
                     </a>

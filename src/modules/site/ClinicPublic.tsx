@@ -10,7 +10,8 @@ import { data, useLive } from "@/core/data";
 import { dayLabel, fmtDate, fmtTime, soles, waLink } from "@/core/format";
 import { PRICE_NOTE, priceLabel } from "@/core/price";
 import { hasFeature } from "@/core/features";
-import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Promotion, type Service } from "@/core/types";
+import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Dentist, type Promotion, type Service } from "@/core/types";
+import { DentistAvatar } from "@/components/DentistBadge";
 import { DEMO_PHOTOS } from "./demo-credits";
 import { cx } from "@/components/ui";
 import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
@@ -20,7 +21,7 @@ import { Dental3D } from "@/modules/dental3d/Dental3D";
 import { toothName } from "@/modules/clinical/odontogram-model";
 import { BookingFlow } from "@/modules/booking/BookingFlow";
 import { ChatWidget } from "@/modules/bot/ChatWidget";
-import { depositAmount, freeSlots, nextDays } from "@/modules/scheduling/service";
+import { bookableDentists, dentistHours, depositAmount, freeSlots, hasTeam, nextDays } from "@/modules/scheduling/service";
 import { HeroTooth, TreatmentExplainer } from "./three/Showcase";
 
 // Página pública del consultorio. Todos los consultorios comparten esta plantilla, la paleta y la tipografía
@@ -85,12 +86,16 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
   const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
   const appointments = useLive(() => data.busy(clinic.id), [clinic.id]);
   const promos = useLive(() => data.list("promotions", { clinicId: clinic.id, active: true }), [clinic.id]);
-  const [booking, setBooking] = useState<{ service?: Service; start?: Date } | null>(params.get("reservar") ? {} : null);
+  const dentistRows = useLive(() => data.list("dentists", { clinicId: clinic.id }), [clinic.id]);
+  const [booking, setBooking] = useState<{ service?: Service; start?: Date; dentistId?: string } | null>(params.get("reservar") ? {} : null);
   const [searching, setSearching] = useState(false);
   const openSearch = useCallback(() => setSearching(true), []);
   useSearchShortcut(openSearch);
 
-  const sorted = useMemo(() => (services ?? []).filter((s) => s.bookable).sort((a, b) => a.order - b.order), [services]);
+  const dentists = useMemo(() => (dentistRows ?? []).filter((d) => d.active).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)), [dentistRows]);
+  const team = hasTeam(dentists);
+  // Con agenda por dentista, solo se ofrecen en línea los servicios que algún dentista atiende.
+  const sorted = useMemo(() => (services ?? []).filter((s) => s.bookable && (!team || bookableDentists(dentists, s).length > 0)).sort((a, b) => a.order - b.order), [services, team, dentists]);
   const main = sorted[0];
   const canBook = hasFeature(clinic, "reservaOnline");
   const hasBot = hasFeature(clinic, "botWeb");
@@ -101,6 +106,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
 
   const sections = [
     { id: "servicios", label: "Servicios y precios" },
+    ...(dentists.length ? [{ id: "equipo", label: "Equipo" }] : []),
     ...(photos.length ? [{ id: "fotos", label: "Fotos" }] : []),
     { id: "tratamientos", label: "Tratamientos" },
     { id: "como-llegar", label: "Ubicación" },
@@ -113,6 +119,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
     ...(hasBot ? [{ id: "asistente", group: "Acciones", label: "Preguntar al asistente", hint: "Responde al instante", keywords: "chat duda ayuda", run: openAssistant }] : []),
     { id: "mapa", group: "Acciones", label: "Cómo llegar", hint: `${clinic.address}, ${placeOf(clinic)}`, keywords: "direccion mapa ubicacion google maps", run: () => scrollToId("como-llegar") },
     ...sorted.map((s) => ({ id: `s-${s.id}`, group: "Tratamientos", label: s.name, hint: `${priceLabel(s)} · ${s.durationMin} min`, keywords: s.description, run: () => (canBook ? book(s) : scrollToId("servicios")) })),
+    ...dentists.map((d) => ({ id: `d-${d.id}`, group: "Equipo", label: d.name, hint: d.specialty || "Dentista", keywords: "doctor doctora dentista", run: () => (canBook && d.bookable ? setBooking({ dentistId: d.id }) : scrollToId("equipo")) })),
     { id: "sec-servicios", group: "Secciones", label: "Servicios y precios", keywords: "precio costo tarifa", run: () => scrollToId("servicios") },
     ...(promos?.length ? [{ id: "sec-promos", group: "Secciones", label: "Promociones", keywords: "oferta descuento", run: () => scrollToId("promociones") }] : []),
     { id: "sec-dolor", group: "Secciones", label: "¿Dónde te molesta?", hint: "Elige el diente y te orientamos", keywords: "dolor duele diente muela sensibilidad", run: () => scrollToId("donde-te-molesta") },
@@ -128,8 +135,9 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
     <div className="flex-1 bg-enamel pb-[76px] lg:pb-0">
       <SiteHeader clinic={clinic} sections={sections} canBook={canBook} onBook={() => book()} onSearch={openSearch} />
       <main>
-        <Hero clinic={clinic} main={main} appointments={appointments} canBook={canBook} photo={photos[0]} mapsLink={mapsLink} infoLink={infoLink} onPick={(start) => setBooking({ service: main, start })} onBook={() => book()} />
+        <Hero clinic={clinic} main={main} appointments={appointments} dentists={dentists} canBook={canBook} photo={photos[0]} mapsLink={mapsLink} infoLink={infoLink} onPick={(start) => setBooking({ service: main, start })} onBook={() => book()} />
         <ServicesSection services={sorted} canBook={canBook} onBook={book} />
+        <Team clinic={clinic} dentists={dentists} canBook={canBook} onBook={(dentistId) => setBooking({ dentistId })} />
         {promos && promos.length > 0 && <PromoBand promos={promos} canBook={canBook} onBook={() => book()} />}
         <PainFinder clinic={clinic} services={sorted} canBook={canBook} onBook={book} />
         <Gallery clinic={clinic} />
@@ -144,7 +152,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
 
       <SearchPalette open={searching} onClose={() => setSearching(false)} items={items} placeholder={`Busca en ${clinic.name}: limpieza, precios, horario…`} />
       {hasBot && <ChatWidget clinic={clinic} onBooking={() => book()} />}
-      {booking && <BookingFlow clinic={clinic} initialService={booking.service} initialStart={booking.start} onClose={() => setBooking(null)} />}
+      {booking && <BookingFlow clinic={clinic} initialService={booking.service} initialStart={booking.start} initialDentistId={booking.dentistId} onClose={() => setBooking(null)} />}
     </div>
   );
 }
@@ -338,7 +346,7 @@ function openStatus(clinic: Clinic, now: number): { open: boolean; text: string 
   return { open: false, text: "Sin horario publicado" };
 }
 
-function Hero({ clinic, main, appointments, canBook, photo, mapsLink, infoLink, onPick, onBook }: { clinic: Clinic; main?: Service; appointments?: Appointment[]; canBook: boolean; photo?: string; mapsLink: string; infoLink: string; onPick: (d: Date) => void; onBook: () => void }) {
+function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, infoLink, onPick, onBook }: { clinic: Clinic; main?: Service; appointments?: Appointment[]; dentists: Dentist[]; canBook: boolean; photo?: string; mapsLink: string; infoLink: string; onPick: (d: Date) => void; onBook: () => void }) {
   const reduce = useReducedMotion();
   const now = useNow();
   const status = openStatus(clinic, now);
@@ -346,11 +354,11 @@ function Hero({ clinic, main, appointments, canBook, photo, mapsLink, infoLink, 
     if (!main || !appointments) return [];
     const out: Date[] = [];
     for (const d of nextDays(7)) {
-      out.push(...freeSlots(clinic, main, d, appointments));
+      out.push(...freeSlots(clinic, main, d, appointments, { dentists }));
       if (out.length >= 6) break;
     }
     return out.slice(0, 6);
-  }, [main, appointments, clinic]);
+  }, [main, appointments, clinic, dentists]);
   const [picked, setPicked] = useState(0);
   const slot = upcoming[Math.min(picked, Math.max(upcoming.length - 1, 0))];
   const dep = main ? depositAmount(main) : 0;
@@ -555,6 +563,55 @@ function ServicesSection({ services, canBook, onBook }: { services: Service[]; c
             </button>
           </div>
         )}
+      </div>
+    </section>
+  );
+}
+
+// ---------- Equipo: quién atiende, con su especialidad y sus días ----------
+const SHORT_DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+// «Lun, Mié, Vie 15:00–19:00 · Sáb 09:00–14:00»: los días con el mismo horario van juntos.
+function daysSummary(hours: Clinic["hours"]) {
+  const groups = new Map<string, string[]>();
+  for (const d of [1, 2, 3, 4, 5, 6, 0]) {
+    const h = hours[d];
+    if (!h) continue;
+    const key = `${h.open}–${h.close}`;
+    groups.set(key, [...(groups.get(key) ?? []), SHORT_DAYS[d]]);
+  }
+  return [...groups].map(([time, days]) => `${days.join(", ")} ${time}`).join(" · ");
+}
+
+function Team({ clinic, dentists, canBook, onBook }: { clinic: Clinic; dentists: Dentist[]; canBook: boolean; onBook: (dentistId: string) => void }) {
+  if (!dentists.length) return null;
+  const choose = dentists.filter((d) => d.bookable).length > 1;
+  return (
+    <section id="equipo" className={SECTION} aria-labelledby="equipo-titulo">
+      <div className={WRAP}>
+        <Reveal>
+          <h2 id="equipo-titulo" className={H2}>Quién te atiende</h2>
+          {canBook && choose && <p className={LEAD}>Al reservar eliges con quién atenderte, o el primero disponible.</p>}
+        </Reveal>
+        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {dentists.map((d, i) => (
+            <li key={d.id}>
+              <Reveal delay={Math.min(i, 3) * 0.05} className="flex h-full gap-4 rounded-2xl border border-line bg-paper p-5">
+                <DentistAvatar dentist={d} size={56} />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-[19px] font-bold leading-snug">{d.name}</h3>
+                  {d.specialty && <p className="text-[15px] text-ink-soft">{d.specialty}</p>}
+                  <p className="mt-2 text-[14px] tabular-nums text-ink-soft">{daysSummary(dentistHours(clinic, d))}</p>
+                  {canBook && d.bookable && (
+                    <button onClick={() => onBook(d.id)} aria-label={`Reservar con ${d.name}`} className="-ml-3 mt-2 h-9 rounded-lg px-3 text-[15px] font-semibold text-carbon hover:bg-carbon-soft">
+                      Reservar →
+                    </button>
+                  )}
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

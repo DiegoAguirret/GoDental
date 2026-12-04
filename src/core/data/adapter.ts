@@ -6,7 +6,13 @@ export interface PublicBookInput {
   start: Date;
   patient: Pick<Patient, "dni" | "firstName" | "lastName" | "phone" | "email">;
   source: Appointment["source"];
+  dentistId?: string; // sin dentista = «el primero disponible» (si el consultorio tiene dentistas)
   deposit?: { method: "yape" | "plin"; operationNumber: string; screenshotRef: string };
+}
+
+export interface BookResult {
+  needsDeposit: boolean;
+  dentistId?: string; // quién atiende (lo elige el servidor si el paciente no eligió)
 }
 
 export interface PortalData {
@@ -58,7 +64,7 @@ export interface DataAdapter {
 
   // Operaciones públicas (sin cuenta), validadas en el servidor
   busy(clinicId: string): Promise<Appointment[]>;
-  book(input: PublicBookInput): Promise<{ needsDeposit: boolean }>;
+  book(input: PublicBookInput): Promise<BookResult>;
   portal(slug: string, dni: string, code: string): Promise<PortalData | null>;
   portalCancel(slug: string, dni: string, code: string, appointmentId: string): Promise<boolean>;
 

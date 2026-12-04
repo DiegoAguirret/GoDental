@@ -60,6 +60,22 @@ export interface Service {
   order: number;
 }
 
+// Dentista que atiende en el consultorio. Con dos o más, cada uno tiene su propia agenda:
+// la misma hora se puede reservar una vez por dentista.
+export interface Dentist {
+  id: ID;
+  clinicId: ID;
+  name: string; // como lo ve el paciente: «Dra. Ana Torres»
+  specialty: string; // «Ortodoncia», «Odontología general»…
+  color: string; // color de su etiqueta en la agenda ("#0f766e")
+  hours?: Record<number, DayHours | null>; // sin horario propio = el del consultorio
+  serviceIds: ID[]; // vacío = atiende todos los servicios
+  bookable: boolean; // el paciente puede elegirlo en la reserva en línea
+  active: boolean; // false = ya no atiende: no sale en la página ni en la reserva
+  order: number;
+  createdAt: string;
+}
+
 export interface Patient {
   id: ID;
   clinicId: ID;
@@ -90,6 +106,7 @@ export interface Appointment {
   clinicId: ID;
   patientId: ID;
   serviceId: ID;
+  dentistId?: ID; // sin dentista = ocupa la hora de todos (citas de antes o sin asignar)
   start: string; // ISO
   end: string; // ISO
   status: AppointmentStatus;
@@ -131,6 +148,7 @@ export interface Visit {
   id: ID;
   clinicId: ID;
   patientId: ID;
+  dentistId?: ID; // quién atendió
   date: string; // ISO
   title: string;
   notes: string;
@@ -174,6 +192,7 @@ export interface Faq {
 export interface Tables {
   clinics: Clinic;
   services: Service;
+  dentists: Dentist;
   patients: Patient;
   appointments: Appointment;
   deposits: Deposit;

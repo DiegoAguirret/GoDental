@@ -97,6 +97,7 @@ function Dashboard({ clinic, creds, onLogout }: { clinic: Clinic; creds: Creds; 
   const portal = useLive(() => data.portal(clinic.slug, creds.dni, creds.code), [creds.dni, creds.code]);
   const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
   const promos = useLive(() => data.list("promotions", { clinicId: clinic.id, active: true }), [clinic.id]);
+  const dentists = useLive(() => data.list("dentists", { clinicId: clinic.id }), [clinic.id]);
 
   useEffect(() => {
     if (portal === null) onLogout(); // el código cambió o el paciente ya no existe
@@ -110,6 +111,7 @@ function Dashboard({ clinic, creds, onLogout }: { clinic: Clinic; creds: Creds; 
   const upcoming = appts.filter((a) => new Date(a.start) > new Date() && !["cancelada", "no_vino"].includes(a.status)).sort((a, b) => a.start.localeCompare(b.start));
   const debt = visits.reduce((s, v) => s + v.amount - v.paid, 0);
   const sv = (id: string) => services?.find((s) => s.id === id)?.name ?? "Cita";
+  const dn = (id?: string) => (id ? dentists?.find((d) => d.id === id)?.name : undefined);
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-10 space-y-12">
@@ -125,7 +127,7 @@ function Dashboard({ clinic, creds, onLogout }: { clinic: Clinic; creds: Creds; 
             <li key={a.id} className="rounded-2xl bg-paper border border-line p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="font-display text-2xl font-bold">{fmtDate(a.start)}, {fmtTime(a.start)}</p>
-                <p className="text-ink-soft">{sv(a.serviceId)}</p>
+                <p className="text-ink-soft">{sv(a.serviceId)}{dn(a.dentistId) && ` · con ${dn(a.dentistId)}`}</p>
                 <div className="mt-2"><StatusPill status={a.status} /></div>
               </div>
               <div className="flex gap-2">
@@ -156,7 +158,7 @@ function Dashboard({ clinic, creds, onLogout }: { clinic: Clinic; creds: Creds; 
             {[...visits].sort((a, b) => b.date.localeCompare(a.date)).map((v) => (
               <tr key={v.id} className="border-t border-line">
                 <td className="py-3 whitespace-nowrap">{fmtDate(v.date, { day: "numeric", month: "short", year: "numeric" })}</td>
-                <td>{v.title}</td>
+                <td>{v.title}{dn(v.dentistId) && <span className="block text-sm text-ink-soft">{dn(v.dentistId)}</span>}</td>
                 <td className="text-right">{soles(v.amount)}</td>
                 <td className={v.amount > v.paid ? "text-right text-caries font-semibold" : "text-right text-ink-soft"}>{v.amount > v.paid ? soles(v.amount - v.paid) : "Pagado"}</td>
               </tr>

@@ -185,8 +185,16 @@ export const supabaseAdapter: DataAdapter = {
     });
     if (error) throw new DataError("No se pudo abrir Google. Vuelve a intentarlo o entra con tu correo.");
   },
-  async signUp(email, password) {
-    const { data, error } = await sb().auth.signUp({ email, password, options: { emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/ingresar` : undefined } });
+  async signUp(email, password, context) {
+    const { data, error } = await sb().auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/ingresar` : undefined,
+        // La plantilla «Confirm signup» lee {{ .Data.clinic_name }} para decir quién invitó.
+        data: context?.clinicName ? { clinic_name: context.clinicName } : undefined,
+      },
+    });
     if (error) throw new DataError(error.message.includes("Password") ? "La contraseña debe tener al menos 8 caracteres." : error.message.includes("registered") ? "Ese correo ya tiene cuenta. Entra con tu contraseña." : error.message);
     emit();
     return { needsConfirmation: !data.session };

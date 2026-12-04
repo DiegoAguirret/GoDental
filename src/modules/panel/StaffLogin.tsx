@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { data, useLive } from "@/core/data";
 import { Button, Field, Input } from "@/components/ui";
 import { GoDentalLogo } from "@/components/Brand";
+import { ClinicLogo } from "@/components/ClinicLogo";
+import type { Clinic } from "@/core/types";
 import { Arch3D } from "@/modules/site/three/Arch3D";
 import { Splash, homeFor, safeNext } from "./AuthGate";
 
@@ -20,7 +22,10 @@ export function StaffLogin() {
   const router = useRouter();
   const access = useLive(() => data.access(), []);
   const recovering = params.get("nueva") === "1";
-  const [mode, setMode] = useState<Mode>(recovering ? "nueva" : "entrar");
+  // ?c=slug llega desde el aviso de invitación: se muestra el consultorio y se empieza por «Activar mi cuenta».
+  const slug = params.get("c");
+  const invitedTo = useLive(async () => (slug ? ((await data.list("clinics", { slug }))[0] ?? null) : null), [slug]);
+  const [mode, setMode] = useState<Mode>(recovering ? "nueva" : slug ? "activar" : "entrar");
   const next = safeNext(params.get("next"));
   const home = access?.userId ? homeFor(access) : null;
 
@@ -41,7 +46,7 @@ export function StaffLogin() {
           ) : mode === "olvide" ? (
             <Forgot onBack={() => setMode("entrar")} />
           ) : (
-            <Credentials mode={mode} setMode={setMode} />
+            <Credentials mode={mode} setMode={setMode} clinic={invitedTo ?? undefined} />
           )}
         </motion.div>
       </AnimatePresence>
@@ -105,16 +110,24 @@ function useSubmit() {
   return { busy, msg, run };
 }
 
-function Credentials({ mode, setMode }: { mode: "entrar" | "activar"; setMode: (m: Mode) => void }) {
+function Credentials({ mode, setMode, clinic }: { mode: "entrar" | "activar"; setMode: (m: Mode) => void; clinic?: Clinic }) {
   const [f, setF] = useState({ email: "", password: "" });
   const { busy, msg, run } = useSubmit();
   const entrar = mode === "entrar";
 
   return (
     <>
+      {clinic && (
+        <div className="mb-6 flex items-center gap-3 rounded-[6px] border border-line bg-paper px-4 py-3">
+          <ClinicLogo clinic={clinic} size={36} showName={false} />
+          <p className="text-[15px] leading-snug text-ink-soft"><b className="block text-[17px] text-ink">{clinic.name}</b>te invitó a su panel en GoDental</p>
+        </div>
+      )}
       <h1 className="text-[clamp(2.2rem,4vw,3rem)] font-extrabold">{entrar ? "Ingresar" : "Activa tu cuenta"}</h1>
       <p className="mt-3 text-[18px] text-ink-soft">
-        {entrar ? "Para el equipo de los consultorios. Entra con tu cuenta de Google o con tu correo y contraseña." : "Si te invitaron a un consultorio, entra con la cuenta de Google de ese correo, o crea aquí una contraseña. Usa el mismo correo con el que te invitaron."}
+        {entrar
+          ? "Para el equipo de los consultorios. Entra con tu cuenta de Google o con tu correo y contraseña."
+          : `${clinic ? "Usa el mismo correo con el que te invitaron" : "Si te invitaron a un consultorio, usa el mismo correo con el que te invitaron"}: entra con la cuenta de Google de ese correo, o crea aquí una contraseña.`}
       </p>
       {data.kind === "supabase" && (
         <>
@@ -137,7 +150,7 @@ function Credentials({ mode, setMode }: { mode: "entrar" | "activar"; setMode: (
           run(async () => {
             const email = f.email.trim().toLowerCase();
             if (entrar) return data.signIn(email, f.password);
-            const r = await data.signUp(email, f.password);
+            const r = await data.signUp(email, f.password, { clinicName: clinic?.name });
             if (r.needsConfirmation) return { ok: true, text: `Listo. Te enviamos un correo a ${email}: ábrelo para confirmar y luego vuelve a entrar aquí.` };
           });
         }}

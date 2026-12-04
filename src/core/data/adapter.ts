@@ -66,7 +66,8 @@ export interface DataAdapter {
   access(): Promise<Access>;
   signIn(email: string, password: string): Promise<void>;
   signInWithGoogle(): Promise<void>; // lleva a Google y vuelve a /ingresar; el rol sale igual de la invitación
-  signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }>;
+  // context.clinicName: consultorio del enlace de invitación; el correo de confirmación lo nombra.
+  signUp(email: string, password: string, context?: { clinicName?: string }): Promise<{ needsConfirmation: boolean }>;
   signOut(): Promise<void>;
   sendPasswordReset(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;

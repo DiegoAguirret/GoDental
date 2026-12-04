@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Bienvenido a GoDental</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f4f8;">
+<!-- Plantilla híbrida: si la cuenta se creó desde un enlace de invitación, .Data.clinic_name trae el
+     consultorio y el correo habla en su nombre; si no, es la bienvenida general de GoDental.
+     Texto de vista previa: lo que Gmail muestra junto al asunto. -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{ if .Data.clinic_name }}Confirma tu correo para entrar al panel de {{ .Data.clinic_name }}.{{ else }}Confirma tu correo y entra al panel de tu consultorio.{{ end }}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f4f8;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#152036;">
+
+  <!-- Marca -->
+  <tr><td style="padding:0 4px 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td style="padding-right:10px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="border:2px solid #152036;border-radius:8px;border-collapse:separate;overflow:hidden;">
+          <tr><td width="12" height="12" style="background:#2442d4;border-right:2px solid #152036;border-bottom:2px solid #152036;"></td><td width="12" height="12" style="background:#ffffff;border-bottom:2px solid #152036;"></td></tr>
+          <tr><td width="12" height="12" style="background:#ffffff;border-right:2px solid #152036;"></td><td width="12" height="12" style="background:#f2b8c0;"></td></tr>
+        </table>
+      </td>
+      <td style="font-size:22px;font-weight:800;letter-spacing:-0.3px;">Go<span style="color:#2442d4;">Dental</span></td>
+    </tr></table>
+  </td></tr>
+
+  <!-- Tarjeta -->
+  <tr><td style="background:#ffffff;border:1px solid #dfe4ec;border-radius:12px;padding:36px 32px;">
+    <p style="margin:0 0 8px;font-size:14px;font-weight:600;color:#2442d4;">{{ if .Data.clinic_name }}Invitación de {{ .Data.clinic_name }}{{ else }}Tu cuenta está casi lista{{ end }}</p>
+    <h1 style="margin:0 0 16px;font-size:26px;line-height:1.25;font-weight:800;">{{ if .Data.clinic_name }}{{ .Data.clinic_name }} te invitó a su panel{{ else }}Bienvenido a GoDental{{ end }}</h1>
+    <p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#33405a;">Creaste tu cuenta con <b style="color:#152036;">{{ .Email }}</b>. {{ if .Data.clinic_name }}Confirma que este correo es tuyo y entrarás al panel de <b style="color:#152036;">{{ .Data.clinic_name }}</b>, que usa GoDental para su agenda, sus pacientes y sus historias clínicas.{{ else }}Confirma que este correo es tuyo y entrarás directo al panel de tu consultorio.{{ end }}</p>
+
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td style="border-radius:8px;background:#2442d4;">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;">Confirmar mi correo</a>
+      </td>
+    </tr></table>
+    <p style="margin:14px 0 0;font-size:13px;color:#56627a;">El enlace vence en 1 hora y solo sirve una vez.</p>
+
+    <!-- Qué hay dentro -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:32px;border-top:1px solid #e8ecf2;">
+      <tr><td style="padding:24px 0 8px;font-size:15px;font-weight:700;">Lo que te espera en el panel</td></tr>
+      <tr><td style="padding:6px 0;">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td valign="top" style="padding:2px 12px 0 0;font-size:15px;font-weight:800;color:#2442d4;">1</td>
+          <td style="font-size:15px;line-height:1.5;color:#33405a;"><b style="color:#152036;">Agenda del día</b> con las reservas que hacen tus pacientes desde tu página web.</td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:6px 0;">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td valign="top" style="padding:2px 12px 0 0;font-size:15px;font-weight:800;color:#2442d4;">2</td>
+          <td style="font-size:15px;line-height:1.5;color:#33405a;"><b style="color:#152036;">Historia clínica</b> con odontograma, presupuestos y archivos de cada paciente.</td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:6px 0;">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td valign="top" style="padding:2px 12px 0 0;font-size:15px;font-weight:800;color:#2442d4;">3</td>
+          <td style="font-size:15px;line-height:1.5;color:#33405a;"><b style="color:#152036;">Adelantos por Yape o Plin</b> que revisas y confirmas con un toque.</td>
+        </tr></table>
+      </td></tr>
+    </table>
+
+    <p style="margin:24px 0 0;padding:14px 16px;background:#f8fafc;border-radius:8px;font-size:14px;line-height:1.55;color:#33405a;">Después de confirmar, entra cuando quieras en <a href="{{ .SiteURL }}/ingresar" style="color:#2442d4;font-weight:600;text-decoration:none;">godental-pe.vercel.app/ingresar</a> con este mismo correo.</p>
+  </td></tr>
+
+  <!-- Enlace de respaldo y pie -->
+  <tr><td style="padding:20px 8px 0;font-size:12px;line-height:1.6;color:#6b7690;">
+    <p style="margin:0 0 10px;">¿El botón no funciona? Copia este enlace en tu navegador:<br><a href="{{ .ConfirmationURL }}" style="color:#6b7690;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+    <p style="margin:0 0 10px;">Recibiste este correo porque se creó una cuenta de GoDental con {{ .Email }}{{ if .Data.clinic_name }} para entrar al panel de {{ .Data.clinic_name }}{{ end }}. Si no fuiste tú, ignóralo: sin confirmar no se activa nada.</p>
+    <p style="margin:0;font-weight:600;color:#56627a;">GoDental · La web y el panel de tu consultorio dental · Perú</p>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

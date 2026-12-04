@@ -13,6 +13,7 @@ import { ClinicLogo } from "@/components/ClinicLogo";
 import { PANEL_CLINIC_KEY } from "@/modules/panel/PanelShell";
 import { AuthGate, Splash, useAccess } from "@/modules/panel/AuthGate";
 import { roleLabel } from "@/modules/panel/TeamEditor";
+import { waLink } from "@/core/format";
 import { inviteMessage } from "@/modules/messaging/whatsapp";
 
 export default function AdminPage() {
@@ -482,7 +483,7 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
                     </p>
                   </div>
                   {m.pending && (
-                    <a className="text-[14px] font-semibold text-carbon hover:underline" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(c, m.email, m.role))}`}>WhatsApp</a>
+                    <a className="text-[14px] font-semibold text-carbon hover:underline" target="_blank" rel="noreferrer" href={waLink("", inviteMessage(c, m.email, m.role))}>WhatsApp</a>
                   )}
                   {!m.isMe && <button onClick={() => remove(m)} className="text-[14px] text-ink-soft hover:text-caries">{m.pending ? "Cancelar" : "Quitar"}</button>}
                 </li>
@@ -562,7 +563,7 @@ function NewClinic({ taken, onClose, onCreated }: { taken: (slug: string) => boo
       const email = f.email.trim().toLowerCase();
       if (email) {
         await data.invite(email, "admin", c.id);
-        window.open(`https://wa.me/?text=${encodeURIComponent(inviteMessage(c, email, "admin"))}`, "_blank", "noreferrer");
+        window.open(waLink("", inviteMessage(c, email, "admin")), "_blank", "noreferrer");
       }
       onCreated(c.id);
     } catch (err) {
@@ -590,7 +591,7 @@ function Result({ msg, className }: { msg: { ok: boolean; text: string; share?: 
     <div className={cx("rounded-xl px-4 py-3 text-[15px] font-semibold", msg.ok ? "bg-ok-soft text-ok" : "bg-caries-soft text-caries", className)} role={msg.ok ? "status" : "alert"}>
       {msg.text}
       {msg.share && (
-        <a className="mt-1 block underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(msg.share)}`}>Enviarle el aviso por WhatsApp</a>
+        <a className="mt-1 block underline underline-offset-4" target="_blank" rel="noreferrer" href={waLink("", msg.share)}>Enviarle el aviso por WhatsApp</a>
       )}
     </div>
   );

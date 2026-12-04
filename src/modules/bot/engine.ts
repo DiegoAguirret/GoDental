@@ -1,8 +1,8 @@
 // Motor del asistente, independiente del canal: la web y WhatsApp usan exactamente esta lógica.
 // El menú funciona sin IA (gratis y sin caídas). La IA solo responde preguntas libres con
 // información PÚBLICA del consultorio: nunca recibe DNI ni datos clínicos.
-import { fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
-import { askDoctorMessage } from "@/modules/messaging/whatsapp";
+import { clinicAddress, fmtDate, fmtTime, isDni, mapsLink, soles, waLink } from "@/core/format";
+import { askDoctorMessage, askInfoMessage } from "@/modules/messaging/whatsapp";
 import { priceLabel } from "@/core/price";
 import type { Clinic, Dentist, Faq, Promotion, Service } from "@/core/types";
 import type { PortalData } from "@/core/data/adapter";
@@ -70,7 +70,7 @@ async function publicKnowledge(ctx: BotContext) {
   const [services, promos, faqs, dentists] = await Promise.all([ctx.services(), ctx.promotions(), ctx.faqs(), ctx.dentists?.() ?? []]);
   const team = dentists.filter((d) => d.active);
   return [
-    `Consultorio: ${ctx.clinic.name}. Dirección: ${ctx.clinic.address}, ${ctx.clinic.district}.`,
+    `Consultorio: ${ctx.clinic.name}. Dirección: ${clinicAddress(ctx.clinic) || "aún no publicada; se pide por WhatsApp"}.`,
     `Horario:\n${hoursText(ctx.clinic)}`,
     `Servicios:\n${services.map((s) => `- ${s.name}: ${priceLabel(s)} (referencial), ${s.durationMin} min. ${s.description}`).join("\n")}`,
     ...(team.length ? [`Dentistas:\n${team.map((d) => `- ${d.name}${d.specialty ? `: ${d.specialty}` : ""}`).join("\n")}`] : []),
@@ -129,9 +129,11 @@ async function option(ctx: BotContext, state: BotState, id: OptionId): Promise<{
       return {
         state,
         reply: {
-          messages: [`Estamos en ${clinic.address}, ${clinic.district}.`, hoursText(clinic)],
+          messages: [clinicAddress(clinic) ? `Estamos en ${clinicAddress(clinic)}.` : "Escríbenos por WhatsApp y te enviamos la dirección.", hoursText(clinic)],
           options: BACK,
-          actions: [{ type: "link", label: "Abrir en Google Maps", url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinic.mapQuery)}` }],
+          actions: mapsLink(clinic)
+            ? [{ type: "link", label: "Abrir en Google Maps", url: mapsLink(clinic)! }]
+            : [{ type: "link", label: "Pedir la dirección", url: waLink(clinic.whatsappClinic, askInfoMessage(clinic.name)) }],
         },
       };
     case "promos": {

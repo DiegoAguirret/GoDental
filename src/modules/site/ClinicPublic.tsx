@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/core/useReducedMotion";
 import { useNow } from "@/core/useNow";
 import { data, useLive } from "@/core/data";
-import { dayLabel, fmtDate, fmtTime, soles, waLink } from "@/core/format";
+import { clinicAddress, dayLabel, fmtDate, fmtTime, mapsLink, mapsQuery, soles, waLink } from "@/core/format";
 import { askInfoMessage, askTreatmentMessage, questionMessage, toothSymptomMessage } from "@/modules/messaging/whatsapp";
 import { PRICE_NOTE, priceLabel } from "@/core/price";
 import { hasFeature } from "@/core/features";
@@ -102,7 +102,8 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
   const hasBot = hasFeature(clinic, "botWeb");
   const photos = photosOf(clinic);
   const infoLink = waLink(clinic.whatsappClinic, askInfoMessage(clinic.name));
-  const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinic.mapQuery)}`;
+  const maps = mapsLink(clinic);
+  const hasPlace = !!clinicAddress(clinic);
   const book = (service?: Service) => setBooking({ service });
 
   const sections = [
@@ -110,7 +111,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
     ...(dentists.length ? [{ id: "equipo", label: "Equipo" }] : []),
     ...(photos.length ? [{ id: "fotos", label: "Fotos" }] : []),
     { id: "tratamientos", label: "Tratamientos" },
-    { id: "como-llegar", label: "Ubicación" },
+    { id: "como-llegar", label: hasPlace ? "Ubicación" : "Horario" },
     { id: "preguntas", label: "Preguntas" },
   ];
 
@@ -118,7 +119,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
     ...(canBook ? [{ id: "reservar", group: "Acciones", label: "Reservar una cita", hint: "Elige tratamiento y horario", keywords: "cita turno agendar horario", run: () => book() }] : []),
     { id: "whatsapp", group: "Acciones", label: "Escribir por WhatsApp", hint: "Se abre con el mensaje listo", keywords: "contacto telefono mensaje", run: () => window.open(infoLink, "_blank", "noreferrer") },
     ...(hasBot ? [{ id: "asistente", group: "Acciones", label: "Preguntar al asistente", hint: "Responde al instante", keywords: "chat duda ayuda", run: openAssistant }] : []),
-    { id: "mapa", group: "Acciones", label: "Cómo llegar", hint: `${clinic.address}, ${placeOf(clinic)}`, keywords: "direccion mapa ubicacion google maps", run: () => scrollToId("como-llegar") },
+    ...(hasPlace ? [{ id: "mapa", group: "Acciones", label: "Cómo llegar", hint: clinicAddress({ address: clinic.address, district: placeOf(clinic) }), keywords: "direccion mapa ubicacion google maps", run: () => scrollToId("como-llegar") }] : []),
     ...sorted.map((s) => ({ id: `s-${s.id}`, group: "Tratamientos", label: s.name, hint: `${priceLabel(s)} · ${s.durationMin} min`, keywords: s.description, run: () => (canBook ? book(s) : scrollToId("servicios")) })),
     ...dentists.map((d) => ({ id: `d-${d.id}`, group: "Equipo", label: d.name, hint: d.specialty || "Dentista", keywords: "doctor doctora dentista", run: () => (canBook && d.bookable ? setBooking({ dentistId: d.id }) : scrollToId("equipo")) })),
     { id: "sec-servicios", group: "Secciones", label: "Servicios y precios", keywords: "precio costo tarifa", run: () => scrollToId("servicios") },
@@ -136,7 +137,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
     <div className="flex-1 bg-enamel pb-[76px] lg:pb-0">
       <SiteHeader clinic={clinic} sections={sections} canBook={canBook} onBook={() => book()} onSearch={openSearch} />
       <main>
-        <Hero clinic={clinic} main={main} appointments={appointments} dentists={dentists} canBook={canBook} photo={photos[0]} mapsLink={mapsLink} infoLink={infoLink} onPick={(start) => setBooking({ service: main, start })} onBook={() => book()} />
+        <Hero clinic={clinic} main={main} appointments={appointments} dentists={dentists} canBook={canBook} photo={photos[0]} mapsLink={maps} infoLink={infoLink} onPick={(start) => setBooking({ service: main, start })} onBook={() => book()} />
         <ServicesSection services={sorted} canBook={canBook} onBook={book} />
         <Team clinic={clinic} dentists={dentists} canBook={canBook} onBook={(dentistId) => setBooking({ dentistId })} />
         {promos && promos.length > 0 && <PromoBand promos={promos} canBook={canBook} onBook={() => book()} />}
@@ -144,7 +145,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
         <Gallery clinic={clinic} />
         <Steps clinic={clinic} />
         <TreatmentExplainer services={sorted} canBook={canBook} onBook={book} askLink={waLink(clinic.whatsappDoctor, askTreatmentMessage())} />
-        <Location clinic={clinic} infoLink={infoLink} mapsLink={mapsLink} />
+        <Location clinic={clinic} infoLink={infoLink} mapsLink={maps} />
         <Faq clinic={clinic} services={sorted} />
         <Ask clinic={clinic} services={sorted} hasBot={hasBot} />
       </main>
@@ -347,7 +348,7 @@ function openStatus(clinic: Clinic, now: number): { open: boolean; text: string 
   return { open: false, text: "Sin horario publicado" };
 }
 
-function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, infoLink, onPick, onBook }: { clinic: Clinic; main?: Service; appointments?: Appointment[]; dentists: Dentist[]; canBook: boolean; photo?: string; mapsLink: string; infoLink: string; onPick: (d: Date) => void; onBook: () => void }) {
+function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, infoLink, onPick, onBook }: { clinic: Clinic; main?: Service; appointments?: Appointment[]; dentists: Dentist[]; canBook: boolean; photo?: string; mapsLink?: string; infoLink: string; onPick: (d: Date) => void; onBook: () => void }) {
   const reduce = useReducedMotion();
   const now = useNow();
   const status = openStatus(clinic, now);
@@ -382,7 +383,7 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
             ))}
           </h1>
           <p className="mt-5 text-[19px] text-ink-soft max-w-[44ch]">
-            Consultorio dental en {clinic.district}. Precios a la vista y reserva en línea, con confirmación por WhatsApp.
+            Consultorio dental{clinic.district.trim() ? ` en ${clinic.district.trim()}` : ""}. Precios a la vista y reserva en línea, con confirmación por WhatsApp.
           </p>
 
           {canBook && main ? (
@@ -452,13 +453,15 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
             ) : (
               <HeroTooth />
             )}
-            <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-paper/95 p-3 pl-4 shadow-[var(--shadow-soft)] backdrop-blur sm:inset-x-4 sm:bottom-4">
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{clinic.address}</p>
-                <p className="truncate text-[14px] text-ink-soft">{clinic.district}</p>
+            {clinicAddress(clinic) && (
+              <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-paper/95 p-3 pl-4 shadow-[var(--shadow-soft)] backdrop-blur sm:inset-x-4 sm:bottom-4">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{clinic.address.trim() || clinic.district}</p>
+                  {clinic.address.trim() && clinic.district.trim() && <p className="truncate text-[14px] text-ink-soft">{clinic.district}</p>}
+                </div>
+                {mapsLink && <a href={mapsLink} target="_blank" rel="noreferrer" className="shrink-0 rounded-xl bg-ink px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-ink-2">Cómo llegar</a>}
               </div>
-              <a href={mapsLink} target="_blank" rel="noreferrer" className="shrink-0 rounded-xl bg-ink px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-ink-2">Cómo llegar</a>
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -974,14 +977,21 @@ function Steps({ clinic }: { clinic: Clinic }) {
 
 // ---------- Ubicación y horario ----------
 
-function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: string; mapsLink: string }) {
+function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: string; mapsLink?: string }) {
   const todayIdx = new Date().getDay();
+  const hasPlace = !!clinicAddress(clinic);
+  const query = mapsQuery(clinic);
   return (
     <section id="como-llegar" className={SECTION} aria-labelledby="como-llegar-titulo">
       <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12 lg:items-start")}>
-        <Reveal className="lg:col-span-5">
-          <h2 id="como-llegar-titulo" className={H2}>Ubicación y horario</h2>
-          <p className="mt-4 text-[19px]">{clinic.address}<br /><span className="text-ink-soft">{clinic.district}</span></p>
+        <Reveal className={query ? "lg:col-span-5" : "lg:col-span-12"}>
+          <h2 id="como-llegar-titulo" className={H2}>{hasPlace ? "Ubicación y horario" : "Horario de atención"}</h2>
+          {hasPlace && (
+            <p className="mt-4 text-[19px]">
+              {clinic.address.trim() || clinic.district}
+              {clinic.address.trim() && clinic.district.trim() && <><br /><span className="text-ink-soft">{clinic.district}</span></>}
+            </p>
+          )}
           <table className="mt-8 w-full max-w-sm text-[16px]">
             <caption className="sr-only">Horario de atención</caption>
             <tbody className="divide-y divide-line">
@@ -997,13 +1007,15 @@ function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: st
             </tbody>
           </table>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a className="inline-flex h-12 items-center rounded-xl bg-ink px-5 font-semibold text-white hover:bg-ink-2" target="_blank" rel="noreferrer" href={mapsLink}>Abrir en Google Maps</a>
-            <a className="inline-flex h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep" target="_blank" rel="noreferrer" href={infoLink}><WaIcon /> Pedir información</a>
+            {mapsLink && <a className="inline-flex h-12 items-center rounded-xl bg-ink px-5 font-semibold text-white hover:bg-ink-2" target="_blank" rel="noreferrer" href={mapsLink}>Abrir en Google Maps</a>}
+            <a className="inline-flex h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep" target="_blank" rel="noreferrer" href={infoLink}><WaIcon /> {hasPlace ? "Pedir información" : "Pedir la dirección"}</a>
           </div>
         </Reveal>
-        <Reveal className="lg:col-span-7" delay={0.08}>
-          <iframe title={`Mapa de ${clinic.name}`} className="h-[380px] w-full rounded-3xl bg-line lg:h-[500px]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${encodeURIComponent(clinic.mapQuery)}&output=embed`} />
-        </Reveal>
+        {query && (
+          <Reveal className="lg:col-span-7" delay={0.08}>
+            <iframe title={`Mapa de ${clinic.name}`} className="h-[380px] w-full rounded-3xl bg-line lg:h-[500px]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`} />
+          </Reveal>
+        )}
       </div>
     </section>
   );
@@ -1115,7 +1127,7 @@ function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean;
             <LogoMark seed={clinic.slug} size={40} />
             <span className="font-display text-[21px] font-extrabold leading-tight">{clinic.name}</span>
           </a>
-          <p className="mt-4 max-w-[32ch] text-[16px] leading-relaxed text-white/75">Consultorio dental en {clinic.district}.</p>
+          <p className="mt-4 max-w-[32ch] text-[16px] leading-relaxed text-white/75">Consultorio dental{clinic.district.trim() ? ` en ${clinic.district.trim()}` : ""}.</p>
           {canBook && (
             <button onClick={onBook} className="mt-6 h-12 px-5 rounded-xl bg-white text-ink font-semibold hover:bg-carbon-soft active:scale-95 transition">
               Reservar cita
@@ -1137,18 +1149,21 @@ function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean;
             <ul className="mt-3 space-y-2.5">
               <li><a href={`/paciente?c=${clinic.slug}`} className={footLink}>Mi cuenta de paciente</a></li>
               {photosOf(clinic).length > 0 && <li><a href="#fotos" className={footLink}>Fotos del consultorio</a></li>}
-              <li><a href="#como-llegar" className={footLink}>Ubicación y horario</a></li>
+              <li><a href="#como-llegar" className={footLink}>{clinicAddress(clinic) ? "Ubicación y horario" : "Horario de atención"}</a></li>
               <li><a href="/ingresar" className={footLink}>Ingreso del equipo</a></li>
             </ul>
           </div>
           <div className="col-span-2 sm:col-span-1">
-            <h2 className="text-[14px] font-semibold text-white/55">Dirección</h2>
-            <address className="mt-3 not-italic leading-relaxed">
-              {clinic.address}
-              <br />
-              {clinic.district}
-            </address>
-            <p className="mt-3 text-white/75">Yape y Plin: {clinic.yapeNumber}</p>
+            {clinicAddress(clinic) && (
+              <>
+                <h2 className="text-[14px] font-semibold text-white/55">Dirección</h2>
+                <address className="mt-3 not-italic leading-relaxed">
+                  {clinic.address.trim() || clinic.district}
+                  {clinic.address.trim() && clinic.district.trim() && <><br />{clinic.district}</>}
+                </address>
+              </>
+            )}
+            {clinic.yapeNumber.trim() && <p className="mt-3 text-white/75">Yape y Plin: {clinic.yapeNumber}</p>}
           </div>
         </nav>
       </div>

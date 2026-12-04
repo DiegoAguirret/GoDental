@@ -27,6 +27,16 @@ export const waLink = (phone: string, text: string) => {
   return `https://api.whatsapp.com/send?${to ? `phone=${to}&` : ""}text=${encodeURIComponent(text)}`;
 };
 
+// Dirección y mapa del consultorio. Uno recién creado puede no tenerlos aún (se completan en
+// Configuración): entonces todo queda vacío y quien lo muestra lo omite, sin cajas en blanco.
+type Place = { address?: string; district?: string; mapQuery?: string };
+export const clinicAddress = (c: Place) => [c.address, c.district].map((s) => s?.trim()).filter(Boolean).join(", ");
+export const mapsQuery = (c: Place) => c.mapQuery?.trim() || clinicAddress(c);
+export const mapsLink = (c: Place) => {
+  const q = mapsQuery(c);
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : undefined;
+};
+
 export const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
 
 export const isDni = (v: string) => /^\d{8}$/.test(v);

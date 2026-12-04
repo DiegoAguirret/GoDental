@@ -145,7 +145,7 @@ function Admin() {
   }
   function openPanel(c: Clinic) {
     localStorage.setItem(PANEL_CLINIC_KEY, c.slug);
-    router.push("/panel");
+    router.push(`/panel?c=${encodeURIComponent(c.slug)}`);
   }
 
   return (

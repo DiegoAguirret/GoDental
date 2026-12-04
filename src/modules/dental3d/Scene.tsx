@@ -176,8 +176,10 @@ const e = new THREE.Euler();
 function Model({ m, ...p }: SceneProps & { m: ReturnType<typeof useModel> }) {
   const upper = useRef<THREE.Group>(null);
   const lower = useRef<THREE.Group>(null);
-  const gum = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#e9909f", roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35, sheen: 0.6, sheenColor: new THREE.Color("#ffc9d3"), side: THREE.DoubleSide }), []);
-  const plaster = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f2f0ea", roughness: 0.88 }), []);
+  // Encía rosa coral (como una encía sana o un modelo de estudio), húmeda pero sin brillo que la aclare.
+  const gum = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#d4626f", roughness: 0.55, clearcoat: 0.18, clearcoatRoughness: 0.4, sheen: 0.2, sheenColor: new THREE.Color("#e8949c"), side: THREE.DoubleSide }), []);
+  // Base gris clara: así los dientes (marfil) no se confunden con ella.
+  const plaster = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d9dde4", roughness: 0.9 }), []);
   const hinge = useMemo(() => new THREE.Vector3(0, 14, m.zMid - 42), [m.zMid]);
 
   // Vista: cada arcada se mueve (y se voltea la superior) con una transición suave.

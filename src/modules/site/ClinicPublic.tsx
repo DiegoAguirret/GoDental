@@ -634,7 +634,7 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
               autoRotate={!tooth}
               className="w-full"
               canvasClassName="h-[340px] sm:h-[440px]"
-              caption="Arrastra para girar y toca el diente. Tu derecha queda a la izquierda, como te ve el doctor."
+              caption="Tu lado derecho aparece a la izquierda, como te ve el doctor."
               label="Elige el diente que te molesta"
             />
             <AnimatePresence>
@@ -679,7 +679,6 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
               {!tooth ? (
                 <motion.div key="none" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                   <p className="text-[21px] font-display font-bold">Toca un diente para empezar.</p>
-                  <p className="mt-2 text-[15px] text-white/70">Con el dedo, el mouse o los atajos de zona.</p>
                 </motion.div>
               ) : (
                 <motion.div key={tooth} initial={reduce ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ type: "spring", stiffness: 420, damping: 30 }}>

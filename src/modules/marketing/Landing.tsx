@@ -246,7 +246,7 @@ function TryName() {
             ref={input}
             value={name}
             maxLength={40}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => setName(e.target.value.replace(/[\u0000-\u001F\u007F]/g, ""))}
             spellCheck={false}
             autoComplete="off"
             className="peer min-w-0 flex-1 bg-transparent font-display font-extrabold tracking-[-0.045em] leading-none text-[clamp(42px,8vw,132px)] text-ink outline-none placeholder:text-ink/25 caret-carbon"

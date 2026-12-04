@@ -7,16 +7,23 @@ import { Button, Field, Input, cx } from "@/components/ui";
 import { DentistAvatar } from "@/components/DentistBadge";
 import { DENTIST_COLORS } from "@/modules/scheduling/service";
 import { HoursTable } from "./HoursTable";
+import { MAX } from "@/core/validate";
+import { PLAN_LIMITS, limitReached, planName } from "@/core/plans";
 
 // Los dentistas del consultorio. Con al menos uno, cada dentista tiene su agenda y el paciente elige con quién.
 export function DentistsEditor({ clinic }: { clinic: Clinic }) {
   const dentists = useLive(() => data.list("dentists", { clinicId: clinic.id }), [clinic.id]);
   const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
   const sorted = [...(dentists ?? [])].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+  // «Agregar dentista» abre una ficha en blanco que se guarda recién con «Guardar»: así no quedan fichas vacías
+  // y no se abre otra mientras haya una sin terminar. Cada plan tiene su tope (core/plans).
+  const [draft, setDraft] = useState<Dentist | null>(null);
+  const limit = PLAN_LIMITS[clinic.plan].dentists;
+  const full = sorted.length >= limit;
 
   function add() {
     const color = DENTIST_COLORS.find((c) => !sorted.some((d) => d.color === c)) ?? DENTIST_COLORS[sorted.length % DENTIST_COLORS.length];
-    return data.insert("dentists", { clinicId: clinic.id, name: "Nuevo dentista", specialty: "", color, serviceIds: [], bookable: true, active: true, order: (sorted.at(-1)?.order ?? 0) + 1 });
+    setDraft({ id: "", createdAt: "", clinicId: clinic.id, name: "", specialty: "", color, serviceIds: [], bookable: true, active: true, order: (sorted.at(-1)?.order ?? 0) + 1 });
   }
 
   return (
@@ -28,28 +35,47 @@ export function DentistsEditor({ clinic }: { clinic: Clinic }) {
         </p>
         <p className="mt-1 text-ink-soft">Sin dentistas, el consultorio tiene una sola agenda y una cita por horario.</p>
       </div>
-      <Button variant="soft" onClick={add}>Agregar dentista</Button>
+      <div className="flex flex-col items-end gap-1">
+        <Button variant="soft" onClick={add} disabled={!dentists || !!draft || full}>Agregar dentista</Button>
+        {dentists && <p className="text-sm text-ink-soft tabular-nums">{sorted.length} de {limit} · plan {planName(clinic.plan)}</p>}
       </div>
+      </div>
+      {full && <p className="rounded-xl bg-wait-soft px-4 py-3 text-[15px] font-semibold text-wait" role="status">{limitReached(clinic.plan, "dentists")}</p>}
+      {draft && !full && <p className="text-[15px] text-ink-soft" role="status">Completa y guarda la ficha nueva antes de agregar otra.</p>}
       <div className="grid gap-4 2xl:grid-cols-2">
         {sorted.map((d) => (
           <DentistRow key={d.id} d={d} clinic={clinic} services={(services ?? []).sort((a, b) => a.order - b.order)} />
         ))}
+        {draft && <DentistRow key="nuevo" d={draft} isNew onClose={() => setDraft(null)} clinic={clinic} services={(services ?? []).sort((a, b) => a.order - b.order)} />}
       </div>
-      {dentists && sorted.length === 0 && <p className="rounded-xl border-2 border-dashed border-line p-5 text-ink-soft">Aún no hay dentistas. Agrega a cada uno, incluido tú.</p>}
+      {dentists && sorted.length === 0 && !draft && <p className="rounded-xl border-2 border-dashed border-line p-5 text-ink-soft">Aún no hay dentistas. Agrega a cada uno, incluido tú.</p>}
     </div>
   );
 }
 
-function DentistRow({ d, clinic, services }: { d: Dentist; clinic: Clinic; services: Service[] }) {
+function DentistRow({ d, clinic, services, isNew, onClose }: { d: Dentist; clinic: Clinic; services: Service[]; isNew?: boolean; onClose?: () => void }) {
   const [f, setF] = useState(d);
   const [saved, setSaved] = useState(false);
-  const dirty = JSON.stringify(f) !== JSON.stringify(d);
+  const [error, setError] = useState("");
+  const dirty = isNew || JSON.stringify(f) !== JSON.stringify(d);
   const some = f.serviceIds.length > 0;
 
   async function save() {
-    await data.update("dentists", d.id, { ...f, name: f.name.trim(), specialty: f.specialty.trim() });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setError("");
+    try {
+      if (isNew) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { id: _id, createdAt: _at, ...row } = f;
+        await data.insert("dentists", row);
+        onClose?.();
+        return;
+      }
+      setF(await data.update("dentists", d.id, f));
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+    }
   }
 
   function remove() {
@@ -62,17 +88,17 @@ function DentistRow({ d, clinic, services }: { d: Dentist; clinic: Clinic; servi
       <div className="flex items-center gap-3">
         <DentistAvatar dentist={f} size={44} />
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold">{f.name || "Sin nombre"}</p>
+          <p className="truncate text-lg font-bold">{f.name || (isNew ? "Nuevo dentista" : "Sin nombre")}</p>
           <p className="truncate text-[15px] text-ink-soft">{f.active ? f.specialty || "Sin especialidad" : "Ya no atiende"}</p>
         </div>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Nombre" hint="Como lo verá el paciente. Ej. Dra. Ana Torres">
-          <Input value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <Input value={f.name} maxLength={MAX.dentistName} autoFocus={isNew} placeholder="Ej. Dra. Ana Torres" onChange={(e) => setF({ ...f, name: e.target.value })} />
         </Field>
         <Field label="Especialidad">
-          <Input value={f.specialty} maxLength={80} placeholder="Ej. Ortodoncia" onChange={(e) => setF({ ...f, specialty: e.target.value })} />
+          <Input value={f.specialty} maxLength={MAX.specialty} placeholder="Ej. Ortodoncia" onChange={(e) => setF({ ...f, specialty: e.target.value })} />
         </Field>
       </div>
 
@@ -143,7 +169,8 @@ function DentistRow({ d, clinic, services }: { d: Dentist; clinic: Clinic; servi
 
       <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-5">
         {saved && <span className="mr-auto font-semibold text-ok" role="status">Guardado.</span>}
-        <Button size="sm" variant="danger" onClick={remove}>Eliminar</Button>
+        {error && <span className="mr-auto font-semibold text-caries" role="alert">{error}</span>}
+        {isNew ? <Button size="sm" variant="ghost" onClick={onClose}>Cancelar</Button> : <Button size="sm" variant="danger" onClick={remove}>Eliminar</Button>}
         <Button size="sm" disabled={!dirty || !f.name.trim()} onClick={save}>Guardar</Button>
       </div>
     </div>

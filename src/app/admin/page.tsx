@@ -14,6 +14,7 @@ import { PANEL_CLINIC_KEY } from "@/modules/panel/PanelShell";
 import { AuthGate, Splash, useAccess } from "@/modules/panel/AuthGate";
 import { roleLabel } from "@/modules/panel/TeamEditor";
 import { waLink } from "@/core/format";
+import { MAX, isEmail, isSlug } from "@/core/validate";
 import { inviteMessage } from "@/modules/messaging/whatsapp";
 
 export default function AdminPage() {
@@ -158,7 +159,7 @@ function Admin() {
           </Link>
           <label className="hidden md:flex flex-1 max-w-[520px] mx-auto items-center gap-2 h-9 rounded-[6px] border border-line bg-enamel px-3 focus-within:border-carbon focus-within:bg-paper">
             <SearchIcon />
-            <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar consultorio, dirección web o correo" className="flex-1 min-w-0 bg-transparent outline-none text-[15px]" aria-label="Buscar consultorios" />
+            <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar consultorio, dirección web o correo" maxLength={MAX.search} className="flex-1 min-w-0 bg-transparent outline-none text-[15px]" aria-label="Buscar consultorios" />
             {q ? (
               <button onClick={() => setQ("")} className="text-sm text-ink-soft hover:text-ink" aria-label="Borrar búsqueda">Borrar</button>
             ) : (
@@ -194,7 +195,7 @@ function Admin() {
             <div className="flex flex-wrap items-center gap-3">
               <label className="md:hidden flex w-full items-center gap-2 h-11 rounded-[6px] border border-line bg-paper px-3 focus-within:border-carbon">
                 <SearchIcon />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar consultorio o correo" className="flex-1 min-w-0 bg-transparent outline-none" aria-label="Buscar consultorios" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar consultorio o correo" maxLength={MAX.search} className="flex-1 min-w-0 bg-transparent outline-none" aria-label="Buscar consultorios" />
               </label>
               <div className="flex gap-1 overflow-x-auto rounded-[6px] border border-line bg-paper p-1" role="tablist" aria-label="Filtrar consultorios">
                 {([["todos", "Todos"], ["atencion", "Piden atención"], ["gratis", "Gratis"], ["pro", "Pro"]] as const).map(([k, label]) => (
@@ -494,7 +495,7 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
           <form onSubmit={sendInvite} className="mt-3 space-y-2">
             {hasAdmin && <p className="text-[14px] text-ink-soft">Invitar a alguien más: un asistente, u otro dentista a cargo si son varios.</p>}
             <div className="flex gap-2">
-              <Input type="email" required placeholder="correo@ejemplo.com" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className="h-10 text-[15px] flex-1 min-w-0" aria-label={`Correo a invitar a ${c.name}`} />
+              <Input type="email" required placeholder="nombre@gmail.com" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} className="h-10 text-[15px] flex-1 min-w-0" aria-label={`Correo a invitar a ${c.name}`} />
               <select value={role} onChange={(e) => setInvite({ ...invite, role: e.target.value as StaffRole })} className="h-10 rounded-xl border border-line bg-paper px-2 text-[15px]" aria-label="Rol">
                 <option value="admin">{roleLabel("admin")}</option>
                 <option value="staff">{roleLabel("staff")}</option>
@@ -539,6 +540,9 @@ function NewClinic({ taken, onClose, onCreated }: { taken: (slug: string) => boo
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
+    const email = f.email.trim().toLowerCase();
+    // El correo se revisa antes de crear: si no, quedaría un consultorio creado sin su dentista a cargo.
+    if (email && !isEmail(email)) return setMsg({ ok: false, text: "El correo del dentista no es válido (ej. nombre@gmail.com)." });
     setBusy(true);
     setMsg(null);
     try {
@@ -560,7 +564,6 @@ function NewClinic({ taken, onClose, onCreated }: { taken: (slug: string) => boo
         plan: "gratis",
         features: defaultFeatures("gratis"),
       });
-      const email = f.email.trim().toLowerCase();
       if (email) {
         await data.invite(email, "admin", c.id);
         window.open(waLink("", inviteMessage(c, email, "admin")), "_blank", "noreferrer");
@@ -576,11 +579,11 @@ function NewClinic({ taken, onClose, onCreated }: { taken: (slug: string) => boo
     <>
       <PanelHeader title="Nuevo consultorio" sub="Se crea en plan Gratis. Lo puedes cambiar después." onClose={onClose} />
       <form onSubmit={create} className="px-5 py-5 space-y-4">
-        <Field label="Nombre"><Input required autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: slugify(e.target.value) })} /></Field>
-        <Field label="Dirección web" hint={clash ? "Esa dirección ya está en uso." : `Su página: /c/${f.slug || "…"}`}><Input required value={f.slug} onChange={(e) => setF({ ...f, slug: slugify(e.target.value) })} /></Field>
-        <Field label="Correo del dentista a cargo" hint="Opcional. Al crear se abre WhatsApp con el aviso listo para enviarle."><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+        <Field label="Nombre"><Input required autoFocus maxLength={MAX.clinicName} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: slugify(e.target.value).slice(0, MAX.slug) })} /></Field>
+        <Field label="Dirección web" hint={clash ? "Esa dirección ya está en uso." : `Su página: /c/${f.slug || "…"}`}><Input kind="slug" required value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} /></Field>
+        <Field label="Correo del dentista a cargo" hint="Opcional. Al crear se abre WhatsApp con el aviso listo para enviarle."><Input type="email" placeholder="nombre@gmail.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         {msg && <Result msg={msg} />}
-        <Button className="w-full" disabled={busy || !f.name.trim() || !f.slug || clash}>{busy ? "Creando…" : "Crear consultorio"}</Button>
+        <Button className="w-full" disabled={busy || !f.name.trim() || !isSlug(f.slug) || clash}>{busy ? "Creando…" : "Crear consultorio"}</Button>
       </form>
     </>
   );

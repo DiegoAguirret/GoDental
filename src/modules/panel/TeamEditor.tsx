@@ -7,6 +7,7 @@ import type { Clinic } from "@/core/types";
 import { Button, Field, Input, cx } from "@/components/ui";
 import { waLink } from "@/core/format";
 import { inviteMessage } from "@/modules/messaging/whatsapp";
+import { PLAN_LIMITS, limitReached, planName } from "@/core/plans";
 
 const ROLES: { id: StaffRole; label: string; detail: string }[] = [
   { id: "staff", label: "Asistente", detail: "Agenda, pacientes, adelantos e historias clínicas. No cambia precios ni la configuración." },
@@ -20,6 +21,10 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
   const [f, setF] = useState<{ email: string; role: StaffRole }>({ email: "", role: "staff" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string; share?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Cupos del plan por rol (core/plans): asistentes y dentistas a cargo, contando invitaciones pendientes.
+  const used = (r: StaffRole) => team?.filter((m) => m.role === r).length ?? 0;
+  const isFull = (r: StaffRole) => !!team && used(r) >= PLAN_LIMITS[clinic.plan][r];
+  const roleFull = isFull(f.role);
 
   async function invite(e: React.FormEvent) {
     e.preventDefault();
@@ -86,6 +91,7 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
                 <span>
                   <b className="block">{r.label}</b>
                   <span className="text-[15px] text-ink-soft">{r.detail}</span>
+                  {team && <span className={cx("mt-1 block text-sm tabular-nums", isFull(r.id) ? "font-semibold text-wait" : "text-ink-soft")}>{used(r.id)} de {PLAN_LIMITS[clinic.plan][r.id]} en tu plan {planName(clinic.plan)}</span>}
                 </span>
               </label>
             ))}
@@ -99,7 +105,8 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
             )}
           </div>
         )}
-        <Button className="w-full" disabled={busy}>{busy ? "Invitando…" : "Invitar"}</Button>
+        {roleFull && !msg && <p className="rounded-xl bg-wait-soft px-4 py-3 text-[15px] font-semibold text-wait" role="status">{limitReached(clinic.plan, f.role)} Quita a alguien o cancela una invitación para liberar un cupo.</p>}
+        <Button className="w-full" disabled={busy || roleFull}>{busy ? "Invitando…" : "Invitar"}</Button>
       </form>
     </div>
   );

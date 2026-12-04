@@ -4,7 +4,8 @@ import { useState } from "react";
 import { data, useLive } from "@/core/data";
 import { FEATURES } from "@/core/features";
 import { MAX_CLINIC_PHOTOS, type Clinic, type FeatureKey, type Service } from "@/core/types";
-import { Button, Field, Input, PageHeader, ProBadge, SettingsSection, Textarea, cx } from "@/components/ui";
+import { Button, Counter, Field, Input, PageHeader, ProBadge, SettingsSection, Textarea, cx } from "@/components/ui";
+import { MAX, MINUTES, PRICE_MAX, ValidationError } from "@/core/validate";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { useAccess } from "@/modules/panel/AuthGate";
 import { TeamEditor } from "@/modules/panel/TeamEditor";
@@ -57,7 +58,8 @@ export default function ConfigPage() {
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cx("px-4 py-3 font-semibold border-b-2 -mb-px whitespace-nowrap", tab === t.id ? "border-carbon text-carbon" : "border-transparent text-ink-soft hover:text-ink")}>{t.label}</button>
         ))}
       </nav>
-      <div className="mt-8">
+      {/* key: al cambiar de consultorio, los formularios empiezan de cero con sus datos (sin arrastrar los del anterior). */}
+      <div className="mt-8" key={clinic.id}>
         {tab === "consultorio" && <ClinicForm clinic={clinic} />}
         {tab === "servicios" && <ServicesEditor clinic={clinic} />}
         {tab === "horario" && <HoursEditor clinic={clinic} />}
@@ -81,17 +83,25 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
   const [saved, flash] = useSaved();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const set = (k: keyof ClinicFields) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const [bad, setBad] = useState<{ field?: string; msg: string } | null>(null);
+  const set = (k: keyof ClinicFields) => (e: { target: { value: string } }) => {
+    setF({ ...f, [k]: e.target.value });
+    if (bad?.field === k) setBad(null);
+  };
+  const err = (k: keyof ClinicFields) => (bad?.field === k ? bad.msg : null);
   const val = (k: keyof ClinicFields) => f[k] ?? "";
   const dirty = CLINIC_FIELDS.some((k) => (f[k] ?? "") !== (clinic[k] ?? ""));
 
   async function save() {
     setBusy(true);
     setError("");
+    setBad(null);
     try {
-      await data.update("clinics", clinic.id, f);
+      const saved = await data.update("clinics", clinic.id, f);
+      setF(clinicFields(saved)); // lo guardado, ya limpio (espacios, celulares en 9 dígitos)
       flash();
     } catch (e) {
+      if (e instanceof ValidationError) setBad({ field: e.field, msg: e.message });
       setError(e instanceof Error ? e.message : "No se pudo guardar. Revisa tu conexión.");
     } finally {
       setBusy(false);
@@ -104,8 +114,8 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
         <SettingsSection title="Logo y nombre" description="Salen arriba en tu página, en el asistente y en los mensajes de WhatsApp. El logo se guarda apenas lo subes.">
           <LogoEditor clinic={clinic} />
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field label="Nombre del consultorio"><Input value={val("name")} onChange={set("name")} /></Field>
-            <Field label="Frase principal de tu página" hint="Una línea sobre lo que hacen por el paciente."><Input value={val("tagline")} onChange={set("tagline")} /></Field>
+            <Field label="Nombre del consultorio" error={err("name")}><Input maxLength={MAX.clinicName} value={val("name")} onChange={set("name")} /></Field>
+            <Field label="Frase principal de tu página" hint="Una línea sobre lo que hacen por el paciente." error={err("tagline")}><Input maxLength={MAX.tagline} value={val("tagline")} onChange={set("tagline")} /></Field>
           </div>
         </SettingsSection>
         <SettingsSection title="Fotos" description="Salen en «Así es el consultorio». La primera es la principal y se ve más grande. Se guardan apenas las subes.">
@@ -113,22 +123,22 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
         </SettingsSection>
         <SettingsSection title="Ubicación" description="Si la dejas vacía, tu página no muestra dirección ni mapa, y el paciente te la pide por WhatsApp.">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Dirección"><Input value={val("address")} onChange={set("address")} placeholder="Ej. Av. Los Próceres 123, 2.º piso" /></Field>
-            <Field label="Distrito"><Input value={val("district")} onChange={set("district")} placeholder="Ej. San Isidro, Lima" /></Field>
-            <div className="sm:col-span-2"><Field label="Búsqueda para el mapa" hint="Lo que escribirías en Google Maps para encontrarte. Si lo dejas vacío, se usa la dirección."><Input value={val("mapQuery")} onChange={set("mapQuery")} /></Field></div>
+            <Field label="Dirección" error={err("address")}><Input maxLength={MAX.address} autoComplete="street-address" value={val("address")} onChange={set("address")} placeholder="Ej. Av. Los Próceres 123, 2.º piso" /></Field>
+            <Field label="Distrito" error={err("district")}><Input maxLength={MAX.district} value={val("district")} onChange={set("district")} placeholder="Ej. San Isidro, Lima" /></Field>
+            <div className="sm:col-span-2"><Field label="Búsqueda para el mapa" hint="Lo que escribirías en Google Maps para encontrarte. Si lo dejas vacío, se usa la dirección." error={err("mapQuery")}><Input maxLength={MAX.mapQuery} value={val("mapQuery")} onChange={set("mapQuery")} /></Field></div>
           </div>
         </SettingsSection>
         <SettingsSection title="WhatsApp" description="Escribe el celular como lo dices: 999 742 152. El código del Perú se agrega solo.">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="WhatsApp del consultorio" hint="Recibe las consultas y los avisos de reserva."><Input inputMode="tel" value={val("whatsappClinic")} onChange={set("whatsappClinic")} /></Field>
-            <Field label="WhatsApp personal del doctor" hint="Solo para «Hablar con el doctor»."><Input inputMode="tel" value={val("whatsappDoctor")} onChange={set("whatsappDoctor")} /></Field>
+            <Field label="WhatsApp del consultorio" hint="Recibe las consultas y los avisos de reserva." error={err("whatsappClinic")}><Input kind="phone" placeholder="999 742 152" value={val("whatsappClinic")} onChange={set("whatsappClinic")} /></Field>
+            <Field label="WhatsApp personal del doctor" hint="Solo para «Hablar con el doctor»." error={err("whatsappDoctor")}><Input kind="phone" placeholder="999 742 152" value={val("whatsappDoctor")} onChange={set("whatsappDoctor")} /></Field>
           </div>
         </SettingsSection>
         <SettingsSection title="Adelantos por Yape o Plin" description="Si un tratamiento pide adelanto, el paciente lo paga a este número y te manda la captura para que la revises.">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Número de Yape o Plin"><Input inputMode="tel" value={val("yapeNumber")} onChange={set("yapeNumber")} /></Field>
-            <Field label="Titular del Yape" hint="El nombre que ve el paciente al pagar."><Input value={val("yapeHolder")} onChange={set("yapeHolder")} /></Field>
-            <div className="sm:col-span-2"><Field label="Política del adelanto" hint="El paciente la acepta antes de pagar."><Textarea value={val("depositPolicy")} onChange={set("depositPolicy")} /></Field></div>
+            <Field label="Número de Yape o Plin" error={err("yapeNumber")}><Input kind="phone" placeholder="999 742 152" value={val("yapeNumber")} onChange={set("yapeNumber")} /></Field>
+            <Field label="Titular del Yape o Plin" hint="El nombre de la persona que ve el paciente al pagar." error={err("yapeHolder")}><Input kind="name" placeholder="Ej. Ana Torres" value={val("yapeHolder")} onChange={set("yapeHolder")} /></Field>
+            <div className="sm:col-span-2"><Field label="Política del adelanto" hint="El paciente la acepta antes de pagar." error={err("depositPolicy")}><Textarea maxLength={MAX.depositPolicy} value={val("depositPolicy")} onChange={set("depositPolicy")} /><Counter value={val("depositPolicy")} max={MAX.depositPolicy} /></Field></div>
           </div>
         </SettingsSection>
 
@@ -203,14 +213,25 @@ function ServicesEditor({ clinic }: { clinic: Clinic }) {
 function ServiceRow({ s }: { s: Service }) {
   const [f, setF] = useState(s);
   const [saved, flash] = useSaved();
+  const [bad, setBad] = useState<{ field?: string; msg: string } | null>(null);
   const dirty = JSON.stringify(f) !== JSON.stringify(s);
+  const err = (k: string) => (bad?.field === k ? bad.msg : null);
+  async function save() {
+    setBad(null);
+    try {
+      setF(await data.update("services", s.id, f));
+      flash();
+    } catch (e) {
+      setBad({ field: e instanceof ValidationError ? e.field : undefined, msg: e instanceof Error ? e.message : "No se pudo guardar." });
+    }
+  }
   return (
     <div className="flex h-full flex-col rounded-2xl bg-paper border border-line p-5">
       <div className="grid gap-3 sm:grid-cols-2">
-      <div className="sm:col-span-2"><Field label="Servicio"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field></div>
-      <Field label="Precio S/" hint="Monto total. 0 = «Precio a consultar»."><Input inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) || 0 })} /></Field>
-      <Field label="Duración (min)"><Input inputMode="numeric" value={f.durationMin} onChange={(e) => setF({ ...f, durationMin: Number(e.target.value) || 0 })} /></Field>
-      <div className="sm:col-span-2"><Field label="Descripción"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field></div>
+      <div className="sm:col-span-2"><Field label="Servicio" error={err("name")}><Input maxLength={MAX.serviceName} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field></div>
+      <Field label="Precio S/" hint="Monto total. 0 = «Precio a consultar»." error={err("price")}><Input kind="int" maxLength={String(PRICE_MAX).length} value={f.price} onChange={(e) => setF({ ...f, price: Number(e.target.value) || 0 })} /></Field>
+      <Field label="Duración (min)" hint={`Entre ${MINUTES.min} y ${MINUTES.max} minutos.`} error={err("durationMin")}><Input kind="int" maxLength={3} value={f.durationMin} onChange={(e) => setF({ ...f, durationMin: Number(e.target.value) || 0 })} /></Field>
+      <div className="sm:col-span-2"><Field label="Descripción" error={err("description")}><Input maxLength={MAX.serviceDescription} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field></div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px]">
         <label className="flex items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-carbon" checked={!!f.priceFrom} onChange={(e) => setF({ ...f, priceFrom: e.target.checked })} />Mostrar “desde”</label>
@@ -220,7 +241,7 @@ function ServiceRow({ s }: { s: Service }) {
         </label>
         {f.deposit && (
           <span className="flex items-center gap-2">
-            <Input className="w-24 h-10" inputMode="numeric" value={f.deposit.value} onChange={(e) => setF({ ...f, deposit: { ...f.deposit!, value: Number(e.target.value) || 0 } })} aria-label="Valor del adelanto" />
+            <Input kind="int" maxLength={f.deposit.type === "porcentaje" ? 3 : String(PRICE_MAX).length} className="w-24 h-10" value={f.deposit.value} onChange={(e) => setF({ ...f, deposit: { ...f.deposit!, value: Number(e.target.value) || 0 } })} aria-label="Valor del adelanto" />
             <select className="h-10 rounded-xl border border-line px-2 bg-paper" value={f.deposit.type} onChange={(e) => setF({ ...f, deposit: { ...f.deposit!, type: e.target.value as "fijo" | "porcentaje" } })} aria-label="Tipo de adelanto">
               <option value="fijo">soles</option>
               <option value="porcentaje">% del precio</option>
@@ -228,11 +249,12 @@ function ServiceRow({ s }: { s: Service }) {
           </span>
         )}
       </div>
+      {bad && !["name", "price", "durationMin", "description"].includes(bad.field ?? "") && <p className="mt-3 text-sm font-semibold text-caries" role="alert">{bad.msg}</p>}
       <div className="mt-auto pt-5">
         <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
           <span className="mr-auto"><Saved on={saved} /></span>
           <Button size="sm" variant="danger" onClick={() => confirm(`¿Eliminar “${s.name}”?`) && data.remove("services", s.id)}>Eliminar</Button>
-          <Button size="sm" disabled={!dirty} onClick={async () => { await data.update("services", s.id, f); flash(); }}>Guardar</Button>
+          <Button size="sm" disabled={!dirty} onClick={save}>Guardar</Button>
         </div>
       </div>
     </div>
@@ -242,14 +264,25 @@ function ServiceRow({ s }: { s: Service }) {
 function HoursEditor({ clinic }: { clinic: Clinic }) {
   const [h, setH] = useState(clinic.hours);
   const [saved, flash] = useSaved();
+  const [error, setError] = useState("");
+  async function save() {
+    setError("");
+    try {
+      await data.update("clinics", clinic.id, { hours: h });
+      flash();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+    }
+  }
   return (
     <SettingsSection title="Horario de atención" description="Es el horario de tu página y de las reservas en línea. Si un dentista atiende en otro horario, cámbialo en la pestaña Dentistas.">
       <div className="max-w-4xl overflow-x-auto rounded-2xl border border-line bg-paper px-5 py-2">
         <HoursTable value={h} onChange={setH} />
       </div>
       <div className="mt-5 flex items-center gap-3">
-        <Button onClick={async () => { await data.update("clinics", clinic.id, { hours: h }); flash(); }}>Guardar horario</Button>
+        <Button onClick={save}>Guardar horario</Button>
         <Saved on={saved} />
+        {error && <p className="font-semibold text-caries" role="alert">{error}</p>}
       </div>
     </SettingsSection>
   );
@@ -258,13 +291,24 @@ function HoursEditor({ clinic }: { clinic: Clinic }) {
 function PromosEditor({ clinic }: { clinic: Clinic }) {
   const promos = useLive(() => data.list("promotions", { clinicId: clinic.id }), [clinic.id]);
   const [f, setF] = useState({ title: "", body: "" });
+  const [error, setError] = useState("");
+  async function publish() {
+    setError("");
+    try {
+      await data.insert("promotions", { clinicId: clinic.id, title: f.title, body: f.body, active: true });
+      setF({ title: "", body: "" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo publicar.");
+    }
+  }
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_384px]">
       <div className="rounded-2xl bg-sand/60 p-5 space-y-3 lg:order-last lg:sticky lg:top-8">
         <h2 className="text-xl font-bold">Nueva promoción</h2>
-        <Field label="Título"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Ej. Limpieza a S/ 99 todo diciembre" /></Field>
-        <Field label="Detalle"><Textarea value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
-        <Button disabled={!f.title.trim()} onClick={async () => { await data.insert("promotions", { clinicId: clinic.id, title: f.title.trim(), body: f.body.trim(), active: true }); setF({ title: "", body: "" }); }}>Publicar promoción</Button>
+        <Field label="Título"><Input maxLength={MAX.promoTitle} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Ej. Limpieza a S/ 99 todo diciembre" /></Field>
+        <Field label="Detalle"><Textarea maxLength={MAX.promoBody} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /><Counter value={f.body} max={MAX.promoBody} /></Field>
+        {error && <p className="text-sm font-semibold text-caries" role="alert">{error}</p>}
+        <Button disabled={!f.title.trim()} onClick={publish}>Publicar promoción</Button>
         <p className="text-sm text-ink-soft">Aparece en tu página, en el asistente y en la cuenta de cada paciente.</p>
       </div>
       <section className="min-w-0" aria-labelledby="promos-publicadas">
@@ -293,6 +337,16 @@ function PromosEditor({ clinic }: { clinic: Clinic }) {
 function FaqEditor({ clinic }: { clinic: Clinic }) {
   const faqs = useLive(() => data.list("faqs", { clinicId: clinic.id }), [clinic.id]);
   const [f, setF] = useState({ question: "", answer: "", keywords: "" });
+  const [error, setError] = useState("");
+  async function add() {
+    setError("");
+    try {
+      await data.insert("faqs", { clinicId: clinic.id, question: f.question, answer: f.answer, keywords: f.keywords.split(",") });
+      setF({ question: "", answer: "", keywords: "" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo agregar.");
+    }
+  }
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_384px]">
       <section className="min-w-0 space-y-4" aria-labelledby="faqs-titulo">
@@ -314,10 +368,11 @@ function FaqEditor({ clinic }: { clinic: Clinic }) {
       </section>
       <div className="rounded-2xl bg-paper border border-line p-5 space-y-3 lg:sticky lg:top-8">
         <h2 className="text-xl font-bold">Agregar pregunta frecuente</h2>
-        <Field label="Pregunta"><Input value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} /></Field>
-        <Field label="Respuesta"><Textarea value={f.answer} onChange={(e) => setF({ ...f, answer: e.target.value })} /></Field>
-        <Field label="Palabras clave" hint="Separadas por comas. Ej: brackets, frenillos, ortodoncia"><Input value={f.keywords} onChange={(e) => setF({ ...f, keywords: e.target.value })} /></Field>
-        <Button disabled={!f.question.trim() || !f.answer.trim() || !f.keywords.trim()} onClick={async () => { await data.insert("faqs", { clinicId: clinic.id, question: f.question.trim(), answer: f.answer.trim(), keywords: f.keywords.split(",").map((k) => k.trim()).filter(Boolean) }); setF({ question: "", answer: "", keywords: "" }); }}>Agregar</Button>
+        <Field label="Pregunta"><Input maxLength={MAX.faqQuestion} value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} /></Field>
+        <Field label="Respuesta"><Textarea maxLength={MAX.faqAnswer} value={f.answer} onChange={(e) => setF({ ...f, answer: e.target.value })} /><Counter value={f.answer} max={MAX.faqAnswer} /></Field>
+        <Field label="Palabras clave" hint="Separadas por comas. Ej: brackets, frenillos, ortodoncia"><Input maxLength={MAX.faqKeywords} value={f.keywords} onChange={(e) => setF({ ...f, keywords: e.target.value })} /></Field>
+        {error && <p className="text-sm font-semibold text-caries" role="alert">{error}</p>}
+        <Button disabled={!f.question.trim() || !f.answer.trim() || !f.keywords.trim()} onClick={add}>Agregar</Button>
       </div>
     </div>
   );

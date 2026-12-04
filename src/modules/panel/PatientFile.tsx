@@ -6,7 +6,8 @@ import { data, useLive } from "@/core/data";
 import { fmtDate, fullName, sameDay, soles, waLink } from "@/core/format";
 import { DentistTag } from "@/components/DentistBadge";
 import type { ChartState, ClinicalFile, Patient, Visit } from "@/core/types";
-import { Button, Field, Input, SettingsSection, Textarea, cx, inputCls } from "@/components/ui";
+import { Button, Counter, Field, Input, SettingsSection, Textarea, cx, inputCls } from "@/components/ui";
+import { MAX, ValidationError } from "@/core/validate";
 import { useNow } from "@/core/useNow";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { StoredImage, StoredLink } from "@/components/StoredImage";
@@ -148,18 +149,25 @@ function ChartEditor({ patient, visits, initial }: { patient: Patient; visits: V
   const [picked, setPicked] = useState<string | null>(null);
   const dentistId = picked ?? suggested;
 
+  const [error, setError] = useState("");
   async function save() {
-    await data.insert("visits", {
-      clinicId: patient.clinicId,
-      patientId: patient.id,
-      date: new Date().toISOString(),
-      title: form.title.trim(),
-      notes: form.notes.trim(),
-      amount: Number(form.amount) || 0,
-      paid: Number(form.paid) || 0,
-      chart: draft,
-      dentistId: dentistId || undefined,
-    });
+    setError("");
+    try {
+      await data.insert("visits", {
+        clinicId: patient.clinicId,
+        patientId: patient.id,
+        date: new Date().toISOString(),
+        title: form.title,
+        notes: form.notes,
+        amount: Number(form.amount) || 0,
+        paid: Number(form.paid) || 0,
+        chart: draft,
+        dentistId: dentistId || undefined,
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+      return;
+    }
     setForm({ title: "", notes: "", amount: "", paid: "" });
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
@@ -184,12 +192,13 @@ function ChartEditor({ patient, visits, initial }: { patient: Patient; visits: V
               </select>
             </Field>
           )}
-          <Field label="Qué se hizo"><Input placeholder="Ej. Curación 16 oclusal" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
-          <Field label="Notas clínicas"><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
+          <Field label="Qué se hizo"><Input maxLength={MAX.visitTitle} placeholder="Ej. Curación 16 oclusal" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
+          <Field label="Notas clínicas"><Textarea maxLength={MAX.clinicalNote} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /><Counter value={form.notes} max={MAX.clinicalNote} /></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Monto S/"><Input inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
-            <Field label="Pagó S/"><Input inputMode="decimal" value={form.paid} onChange={(e) => setForm({ ...form, paid: e.target.value })} /></Field>
+            <Field label="Monto S/"><Input kind="money" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
+            <Field label="Pagó S/"><Input kind="money" value={form.paid} onChange={(e) => setForm({ ...form, paid: e.target.value })} /></Field>
           </div>
+          {error && <p className="text-caries font-semibold" role="alert">{error}</p>}
           <Button className="w-full" disabled={!form.title.trim()} onClick={save}>Guardar atención</Button>
           {saved && <p className="text-ok font-semibold" role="status">Atención guardada.</p>}
         </div>
@@ -243,7 +252,7 @@ function FilesTab({ patient, files }: { patient: Patient; files: ClinicalFile[] 
     setBusy(true);
     for (const f of Array.from(list)) {
       const url = await data.upload(f, `clinical/${patient.clinicId}/${patient.id}`);
-      await data.insert("files", { clinicId: patient.clinicId, patientId: patient.id, name: f.name, kind, url, mime: f.type, visibleToPatient: visible });
+      await data.insert("files", { clinicId: patient.clinicId, patientId: patient.id, name: f.name.slice(0, MAX.fileName), kind, url, mime: f.type, visibleToPatient: visible });
     }
     setBusy(false);
   }
@@ -293,30 +302,47 @@ function FilesTab({ patient, files }: { patient: Patient; files: ClinicalFile[] 
 function DataTab({ patient }: { patient: Patient }) {
   const [f, setF] = useState(patient);
   const [saved, setSaved] = useState(false);
-  const set = (k: keyof Patient) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const [bad, setBad] = useState<{ field?: string; msg: string } | null>(null);
+  const set = (k: keyof Patient) => (e: { target: { value: string } }) => {
+    setF({ ...f, [k]: e.target.value });
+    if (bad?.field === k) setBad(null);
+  };
+  const err = (k: keyof Patient) => (bad?.field === k ? bad.msg : null);
+  async function save() {
+    setBad(null);
+    try {
+      setF(await data.update("patients", patient.id, f));
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setBad({ field: e instanceof ValidationError ? e.field : undefined, msg: e instanceof Error ? e.message : "No se pudo guardar." });
+    }
+  }
   return (
     <div>
       <SettingsSection title="Datos personales" description="Con el celular le llegan los recordatorios y el código de su cuenta.">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Field label="Nombres"><Input value={f.firstName} onChange={set("firstName")} /></Field>
-          <Field label="Apellidos"><Input value={f.lastName} onChange={set("lastName")} /></Field>
-          <Field label="Fecha de nacimiento"><Input type="date" value={f.birthDate ?? ""} onChange={set("birthDate")} /></Field>
-          <Field label="Celular"><Input value={f.phone} onChange={set("phone")} /></Field>
-          <Field label="Correo"><Input value={f.email ?? ""} onChange={set("email")} /></Field>
+          <Field label="Nombres" error={err("firstName")}><Input kind="name" value={f.firstName} onChange={set("firstName")} /></Field>
+          <Field label="Apellidos" error={err("lastName")}><Input kind="name" value={f.lastName} onChange={set("lastName")} /></Field>
+          <Field label="Fecha de nacimiento" error={err("birthDate")}><Input type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={f.birthDate ?? ""} onChange={set("birthDate")} /></Field>
+          <Field label="Celular" error={err("phone")}><Input kind="phone" placeholder="999 742 152" value={f.phone} onChange={set("phone")} /></Field>
+          <Field label="Correo" error={err("email")}><Input type="email" placeholder="nombre@gmail.com" value={f.email ?? ""} onChange={set("email")} /></Field>
         </div>
       </SettingsSection>
       <SettingsSection title="Antecedentes" description="Las alergias salen en rojo arriba de la ficha, para verlas antes de atender.">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Field label="Alergias"><Input value={f.allergies ?? ""} onChange={set("allergies")} /></Field>
-          <Field label="Enfermedades"><Input value={f.conditions ?? ""} onChange={set("conditions")} /></Field>
-          <Field label="Medicamentos"><Input value={f.medications ?? ""} onChange={set("medications")} /></Field>
+          <Field label="Alergias" error={err("allergies")}><Input maxLength={MAX.healthField} value={f.allergies ?? ""} onChange={set("allergies")} /></Field>
+          <Field label="Enfermedades" error={err("conditions")}><Input maxLength={MAX.healthField} value={f.conditions ?? ""} onChange={set("conditions")} /></Field>
+          <Field label="Medicamentos" error={err("medications")}><Input maxLength={MAX.healthField} value={f.medications ?? ""} onChange={set("medications")} /></Field>
         </div>
       </SettingsSection>
       <SettingsSection title="Notas internas" description="Solo las ve el equipo del consultorio. El paciente no las ve en su cuenta.">
-        <Textarea value={f.notes ?? ""} onChange={set("notes")} aria-label="Notas internas" />
-        <div className="mt-6 flex items-center gap-3">
-          <Button onClick={async () => { await data.update("patients", patient.id, f); setSaved(true); setTimeout(() => setSaved(false), 2000); }}>Guardar cambios</Button>
+        <Textarea maxLength={MAX.clinicalNote} value={f.notes ?? ""} onChange={set("notes")} aria-label="Notas internas" />
+        <Counter value={f.notes ?? ""} max={MAX.clinicalNote} />
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button onClick={save}>Guardar cambios</Button>
           {saved && <span className="text-ok font-semibold" role="status">Guardado.</span>}
+          {bad && <span className="text-caries font-semibold" role="alert">{bad.msg}</span>}
         </div>
       </SettingsSection>
     </div>

@@ -9,6 +9,7 @@ import { hasFeature } from "@/core/features";
 import { priceLabel } from "@/core/price";
 import type { Clinic, Service } from "@/core/types";
 import { Button, Field, Input, cx } from "@/components/ui";
+import { MAX, isEmail, isPersonName } from "@/core/validate";
 import { DentistAvatar } from "@/components/DentistBadge";
 import { bookableDentists, depositAmount, freeSlots, hasTeam, nextDays, opensOn } from "@/modules/scheduling/service";
 import { BookingError, createBooking, findPatientByDni } from "./service";
@@ -82,8 +83,16 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
   const slots = useMemo(() => slotsOn(day), [slotsOn, day]);
   const withWho = team ? (chosen ? `con ${chosen.name}` : "con el primer dentista disponible") : "";
 
-  const datosOk = isDni(form.dni) && form.firstName.trim() && form.lastName.trim() && /^9\d{8}$/.test(form.phone.replace(/\s/g, ""));
-  const depOk = dep.file && dep.op.trim().length >= 6 && dep.accept;
+  // Cada campo dice qué le falta en cuanto tiene algo escrito; vacío no se marca hasta que el paciente lo llene.
+  const bad = {
+    dni: form.dni && !isDni(form.dni) ? "El DNI tiene 8 dígitos." : null,
+    firstName: form.firstName.trim() && !isPersonName(form.firstName.trim()) ? "Escribe al menos 2 letras." : null,
+    lastName: form.lastName.trim() && !isPersonName(form.lastName.trim()) ? "Escribe al menos 2 letras." : null,
+    phone: form.phone.trim() && !/^9\d{8}$/.test(form.phone.replace(/\D/g, "")) ? "Son 9 dígitos y empieza con 9." : null,
+    email: form.email.trim() && !isEmail(form.email.trim().toLowerCase()) ? "Revisa el correo (ej. nombre@gmail.com)." : null,
+  };
+  const datosOk = isDni(form.dni) && !!form.firstName.trim() && !!form.lastName.trim() && !!form.phone.trim() && !Object.values(bad).some(Boolean);
+  const depOk = dep.file && dep.op.length >= 6 && dep.accept;
 
   async function submit() {
     if (!service || !start) return;
@@ -246,21 +255,21 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
                       </>
                     )}
                   </p>
-                  <Field label="DNI" hint={known ? "Ya eres paciente: completamos tus datos." : "8 dígitos. Lo usamos para encontrar tu historia."}>
-                    <Input inputMode="numeric" maxLength={8} value={form.dni} onChange={(e) => onDni(e.target.value)} autoFocus />
+                  <Field label="DNI" hint={known ? "Ya eres paciente: completamos tus datos." : "8 dígitos. Lo usamos para encontrar tu historia."} error={form.dni.length === 8 ? bad.dni : null}>
+                    <Input kind="digits" maxLength={8} autoComplete="off" value={form.dni} onChange={(e) => onDni(e.target.value)} autoFocus />
                   </Field>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Nombres">
-                      <Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} autoComplete="given-name" />
+                    <Field label="Nombres" error={bad.firstName}>
+                      <Input kind="name" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} autoComplete="given-name" />
                     </Field>
-                    <Field label="Apellidos">
-                      <Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} autoComplete="family-name" />
+                    <Field label="Apellidos" error={bad.lastName}>
+                      <Input kind="name" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} autoComplete="family-name" />
                     </Field>
                   </div>
-                  <Field label="Celular (WhatsApp)" hint="Te escribiremos por aquí para confirmar.">
-                    <Input inputMode="tel" placeholder="9XX XXX XXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/[^\d ]/g, "") })} autoComplete="tel" />
+                  <Field label="Celular (WhatsApp)" hint="Te escribiremos por aquí para confirmar." error={form.phone.replace(/\D/g, "").length >= 9 ? bad.phone : null}>
+                    <Input kind="phone" maxLength={11} placeholder="999 742 152" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\+/g, "") })} autoComplete="tel-national" />
                   </Field>
-                  <Field label="Correo (opcional)" hint="Para entrar a tu cuenta de paciente.">
+                  <Field label="Correo (opcional)" hint="Para entrar a tu cuenta de paciente." error={bad.email}>
                     <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
                   </Field>
                   {error && <p className="rounded-xl bg-caries-soft text-caries px-4 py-3 font-semibold" role="alert">{error}</p>}
@@ -299,7 +308,7 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
                     </label>
                   </Field>
                   <Field label="Número de operación" hint="Aparece en tu captura. Así evitamos confusiones.">
-                    <Input inputMode="numeric" value={dep.op} onChange={(e) => setDep({ ...dep, op: e.target.value.replace(/\D/g, "") })} />
+                    <Input kind="digits" maxLength={MAX.operationNumber} value={dep.op} onChange={(e) => setDep({ ...dep, op: e.target.value })} />
                   </Field>
                   <label className="flex gap-3 items-start">
                     <input type="checkbox" className="mt-1 h-5 w-5 accent-carbon" checked={dep.accept} onChange={(e) => setDep({ ...dep, accept: e.target.checked })} />

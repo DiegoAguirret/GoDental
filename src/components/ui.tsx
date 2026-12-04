@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, use, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { Suspense, cloneElement, isValidElement, use, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { browser } from "react-dom";
 import type { AppointmentStatus } from "@/core/types";
+import { KIND_PROPS, keep, type InputKind } from "@/core/validate";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -46,23 +47,60 @@ export function LinkButton({ href, children, className, variant = "primary" }: {
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+// Con error, el campo se marca en rojo y como inválido para los lectores de pantalla (aria-invalid).
+export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: ReactNode }) {
+  const field = error && isValidElement<{ "aria-invalid"?: boolean }>(children) ? cloneElement(children, { "aria-invalid": true }) : children;
   return (
     <label className="block">
       <span className="block text-sm font-semibold mb-1.5">{label}</span>
-      {children}
-      {hint && <span className="block text-sm text-ink-soft mt-1">{hint}</span>}
+      {field}
+      {error ? <span className="block text-sm font-semibold text-caries mt-1" role="alert">{error}</span> : hint && <span className="block text-sm text-ink-soft mt-1">{hint}</span>}
     </label>
   );
 }
 
-export const inputCls = "w-full h-12 rounded-xl border border-line bg-paper px-3.5 text-[17px] focus:border-carbon outline-none";
+export const inputCls = "w-full h-12 rounded-xl border border-line bg-paper px-3.5 text-[17px] focus:border-carbon outline-none aria-[invalid=true]:border-caries";
 
-export function Input(p: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cx(inputCls, p.className)} />;
+// Tipos que no se filtran: el navegador ya los controla (fecha, hora, archivo…) o no se tocan (contraseña).
+const RAW_TYPES = new Set(["password", "date", "time", "datetime-local", "file", "checkbox", "radio", "number", "range", "color", "hidden"]);
+
+// `kind` dice qué acepta el campo (core/validate): al escribir se descarta lo demás, y pone el teclado del celular
+// y el largo máximo adecuados. Sin `kind`, un campo de texto acepta una línea sin caracteres de control.
+export function Input({ kind, onChange, ...p }: InputHTMLAttributes<HTMLInputElement> & { kind?: InputKind }) {
+  const k: InputKind | null = kind ?? (p.type === "email" ? "email" : RAW_TYPES.has(p.type ?? "text") ? null : "line");
+  return (
+    <input
+      {...(k ? KIND_PROPS[k] : {})}
+      {...p}
+      onChange={(e) => {
+        if (k) {
+          const v = keep[k](e.target.value);
+          if (v !== e.target.value) e.target.value = v;
+        }
+        onChange?.(e);
+      }}
+      className={cx(inputCls, p.className)}
+    />
+  );
 }
-export function Textarea(p: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...p} className={cx(inputCls, "h-auto min-h-24 py-3", p.className)} />;
+export function Textarea({ onChange, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      {...p}
+      onChange={(e) => {
+        const v = keep.text(e.target.value);
+        if (v !== e.target.value) e.target.value = v;
+        onChange?.(e);
+      }}
+      className={cx(inputCls, "h-auto min-h-24 py-3", p.className)}
+    />
+  );
+}
+
+// Cuántos caracteres quedan, para los textos largos.
+export function Counter({ value, max }: { value: string; max: number }) {
+  const left = max - value.length;
+  return <span className={cx("block text-right text-sm mt-1 tabular-nums", left <= 20 ? "text-wait font-semibold" : "text-ink-soft")} aria-live="polite">{value.length} / {max}</span>;
 }
 
 const STATUS: Record<AppointmentStatus, { label: string; cls: string }> = {

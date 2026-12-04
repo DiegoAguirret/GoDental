@@ -8,6 +8,7 @@ export interface BookingInput {
   start: Date;
   patient: Pick<Patient, "dni" | "firstName" | "lastName" | "phone" | "email">;
   source: Appointment["source"];
+  dentistId?: string;
   deposit?: { method: "yape" | "plin"; operationNumber: string; screenshot: Blob };
 }
 
@@ -32,6 +33,7 @@ export async function createBooking(input: BookingInput) {
     start: input.start,
     patient: input.patient,
     source: input.source,
+    dentistId: input.dentistId,
     deposit: input.deposit && screenshotRef ? { method: input.deposit.method, operationNumber: input.deposit.operationNumber.trim(), screenshotRef } : undefined,
   });
 }

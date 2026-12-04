@@ -139,10 +139,12 @@ export const supabaseAdapter: DataAdapter = {
       p_method: input.deposit?.method ?? null,
       p_op: input.deposit?.operationNumber ?? null,
       p_screenshot: input.deposit?.screenshotRef ?? null,
+      p_dentist: input.dentistId ?? null,
     });
     fail(error);
     emit();
-    return { needsDeposit: Boolean((data as { needsDeposit?: boolean })?.needsDeposit) };
+    const r = (data ?? {}) as { needsDeposit?: boolean; dentistId?: string | null };
+    return { needsDeposit: Boolean(r.needsDeposit), dentistId: r.dentistId ?? undefined };
   },
   async portal(slug, dni, code) {
     const { data, error } = await sb().rpc("patient_portal", { p_slug: slug, p_dni: dni, p_code: code });

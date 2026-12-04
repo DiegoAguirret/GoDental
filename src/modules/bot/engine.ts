@@ -3,7 +3,7 @@
 // información PÚBLICA del consultorio: nunca recibe DNI ni datos clínicos.
 import { fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
 import { priceLabel } from "@/core/price";
-import type { Clinic, Faq, Promotion, Service } from "@/core/types";
+import type { Clinic, Dentist, Faq, Promotion, Service } from "@/core/types";
 import type { PortalData } from "@/core/data/adapter";
 
 export type OptionId = "reservar" | "mis_citas" | "servicios" | "horarios" | "promos" | "doctor" | "menu" | "salir";
@@ -32,6 +32,7 @@ export interface BotContext {
   services: () => Promise<Service[]>;
   promotions: () => Promise<Promotion[]>;
   faqs: () => Promise<Faq[]>;
+  dentists?: () => Promise<Dentist[]>;
   // Datos del paciente solo con DNI + su código de paciente (lo entrega el consultorio).
   portal: (dni: string, code: string) => Promise<PortalData | null>;
   codeHint: string;
@@ -65,11 +66,13 @@ function hoursText(clinic: Clinic) {
 }
 
 async function publicKnowledge(ctx: BotContext) {
-  const [services, promos, faqs] = await Promise.all([ctx.services(), ctx.promotions(), ctx.faqs()]);
+  const [services, promos, faqs, dentists] = await Promise.all([ctx.services(), ctx.promotions(), ctx.faqs(), ctx.dentists?.() ?? []]);
+  const team = dentists.filter((d) => d.active);
   return [
     `Consultorio: ${ctx.clinic.name}. Dirección: ${ctx.clinic.address}, ${ctx.clinic.district}.`,
     `Horario:\n${hoursText(ctx.clinic)}`,
     `Servicios:\n${services.map((s) => `- ${s.name}: ${priceLabel(s)} (referencial), ${s.durationMin} min. ${s.description}`).join("\n")}`,
+    ...(team.length ? [`Dentistas:\n${team.map((d) => `- ${d.name}${d.specialty ? `: ${d.specialty}` : ""}`).join("\n")}`] : []),
     `Promociones:\n${promos.filter((p) => p.active).map((p) => `- ${p.title}: ${p.body}`).join("\n") || "ninguna"}`,
     `Preguntas frecuentes:\n${faqs.map((f) => `- ${f.question} ${f.answer}`).join("\n")}`,
     `Política de adelanto: ${ctx.clinic.depositPolicy}`,

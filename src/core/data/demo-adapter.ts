@@ -2,13 +2,13 @@ import { DataError, type DataAdapter, type PortalData, type TeamMember } from ".
 import type { Appointment, TableName, Tables } from "../types";
 import { buildSeed } from "./seed";
 import { blobToDataUrl, compressImage } from "./image";
-import { depositAmount, freeSlots } from "@/modules/scheduling/service";
+import { depositAmount, freeSlots, hasTeam, pickDentist } from "@/modules/scheduling/service";
 import { hasFeature } from "../features";
 
 // Adaptador de demostración: guarda todo en el navegador (localStorage), sin cuentas ni servidores.
 type DB = { [K in TableName]: Tables[K][] };
 
-const KEY = "dental-demo-v2";
+const KEY = "dental-demo-v3"; // v3: agenda por dentista
 const TEAM_KEY = "dental-demo-team";
 type DemoInvite = { id: string; clinicId: string; email: string; role: "admin" | "staff" };
 const demoTeam = (): DemoInvite[] => JSON.parse(localStorage.getItem(TEAM_KEY) ?? "[]");
@@ -108,7 +108,14 @@ export const demoAdapter: DataAdapter = {
     const service = rows("services").find((s) => s.id === input.serviceId && s.clinicId === input.clinicId);
     if (!clinic || !service) throw new DataError("Ese servicio no se puede reservar en línea.");
     const appts = rows("appointments").filter((a) => a.clinicId === clinic.id);
-    if (!freeSlots(clinic, service, input.start, appts).some((s) => s.getTime() === input.start.getTime())) throw new DataError("Ese horario acaba de ocuparse. Elige otro.");
+    const dentists = rows("dentists").filter((d) => d.clinicId === clinic.id);
+    const day = new Date(input.start);
+    day.setHours(0, 0, 0, 0);
+    let dentistId: string | undefined;
+    if (hasTeam(dentists)) {
+      dentistId = pickDentist(clinic, service, input.start, appts, dentists, input.dentistId)?.id;
+      if (!dentistId) throw new DataError("Ese horario acaba de ocuparse. Elige otro.");
+    } else if (!freeSlots(clinic, service, day, appts).some((s) => s.getTime() === input.start.getTime())) throw new DataError("Ese horario acaba de ocuparse. Elige otro.");
     const needs = depositAmount(service) > 0 && hasFeature(clinic, "adelantoYape");
     const dep = input.deposit;
     if (needs) {
@@ -122,6 +129,7 @@ export const demoAdapter: DataAdapter = {
       clinicId: clinic.id,
       patientId: patient.id,
       serviceId: service.id,
+      dentistId,
       start: input.start.toISOString(),
       end: new Date(input.start.getTime() + service.durationMin * 60000).toISOString(),
       status: needs ? "por_verificar" : "reservada",
@@ -141,7 +149,7 @@ export const demoAdapter: DataAdapter = {
       });
     }
     emit();
-    return { needsDeposit: needs };
+    return { needsDeposit: needs, dentistId };
   },
   async portal(slug, dni, code) {
     const clinic = rows("clinics").find((c) => c.slug === slug);

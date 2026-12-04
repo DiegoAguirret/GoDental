@@ -94,6 +94,21 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
     { ...s("s8", "Limpieza dental", "Profilaxis.", 100, 45, 1), clinicId: "c2" },
   ];
 
+  // Dos dentistas en Cúspide: la Dra. Torres hace de todo; el Dr. Rivas, ortodoncia y endodoncia, solo por las tardes y los sábados.
+  const afternoons: Clinic["hours"] = {
+    0: null,
+    1: { open: "15:00", close: "19:00" },
+    2: null,
+    3: { open: "15:00", close: "19:00" },
+    4: null,
+    5: { open: "15:00", close: "19:00" },
+    6: { open: "09:00", close: "14:00" },
+  };
+  const dentists: Tables["dentists"][] = [
+    { id: "d1", clinicId: "c1", name: "Dra. Ana Torres", specialty: "Odontología general y estética", color: "#0f766e", serviceIds: [], bookable: true, active: true, order: 1, createdAt: now },
+    { id: "d2", clinicId: "c1", name: "Dr. Marco Rivas", specialty: "Ortodoncia y endodoncia", color: "#7c3aed", hours: afternoons, serviceIds: ["s1", "s5", "s7"], bookable: true, active: true, order: 2, createdAt: now },
+  ];
+
   const patients: Tables["patients"][] = [
     { id: "p1", clinicId: "c1", dni: "45678912", portalCode: "123456", firstName: "Rosa", lastName: "Mendoza Huamán", phone: "51900000101", email: "rosa@ejemplo.pe", birthDate: "1971-03-14", allergies: "Penicilina", conditions: "Hipertensión controlada", medications: "Losartán 50 mg", createdAt: now },
     { id: "p2", clinicId: "c1", dni: "72345678", portalCode: "123456", firstName: "Carlos", lastName: "Quispe Rojas", phone: "51900000102", email: "carlos@ejemplo.pe", birthDate: "1996-08-02", createdAt: now },
@@ -105,18 +120,20 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
   const chart3: ChartState = { ...chart2, "46": { whole: "endodoncia", surfaces: { O: "restauracion", M: "restauracion" } }, "36": { whole: "implante" } };
 
   const visits: Tables["visits"][] = [
-    { id: "v1", clinicId: "c1", patientId: "p1", date: at(-120, "10:00"), title: "Consulta y diagnóstico", notes: "Caries en 16, 11 y 46. Falta 36. Se propone plan en 3 citas.", amount: 50, paid: 50, chart: chart1, createdAt: now },
-    { id: "v2", clinicId: "c1", patientId: "p1", date: at(-90, "10:00"), title: "Curaciones 16 y 11", notes: "Resina en 16 (oclusal) y 11 (mesial). Sin molestias.", amount: 200, paid: 200, chart: chart2, createdAt: now },
-    { id: "v3", clinicId: "c1", patientId: "p1", date: at(-30, "16:00"), title: "Endodoncia 46 e implante 36", notes: "Endodoncia terminada en 46. Implante colocado en 36, control en 3 meses.", amount: 1450, paid: 1000, chart: chart3, createdAt: now },
-    { id: "v4", clinicId: "c1", patientId: "p2", date: at(-200, "17:00"), title: "Limpieza dental", notes: "Sarro moderado. Recall en 6 meses.", amount: 120, paid: 120, chart: { "38": { whole: "extraccion" } }, createdAt: now },
+    { id: "v1", clinicId: "c1", dentistId: "d1", patientId: "p1", date: at(-120, "10:00"), title: "Consulta y diagnóstico", notes: "Caries en 16, 11 y 46. Falta 36. Se propone plan en 3 citas.", amount: 50, paid: 50, chart: chart1, createdAt: now },
+    { id: "v2", clinicId: "c1", dentistId: "d1", patientId: "p1", date: at(-90, "10:00"), title: "Curaciones 16 y 11", notes: "Resina en 16 (oclusal) y 11 (mesial). Sin molestias.", amount: 200, paid: 200, chart: chart2, createdAt: now },
+    { id: "v3", clinicId: "c1", patientId: "p1", dentistId: "d2", date: at(-30, "16:00"), title: "Endodoncia 46 e implante 36", notes: "Endodoncia terminada en 46. Implante colocado en 36, control en 3 meses.", amount: 1450, paid: 1000, chart: chart3, createdAt: now },
+    { id: "v4", clinicId: "c1", dentistId: "d1", patientId: "p2", date: at(-200, "17:00"), title: "Limpieza dental", notes: "Sarro moderado. Recall en 6 meses.", amount: 120, paid: 120, chart: { "38": { whole: "extraccion" } }, createdAt: now },
   ];
 
-  const a1 = at(0, "10:00"), a2 = at(0, "16:30"), a3 = at(1, "09:30"), a4 = at(2, "11:00");
+  const a1 = at(0, "10:00"), a2 = at(0, "16:30"), a3 = at(1, "09:30"), a4 = at(2, "11:00"), a5 = at(0, "16:30");
   const appointments: Tables["appointments"][] = [
-    { id: "a1", clinicId: "c1", patientId: "p1", serviceId: "s1", start: a1, end: plus(a1, 30), status: "confirmada", source: "web", note: "Control del implante", createdAt: now },
-    { id: "a2", clinicId: "c1", patientId: "p2", serviceId: "s2", start: a2, end: plus(a2, 45), status: "reservada", source: "bot", createdAt: now },
-    { id: "a3", clinicId: "c1", patientId: "p3", serviceId: "s6", start: a3, end: plus(a3, 60), status: "por_verificar", source: "web", holdUntil: plus(now, 120), createdAt: now },
-    { id: "a4", clinicId: "c1", patientId: "p2", serviceId: "s3", start: a4, end: plus(a4, 45), status: "reservada", source: "web", createdAt: now },
+    { id: "a1", clinicId: "c1", patientId: "p1", serviceId: "s1", dentistId: "d1", start: a1, end: plus(a1, 30), status: "confirmada", source: "web", note: "Control del implante", createdAt: now },
+    { id: "a2", clinicId: "c1", patientId: "p2", serviceId: "s2", dentistId: "d1", start: a2, end: plus(a2, 45), status: "reservada", source: "bot", createdAt: now },
+    { id: "a3", clinicId: "c1", patientId: "p3", serviceId: "s6", dentistId: "d1", start: a3, end: plus(a3, 60), status: "por_verificar", source: "web", holdUntil: plus(now, 120), createdAt: now },
+    { id: "a4", clinicId: "c1", patientId: "p2", serviceId: "s3", dentistId: "d1", start: a4, end: plus(a4, 45), status: "reservada", source: "web", createdAt: now },
+    // A la misma hora que a2, con otro dentista: con agenda por dentista no hay choque.
+    { id: "a5", clinicId: "c1", patientId: "p1", serviceId: "s7", dentistId: "d2", start: a5, end: plus(a5, 30), status: "confirmada", source: "panel", note: "Evaluación para brackets", createdAt: now },
   ];
 
   const deposits: Tables["deposits"][] = [
@@ -136,5 +153,5 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
     { id: "f5", clinicId: "c1", question: "¿Hacen ortodoncia?", answer: "Sí. Primero se hace una evaluación de ortodoncia (S/ 80) y ahí te damos el presupuesto de brackets.", keywords: ["ortodoncia", "brackets", "frenillos", "alinear", "chuecos"] },
   ];
 
-  return { clinics, services, patients, appointments, deposits, visits, files: [], promotions, faqs };
+  return { clinics, services, dentists, patients, appointments, deposits, visits, files: [], promotions, faqs };
 }

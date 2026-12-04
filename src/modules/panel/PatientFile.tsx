@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { use, useMemo, useState } from "react";
 import { data, useLive } from "@/core/data";
-import { fmtDate, fullName, soles, waLink } from "@/core/format";
+import { fmtDate, fullName, sameDay, soles, waLink } from "@/core/format";
+import { DentistTag } from "@/components/DentistBadge";
 import type { ChartState, ClinicalFile, Patient, Visit } from "@/core/types";
-import { Button, Field, Input, Textarea, cx } from "@/components/ui";
+import { Button, Field, Input, Textarea, cx, inputCls } from "@/components/ui";
 import { useNow } from "@/core/useNow";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { StoredImage, StoredLink } from "@/components/StoredImage";
@@ -26,6 +27,7 @@ export function PatientFile({ params }: { params: Promise<{ id: string }> }) {
   const patient = useLive(() => data.get("patients", id), [id]);
   const visits = useLive(() => data.list("visits", { clinicId: clinic.id, patientId: id }), [id, clinic.id]);
   const files = useLive(() => data.list("files", { clinicId: clinic.id, patientId: id }), [id, clinic.id]);
+  const dentists = useLive(() => data.list("dentists", { clinicId: clinic.id }), [clinic.id]);
   const [tab, setTab] = useState<Tab>("odontograma");
   const now = useNow();
 
@@ -75,7 +77,13 @@ export function PatientFile({ params }: { params: Promise<{ id: string }> }) {
             {[...visits].sort((a, b) => b.date.localeCompare(a.date)).map((v) => (
               <li key={v.id} className="pl-6 relative">
                 <span className="absolute -left-[9px] top-1.5 h-4 w-4 rounded-full bg-carbon ring-4 ring-enamel" />
-                <p className="text-sm text-ink-soft">{fmtDate(v.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+                <p className="text-sm text-ink-soft">
+                  {fmtDate(v.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                  {(() => {
+                    const d = dentists?.find((x) => x.id === v.dentistId);
+                    return d && <> · <DentistTag dentist={d} className="font-semibold text-ink" /></>;
+                  })()}
+                </p>
                 <h3 className="text-xl font-bold">{v.title}</h3>
                 <p className="mt-1 max-w-[70ch]">{v.notes}</p>
                 <p className="mt-1 text-sm">{soles(v.amount)} · pagó {soles(v.paid)}{v.amount > v.paid && <b className="text-caries"> · debe {soles(v.amount - v.paid)}</b>}</p>
@@ -104,6 +112,15 @@ function ChartEditor({ patient, visits, initial }: { patient: Patient; visits: V
   const [draft, setDraft] = useState<ChartState>(initial);
   const [form, setForm] = useState({ title: "", notes: "", amount: "", paid: "" });
   const [saved, setSaved] = useState(false);
+  const dentists = useLive(() => data.list("dentists", { clinicId: patient.clinicId }), [patient.clinicId]);
+  const appts = useLive(() => data.list("appointments", { clinicId: patient.clinicId, patientId: patient.id }), [patient.id]);
+  const team = (dentists ?? []).filter((d) => d.active).sort((a, b) => a.order - b.order);
+  // Quién atendió: el de su cita de hoy; si no, el de su última atención; si no, el primero del consultorio.
+  const today = (appts ?? []).find((a) => a.dentistId && sameDay(new Date(a.start), new Date()) && a.status !== "cancelada");
+  const lastVisit = [...visits].sort((a, b) => b.date.localeCompare(a.date)).find((v) => v.dentistId);
+  const suggested = [today?.dentistId, lastVisit?.dentistId].find((id) => team.some((d) => d.id === id)) ?? team[0]?.id ?? "";
+  const [picked, setPicked] = useState<string | null>(null);
+  const dentistId = picked ?? suggested;
 
   async function save() {
     await data.insert("visits", {
@@ -115,6 +132,7 @@ function ChartEditor({ patient, visits, initial }: { patient: Patient; visits: V
       amount: Number(form.amount) || 0,
       paid: Number(form.paid) || 0,
       chart: draft,
+      dentistId: dentistId || undefined,
     });
     setForm({ title: "", notes: "", amount: "", paid: "" });
     setSaved(true);
@@ -130,6 +148,16 @@ function ChartEditor({ patient, visits, initial }: { patient: Patient; visits: V
         <div className="rounded-3xl bg-paper border border-line p-5 space-y-4">
           <h2 className="text-xl font-bold">Registrar atención de hoy</h2>
           <p className="text-sm text-ink-soft">Se guarda con el odontograma tal como lo dejes en el punto “Hoy”.</p>
+          {team.length > 0 && (
+            <Field label="Atendió">
+              <select className={inputCls} value={dentistId} onChange={(e) => setPicked(e.target.value)}>
+                {team.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+                <option value="">Sin indicar</option>
+              </select>
+            </Field>
+          )}
           <Field label="Qué se hizo"><Input placeholder="Ej. Curación 16 oclusal" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
           <Field label="Notas clínicas"><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">

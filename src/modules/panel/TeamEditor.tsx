@@ -5,6 +5,7 @@ import { data, useLive } from "@/core/data";
 import type { StaffRole, TeamMember } from "@/core/data/adapter";
 import type { Clinic } from "@/core/types";
 import { Button, Field, Input, cx } from "@/components/ui";
+import { inviteMessage } from "@/modules/messaging/whatsapp";
 
 const ROLES: { id: StaffRole; label: string; detail: string }[] = [
   { id: "staff", label: "Asistente", detail: "Agenda, pacientes, adelantos e historias clínicas. No cambia precios ni la configuración." },
@@ -12,14 +13,6 @@ const ROLES: { id: StaffRole; label: string; detail: string }[] = [
 ];
 
 export const roleLabel = (r: StaffRole) => ROLES.find((x) => x.id === r)!.label;
-
-// Mensaje listo para mandar por WhatsApp a la persona invitada. El enlace lleva el consultorio (?c=slug):
-// así la pantalla de ingreso y el correo de confirmación dicen quién la invitó.
-export function inviteMessage(clinic: Pick<Clinic, "name" | "slug">, email: string, role?: StaffRole) {
-  const url = `${typeof window !== "undefined" ? window.location.origin : ""}/ingresar?c=${encodeURIComponent(clinic.slug)}`;
-  const como = role ? ` como ${roleLabel(role).toLowerCase()}` : "";
-  return `Hola, ${clinic.name} te invitó a su panel en GoDental${como}. Entra a ${url} con este correo: ${email}. Si es de Gmail, pulsa «Continuar con Google»; si no, elige «Activar mi cuenta» y crea una contraseña.`;
-}
 
 export function TeamEditor({ clinic }: { clinic: Clinic }) {
   const team = useLive(() => data.team(clinic.id), [clinic.id]);

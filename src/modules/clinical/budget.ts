@@ -1,5 +1,4 @@
 import type { ChartState, Service } from "@/core/types";
-import { soles } from "@/core/format";
 
 // Presupuesto que sale del odontograma: lo marcado en rojo (por tratar) se cobra con los precios del consultorio.
 // Una pieza con extracción indicada no suma también la curación.
@@ -30,8 +29,3 @@ export function budgetFromChart(chart: ChartState, services: Pick<Service, "name
 
 export const budgetTotal = (lines: BudgetLine[]) => lines.reduce((sum, l) => sum + l.price, 0);
 
-export function budgetMessage(firstName: string, clinicName: string, lines: BudgetLine[]) {
-  const items = lines.map((l) => `• Pieza ${l.tooth}: ${l.treatment}, ${l.from ? "desde " : ""}${soles(l.price)}`).join("\n");
-  const approx = lines.some((l) => l.from) ? " aproximado" : "";
-  return `Hola ${firstName}, este es tu presupuesto en ${clinicName}:\n${items}\nTotal${approx}: ${soles(budgetTotal(lines))}. El precio final se confirma en la consulta.`;
-}

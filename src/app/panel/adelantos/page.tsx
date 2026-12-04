@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { data, useLive } from "@/core/data";
 import { fmtDate, fmtTime, fullName, soles, waLink } from "@/core/format";
+import { depositFollowUpMessage } from "@/modules/messaging/whatsapp";
 import { Button, cx } from "@/components/ui";
 import { useNow } from "@/core/useNow";
 import { StoredImage } from "@/components/StoredImage";
@@ -46,7 +47,7 @@ export default function AdelantosPage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button onClick={() => reviewDeposit(d.id, true)}>Pago recibido: confirmar cita</Button>
                   <Button variant="danger" onClick={() => reviewDeposit(d.id, false)}>No llegó: rechazar</Button>
-                  {pt && <a className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={waLink(pt.phone, `Hola ${pt.firstName}, sobre tu adelanto de ${soles(d.amount)} (operación ${d.operationNumber}): `)}>Escribir al paciente</a>}
+                  {pt && <a className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={waLink(pt.phone, depositFollowUpMessage({ firstName: pt.firstName, clinicName: clinic.name, amount: d.amount, method: d.method, operation: d.operationNumber }))}>Escribir al paciente</a>}
                 </div>
               </div>
             </li>

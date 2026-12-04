@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { data, useLive } from "@/core/data";
 import { fmtDate, fmtTime, fullName, sameDay, waLink } from "@/core/format";
+import { reminderMessage } from "@/modules/messaging/whatsapp";
 import type { Appointment, Dentist } from "@/core/types";
 import { DentistTag, dentistColor } from "@/components/DentistBadge";
 import { Button, StatusPill, cx } from "@/components/ui";
@@ -48,9 +49,7 @@ export default function AgendaPage() {
   function reminder(a: Appointment) {
     const pt = p(a.patientId);
     if (!pt) return "#";
-    const when = `${isToday ? "hoy" : fmtDate(a.start).toLowerCase()} a las ${fmtTime(a.start)}`;
-    const withWho = dn(a.dentistId) ? ` con ${dn(a.dentistId)!.name}` : "";
-    return waLink(pt.phone, `Hola ${pt.firstName}, te recordamos tu cita de ${s(a.serviceId)?.name ?? "control"}${withWho} ${when} en ${clinic.name} (${clinic.address}). Responde SÍ para confirmar o escríbenos si necesitas cambiarla.`);
+    return waLink(pt.phone, reminderMessage({ firstName: pt.firstName, clinic, service: s(a.serviceId)?.name, dentist: dn(a.dentistId)?.name, start: a.start, isToday }));
   }
 
   return (

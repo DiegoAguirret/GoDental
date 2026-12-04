@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { data, useLive } from "@/core/data";
 import { fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
+import { askPortalCodeMessage, rescheduleMessage } from "@/modules/messaging/whatsapp";
 import type { Clinic } from "@/core/types";
 import { Button, Field, Input, StatusPill } from "@/components/ui";
 import { ClinicLogo } from "@/components/ClinicLogo";
@@ -88,7 +89,7 @@ function Login({ clinic, onLogin }: { clinic: Clinic; onLogin: (c: Creds) => voi
         {error && <p className="text-caries font-semibold" role="alert">{error}</p>}
         <Button size="lg" className="w-full" disabled={!isDni(dni) || code.length !== 6 || busy}>{busy ? "Entrando…" : "Entrar"}</Button>
       </form>
-      <p className="mt-10 text-[15px]">¿No tienes código? Pídelo por WhatsApp: <a className="text-carbon font-semibold" target="_blank" rel="noreferrer" href={waLink(clinic.whatsappClinic, "Hola, quisiera mi código de paciente para ver mi cuenta.")}>escribir al consultorio</a>.</p>
+      <p className="mt-10 text-[15px]">¿No tienes código? Pídelo por WhatsApp: <a className="text-carbon font-semibold" target="_blank" rel="noreferrer" href={waLink(clinic.whatsappClinic, askPortalCodeMessage())}>escribir al consultorio</a>.</p>
     </div>
   );
 }
@@ -131,7 +132,7 @@ function Dashboard({ clinic, creds, onLogout }: { clinic: Clinic; creds: Creds; 
                 <div className="mt-2"><StatusPill status={a.status} /></div>
               </div>
               <div className="flex gap-2">
-                <a className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={waLink(clinic.whatsappClinic, `Hola, soy ${patient.firstName} ${patient.lastName} (DNI ${patient.dni}). Necesito reprogramar mi cita del ${fmtDate(a.start).toLowerCase()} a las ${fmtTime(a.start)}.`)}>Reprogramar</a>
+                <a className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={waLink(clinic.whatsappClinic, rescheduleMessage({ firstName: patient.firstName, lastName: patient.lastName, dni: patient.dni, service: sv(a.serviceId), start: a.start }))}>Reprogramar</a>
                 {["reservada", "confirmada"].includes(a.status) && <Button variant="danger" onClick={() => confirm("¿Cancelar esta cita?") && data.portalCancel(clinic.slug, creds.dni, creds.code, a.id)}>Cancelar</Button>}
               </div>
             </li>

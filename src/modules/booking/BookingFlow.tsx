@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { data, useLive } from "@/core/data";
 import { dayLabel, fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
+import { bookedNoticeMessage } from "@/modules/messaging/whatsapp";
 import { hasFeature } from "@/core/features";
 import { priceLabel } from "@/core/price";
 import type { Clinic, Service } from "@/core/types";
@@ -337,7 +338,7 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
                       className="h-12 rounded-xl bg-wa text-white font-semibold grid place-items-center"
                       target="_blank"
                       rel="noreferrer"
-                      href={waLink(clinic.whatsappClinic, `Hola, soy ${form.firstName} ${form.lastName} (DNI ${form.dni}). Reservé ${service.name}${dentists.find((x) => x.id === result?.dentistId) ? ` con ${dentists.find((x) => x.id === result?.dentistId)!.name}` : ""} para el ${fmtDate(start.toISOString()).toLowerCase()} a las ${fmtTime(start.toISOString())}.`)}
+                      href={waLink(clinic.whatsappClinic, bookedNoticeMessage({ firstName: form.firstName.trim(), lastName: form.lastName.trim(), dni: form.dni, service: service.name, dentist: dentists.find((x) => x.id === result?.dentistId)?.name, start: start.toISOString(), deposit: result?.needsDeposit ? { method: dep.method, operation: dep.op.trim() } : undefined }))}
                     >
                       Avisar al consultorio por WhatsApp
                     </a>

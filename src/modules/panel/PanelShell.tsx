@@ -106,7 +106,10 @@ export function PanelShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </aside>
-        <main className="flex-1 min-w-0 px-5 md:px-10 py-8">{children}</main>
+        {/* Las pantallas ocupan el ancho disponible hasta ~1320 px y se centran en monitores más grandes. */}
+        <main className="flex-1 min-w-0 px-5 md:px-8 xl:px-10 py-8">
+          <div className="mx-auto w-full max-w-[1320px]">{children}</div>
+        </main>
       </div>
     </ClinicCtx.Provider>
   );

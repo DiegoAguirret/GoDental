@@ -78,6 +78,32 @@ export function StatusPill({ status }: { status: AppointmentStatus }) {
   return <span className={cx("inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap", s.cls)}>{s.label}</span>;
 }
 
+// Encabezado de cada pantalla del panel: título y resumen a la izquierda, acciones a la derecha.
+export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="min-w-0">
+        <h1 className="text-4xl font-bold">{title}</h1>
+        {sub && <p className="mt-1.5 max-w-[70ch] text-ink-soft">{sub}</p>}
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </header>
+  );
+}
+
+// Una sección de ajustes: qué es y para qué sirve a la izquierda, los campos a la derecha.
+export function SettingsSection({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-10 gap-y-4 border-t border-line py-8 first:border-t-0 first:pt-0 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div>
+        <h2 className="text-lg font-bold">{title}</h2>
+        {description && <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{description}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
 export function ProBadge() {
   return <span className="rounded-full bg-sand px-2 py-0.5 text-xs font-bold text-sand-deep">Pro</span>;
 }

@@ -672,7 +672,9 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
   const [symptom, setSymptom] = useState<string | null>(null);
   const reduce = useReducedMotion();
   const sym = SYMPTOMS.find((x) => x.id === symptom);
+  // Sin servicios cargados (o ninguno que encaje) igual se recomienda: una evaluación con el doctor.
   const suggestion = sym ? services.find((s) => sym.match.test(s.name.toLowerCase())) ?? services[0] : undefined;
+  const doctorPhone = clinic.whatsappDoctor?.trim() || clinic.whatsappClinic?.trim() || "";
   const step = !tooth ? 0 : !sym ? 1 : 2;
   const steps = ["Elige el diente", "¿Qué sientes?", "Tu recomendación"];
   const kindLabel: Record<ToothKind, string> = { incisor: "Los incisivos son los que más se ven al sonreír.", canine: "Los caninos guían la mordida.", premolar: "Los premolares trituran y suelen tener caries entre diente y diente.", molar: "Las muelas hacen la mayor parte de la masticación." };
@@ -753,18 +755,22 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
                     ))}
                   </div>
                   <AnimatePresence mode="wait">
-                    {sym && suggestion && (
+                    {sym && (
                       <motion.div key={sym.id} initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ type: "spring", stiffness: 320, damping: 26 }} className="mt-6 rounded-2xl bg-paper text-ink p-5">
                         <p className="text-[14px] text-ink-soft">Te recomendamos empezar con</p>
-                        <p className="font-display text-[21px] font-bold">{suggestion.name} · {priceLabel(suggestion)}</p>
+                        <p className="font-display text-[21px] font-bold">{suggestion ? `${suggestion.name} · ${priceLabel(suggestion)}` : "Una evaluación con el doctor"}</p>
                         <p className="mt-2 text-[15px]">{sym.note}</p>
                         <div className="mt-4 flex flex-wrap gap-2">
-                          {canBook && (
+                          {canBook && suggestion && (
                             <button onClick={() => onBook(suggestion)} className="h-11 px-5 rounded-xl bg-carbon text-white font-semibold hover:bg-carbon-deep">
                               Reservar {suggestion.name.toLowerCase()}
                             </button>
                           )}
-                          <a target="_blank" rel="noreferrer" href={waLink(clinic.whatsappDoctor, toothSymptomMessage({ tooth, toothName: toothName(tooth), symptom: sym.label }))} className="h-11 px-5 rounded-xl bg-enamel font-semibold inline-flex items-center hover:bg-carbon-soft">Contarle al doctor</a>
+                          {doctorPhone && (
+                            <a target="_blank" rel="noreferrer" href={waLink(doctorPhone, toothSymptomMessage({ tooth, toothName: toothName(tooth), symptom: sym.label }))} className={cx("h-11 px-5 rounded-xl font-semibold inline-flex items-center", canBook && suggestion ? "bg-enamel hover:bg-carbon-soft" : "bg-wa text-white hover:bg-wa-deep")}>
+                              Contarle al doctor por WhatsApp
+                            </a>
+                          )}
                         </div>
                         <p className="mt-3 text-[13px] text-ink-soft">Es una orientación, no un diagnóstico: el doctor lo confirma al revisarte.</p>
                       </motion.div>

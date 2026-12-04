@@ -7,7 +7,8 @@ import { priceLabel } from "@/core/price";
 import type { Clinic, Dentist, Faq, Promotion, Service } from "@/core/types";
 import type { PortalData } from "@/core/data/adapter";
 
-export type OptionId = "reservar" | "mis_citas" | "servicios" | "horarios" | "promos" | "doctor" | "menu" | "salir";
+// "faq:<id>" abre la respuesta de una pregunta frecuente del consultorio.
+export type OptionId = "reservar" | "mis_citas" | "servicios" | "horarios" | "promos" | "doctor" | "menu" | "salir" | "faqs" | `faq:${string}`;
 
 export interface BotOption {
   id: OptionId;
@@ -52,6 +53,12 @@ export const MENU: BotOption[] = [
   { id: "doctor", label: "Hablar con el doctor" },
 ];
 const BACK: BotOption[] = [{ id: "menu", label: "Ver menú" }];
+
+// El menú, con «Preguntas frecuentes» solo si el consultorio cargó alguna.
+async function menuOptions(ctx: BotContext): Promise<BotOption[]> {
+  const faqs = await ctx.faqs().catch(() => [] as Faq[]);
+  return faqs.length ? [...MENU.slice(0, 5), { id: "faqs", label: "Preguntas frecuentes" }, ...MENU.slice(5)] : MENU;
+}
 const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -104,11 +111,29 @@ function matchFaq(text: string, faqs: Faq[]) {
 
 async function option(ctx: BotContext, state: BotState, id: OptionId): Promise<{ state: BotState; reply: BotReply }> {
   const { clinic } = ctx;
+  if (id.startsWith("faq:")) {
+    const faq = (await ctx.faqs()).find((f) => `faq:${f.id}` === id);
+    return {
+      state,
+      reply: faq
+        ? { messages: [faq.answer], options: [{ id: "faqs", label: "Otra pregunta" }, { id: "reservar", label: "Reservar cita" }, ...BACK] }
+        : { messages: ["Esa pregunta ya no está disponible."], options: await menuOptions(ctx) },
+    };
+  }
   switch (id) {
     case "menu":
-      return { state: { ...state, stage: state.stage === "verified" ? "verified" : "menu" }, reply: { messages: ["¿En qué te ayudo?"], options: MENU } };
+      return { state: { ...state, stage: state.stage === "verified" ? "verified" : "menu" }, reply: { messages: ["¿En qué te ayudo?"], options: await menuOptions(ctx) } };
     case "salir":
-      return { state: { stage: "menu" }, reply: { messages: ["Listo, cerré tu sesión en este chat."], options: MENU } };
+      return { state: { stage: "menu" }, reply: { messages: ["Listo, cerré tu sesión en este chat."], options: await menuOptions(ctx) } };
+    case "faqs": {
+      const faqs = await ctx.faqs();
+      return {
+        state,
+        reply: faqs.length
+          ? { messages: ["Elige tu pregunta:"], options: [...faqs.map((f): BotOption => ({ id: `faq:${f.id}`, label: f.question })), { id: "doctor", label: "Mi pregunta no está: hablar con el doctor" }, ...BACK] }
+          : { messages: ["Aún no hay preguntas frecuentes. Puedes escribirle al doctor."], options: [{ id: "doctor", label: "Hablar con el doctor" }, ...BACK] },
+      };
+    }
     case "reservar":
       return {
         state,
@@ -160,6 +185,7 @@ async function option(ctx: BotContext, state: BotState, id: OptionId): Promise<{
       return { state: { stage: "ask_dni" }, reply: { messages: ["Para cuidar tu información, primero te identifico. Escribe tu DNI (8 dígitos)."], options: BACK } };
     }
   }
+  return option(ctx, state, "menu");
 }
 
 async function patientSummary(ctx: BotContext, p: PortalData): Promise<BotReply> {
@@ -184,7 +210,9 @@ async function patientSummary(ctx: BotContext, p: PortalData): Promise<BotReply>
 
 export async function botTurn(ctx: BotContext, state: BotState, input: BotInput): Promise<{ state: BotState; reply: BotReply }> {
   if (input.kind === "start") {
-    return { state: { stage: "menu" }, reply: { messages: [`¡Hola! Soy el asistente de ${ctx.clinic.name}.`, "Elige una opción o escríbeme tu pregunta."], options: MENU } };
+    // En la web se elige de la lista (no hay caja de texto); por WhatsApp se puede escribir.
+    const ask = ctx.channel === "web" ? "¿En qué te ayudo? Elige una opción." : "Elige una opción o escríbeme tu pregunta.";
+    return { state: { stage: "menu" }, reply: { messages: [`¡Hola! Soy el asistente de ${ctx.clinic.name}.`, ask], options: await menuOptions(ctx) } };
   }
   if (input.kind === "option") return option(ctx, state, input.id);
 
@@ -204,11 +232,11 @@ export async function botTurn(ctx: BotContext, state: BotState, input: BotInput)
       p = code.length === 6 ? await ctx.portal(state.dni, code) : null;
     } catch (err) {
       // bloqueo por demasiados intentos u otro error del servidor
-      return { state: { stage: "menu" }, reply: { messages: [err instanceof Error ? err.message : "No pudimos revisar tu código. Inténtalo más tarde."], options: MENU } };
+      return { state: { stage: "menu" }, reply: { messages: [err instanceof Error ? err.message : "No pudimos revisar tu código. Inténtalo más tarde."], options: await menuOptions(ctx) } };
     }
     if (!p) {
       const attempts = (state.attempts ?? 0) + 1;
-      if (attempts >= 3) return { state: { stage: "menu" }, reply: { messages: ["El código no coincide. Por seguridad empezamos de nuevo."], options: MENU } };
+      if (attempts >= 3) return { state: { stage: "menu" }, reply: { messages: ["El código no coincide. Por seguridad empezamos de nuevo."], options: await menuOptions(ctx) } };
       return { state: { ...state, attempts }, reply: { messages: ["Ese código no coincide. Revisa y vuelve a escribirlo."], options: BACK } };
     }
     const reply = await patientSummary(ctx, p);
@@ -226,5 +254,5 @@ export async function botTurn(ctx: BotContext, state: BotState, input: BotInput)
     if (answer) return { state, reply: { messages: [answer], options: [{ id: "doctor", label: "Hablar con el doctor" }, ...BACK] } };
   }
 
-  return { state, reply: { messages: ["No estoy seguro de cómo ayudarte con eso. Elige una opción o habla con el doctor."], options: MENU } };
+  return { state, reply: { messages: ["No estoy seguro de cómo ayudarte con eso. Elige una opción o habla con el doctor."], options: await menuOptions(ctx) } };
 }

@@ -62,7 +62,7 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [msgs, typing]);
+  }, [msgs, typing, options]);
 
   // Botón flotante solo en pantallas grandes y después de la portada (no tapa horarios ni titulares).
   // En el celular el asistente se abre desde sus enlaces de la página.
@@ -79,6 +79,8 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
     };
   }, []);
 
+  // Solo se escribe cuando el asistente pide el DNI o el código. Lo demás se elige de la lista:
+  // escribir libremente terminaba muchas veces en «no te entendí».
   const secret = state.stage === "ask_dni" || state.stage === "ask_code";
 
   return (
@@ -137,15 +139,24 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
                 </motion.div>
               ))}
               {typing && <p className="text-sm text-ink-soft pl-1">Escribiendo…</p>}
+              {!typing && options.length > 0 && (
+                <ul className="space-y-1.5 pt-1" aria-label="Opciones">
+                  {options.map((o) => (
+                    <li key={o.id}>
+                      <button
+                        onClick={() => send({ kind: "option", id: o.id }, o.label)}
+                        className="group flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line bg-paper px-4 py-2 text-left text-[15px] font-semibold hover:border-carbon hover:text-carbon"
+                      >
+                        <span>{o.label}</span>
+                        <span aria-hidden className="text-ink-soft group-hover:text-carbon">›</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <div className="border-t border-line p-3 space-y-2.5">
-              <div className="flex flex-wrap gap-1.5">
-                {options.map((o) => (
-                  <button key={o.id} onClick={() => send({ kind: "option", id: o.id }, o.label)} className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:border-carbon hover:text-carbon">
-                    {o.label}
-                  </button>
-                ))}
-              </div>
+            {secret && (
+            <div className="border-t border-line p-3">
               <form
                 className="flex gap-2"
                 onSubmit={(e) => {
@@ -160,13 +171,16 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   inputMode={secret ? "numeric" : "text"}
-                  placeholder={state.stage === "ask_dni" ? "Tu DNI" : state.stage === "ask_code" ? "Código de 6 dígitos" : "Escribe tu pregunta"}
+                  placeholder={state.stage === "ask_dni" ? "Tu DNI (8 dígitos)" : "Código de 6 dígitos"}
+                  maxLength={state.stage === "ask_dni" ? 8 : 6}
+                  autoFocus
                   className="flex-1 h-11 rounded-xl border border-line px-3 outline-none focus:border-carbon"
-                  aria-label="Mensaje"
+                  aria-label={state.stage === "ask_dni" ? "Tu DNI" : "Tu código de paciente"}
                 />
                 <button className="h-11 px-4 rounded-xl bg-carbon text-white font-semibold">Enviar</button>
               </form>
             </div>
+            )}
           </motion.section>
         )}
       </AnimatePresence>

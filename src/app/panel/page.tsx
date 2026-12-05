@@ -9,10 +9,24 @@ import type { Appointment, AppointmentStatus, Dentist } from "@/core/types";
 import { DentistTag, dentistColor } from "@/components/DentistBadge";
 import { Button, PageHeader, StatusPill, cx } from "@/components/ui";
 import { useNow } from "@/core/useNow";
+import { waitLabel, weekDays } from "@/core/followup";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
+import { WeekView } from "@/modules/panel/WeekView";
 import { appointmentsApi, isBlocking } from "@/modules/scheduling/service";
 
 type Filter = "todos" | "sin" | string; // string = id del dentista
+type View = "dia" | "semana";
+
+const ACTIVE = ["reservada", "confirmada"];
+// En sala: llegó y todavía no se marcó como atendida ni como «No vino».
+const inRoom = (a: Appointment) => !!a.arrivedAt && ACTIVE.includes(a.status);
+
+// «7 – 13 de diciembre» o «29 de diciembre – 4 de enero».
+function weekRange(days: Date[]) {
+  const a = days[0], b = days[6];
+  const m = (d: Date) => d.toLocaleDateString("es-PE", { month: "long" }).toLowerCase();
+  return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} de ${m(b)}` : `${a.getDate()} de ${m(a)} – ${b.getDate()} de ${m(b)}`;
+}
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const startOfToday = () => {
@@ -29,9 +43,17 @@ export default function AgendaPage() {
   const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
   const dentists = useLive(() => data.list("dentists", { clinicId: clinic.id }), [clinic.id]);
   const [filter, setFilter] = useState<Filter>("todos");
+  const [view, setView] = useState<View>("dia");
+  const [failed, setFailed] = useState<string | null>(null); // id de la cita cuyo «Llegó» no se guardó
   const now = useNow();
 
   const ofDay = useMemo(() => (appts ?? []).filter((a) => sameDay(new Date(a.start), day) && a.status !== "cancelada").sort((a, b) => a.start.localeCompare(b.start)), [appts, day]);
+  const week = useMemo(() => weekDays(day), [day]);
+  const ofWeek = useMemo(() => {
+    const from = week[0].getTime(), to = new Date(week[6].getFullYear(), week[6].getMonth(), week[6].getDate() + 1).getTime();
+    return (appts ?? []).filter((a) => a.status !== "cancelada" && new Date(a.start).getTime() >= from && new Date(a.start).getTime() < to).sort((a, b) => a.start.localeCompare(b.start));
+  }, [appts, week]);
+  const shown = view === "dia" ? ofDay : ofWeek;
   // Citas por día, para marcar en el calendario los días que tienen agenda.
   const perDay = useMemo(() => {
     const m = new Map<string, number>();
@@ -39,9 +61,10 @@ export default function AgendaPage() {
     return m;
   }, [appts]);
   const team = useMemo(() => [...(dentists ?? [])].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)), [dentists]);
-  const working = team.filter((d) => d.active || ofDay.some((a) => a.dentistId === d.id));
-  const unassigned = team.length ? ofDay.filter((a) => !a.dentistId).length : 0;
-  const list = filter === "todos" ? ofDay : filter === "sin" ? ofDay.filter((a) => !a.dentistId) : ofDay.filter((a) => a.dentistId === filter);
+  const working = team.filter((d) => d.active || shown.some((a) => a.dentistId === d.id));
+  const unassigned = team.length ? shown.filter((a) => !a.dentistId).length : 0;
+  const pick = (rows: Appointment[]) => (filter === "todos" ? rows : filter === "sin" ? rows.filter((a) => !a.dentistId) : rows.filter((a) => a.dentistId === filter));
+  const list = pick(ofDay);
   const p = (id: string) => patients?.find((x) => x.id === id);
   const s = (id: string) => services?.find((x) => x.id === id);
   const dn = (id?: string) => (id ? team.find((x) => x.id === id) : undefined);
@@ -54,9 +77,24 @@ export default function AgendaPage() {
     await data.update("appointments", a.id, { dentistId: dentistId || undefined });
   }
 
-  const move = (n: number) => setDay((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+  // «Llegó» guarda la hora en la cita; el estado no cambia. undefined = deshacer.
+  async function arrive(a: Appointment, at: string | undefined) {
+    setFailed(null);
+    try {
+      await data.update("appointments", a.id, { arrivedAt: at });
+    } catch {
+      setFailed(a.id);
+    }
+  }
+
+  const move = (n: number) => setDay((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n * (view === "semana" ? 7 : 1)));
   const isToday = sameDay(day, new Date());
+  const thisWeek = week.some((d) => sameDay(d, new Date()));
   const next = isToday ? ofDay.find((a) => new Date(a.start).getTime() > now && ["reservada", "confirmada", "por_verificar"].includes(a.status)) : undefined;
+  const openDay = (d: Date) => {
+    setDay(d);
+    setView("dia");
+  };
 
   function reminder(a: Appointment) {
     const pt = p(a.patientId);
@@ -67,21 +105,37 @@ export default function AgendaPage() {
   return (
     <div>
       <PageHeader
-        title={isToday ? "Hoy" : fmtDate(day.toISOString(), { weekday: "long" })}
-        sub={`${fmtDate(day.toISOString(), { day: "numeric", month: "long", year: "numeric" })} · ${ofDay.length} ${ofDay.length === 1 ? "cita" : "citas"}`}
+        title={view === "semana" ? (thisWeek ? "Esta semana" : "Semana") : isToday ? "Hoy" : fmtDate(day.toISOString(), { weekday: "long" })}
+        sub={
+          view === "semana"
+            ? `${weekRange(week)} · ${ofWeek.length} ${ofWeek.length === 1 ? "cita" : "citas"}`
+            : `${fmtDate(day.toISOString(), { day: "numeric", month: "long", year: "numeric" })} · ${ofDay.length} ${ofDay.length === 1 ? "cita" : "citas"}`
+        }
       >
-        <Button variant="ghost" onClick={() => move(-1)} aria-label="Día anterior">‹</Button>
-        {!isToday && <Button variant="ghost" onClick={() => setDay(startOfToday())}>Hoy</Button>}
-        <Button variant="ghost" onClick={() => move(1)} aria-label="Día siguiente">›</Button>
+        <div className="mr-2 inline-flex rounded-xl border border-line bg-paper p-1" role="group" aria-label="Ver por">
+          {(["dia", "semana"] as const).map((v) => (
+            <button
+              key={v}
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={cx("h-9 rounded-lg px-4 text-[15px] font-semibold", view === v ? "bg-ink text-white" : "text-ink-soft hover:text-ink")}
+            >
+              {v === "dia" ? "Día" : "Semana"}
+            </button>
+          ))}
+        </div>
+        <Button variant="ghost" onClick={() => move(-1)} aria-label={view === "semana" ? "Semana anterior" : "Día anterior"}>‹</Button>
+        {(view === "semana" ? !thisWeek : !isToday) && <Button variant="ghost" onClick={() => setDay(startOfToday())}>Hoy</Button>}
+        <Button variant="ghost" onClick={() => move(1)} aria-label={view === "semana" ? "Semana siguiente" : "Día siguiente"}>›</Button>
       </PageHeader>
 
-      <div className="mt-6 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className={cx("mt-6 grid items-start gap-8", view === "dia" && "xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]")}>
         <div className="min-w-0">
           {working.length > 0 && (
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Ver la agenda de">
-              <FilterChip on={filter === "todos"} onClick={() => setFilter("todos")} count={ofDay.length}>Todos</FilterChip>
+              <FilterChip on={filter === "todos"} onClick={() => setFilter("todos")} count={shown.length}>Todos</FilterChip>
               {working.map((d) => (
-                <FilterChip key={d.id} on={filter === d.id} onClick={() => setFilter(d.id)} count={ofDay.filter((a) => a.dentistId === d.id).length} dentist={d}>
+                <FilterChip key={d.id} on={filter === d.id} onClick={() => setFilter(d.id)} count={shown.filter((a) => a.dentistId === d.id).length} dentist={d}>
                   {d.name}
                 </FilterChip>
               ))}
@@ -91,6 +145,20 @@ export default function AgendaPage() {
             </div>
           )}
 
+          {view === "semana" && (
+            <div className={cx(working.length > 0 && "mt-5")}>
+              <WeekView
+                days={week}
+                appts={pick(ofWeek)}
+                patientName={(id) => (p(id) ? fullName(p(id)!) : "Paciente")}
+                color={team.length ? (id) => (dn(id) ? dentistColor(dn(id)) : "var(--color-line)") : undefined}
+                onOpenDay={openDay}
+              />
+            </div>
+          )}
+
+          {view === "dia" && (
+          <>
           <ol className={cx("space-y-3", working.length > 0 && "mt-5")}>
             {list.map((a) => {
               const pt = p(a.patientId);
@@ -132,12 +200,23 @@ export default function AgendaPage() {
                         </label>
                       )}
                       <StatusPill status={a.status} />
+                      {inRoom(a) && (
+                        <span className="inline-flex items-center gap-2 rounded-full bg-ok-soft px-2.5 py-0.5 text-sm font-semibold text-ok">
+                          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ok" />
+                          {waitLabel(a.arrivedAt!, now)}
+                          <button onClick={() => arrive(a, undefined)} className="font-normal text-ink-soft underline underline-offset-2 hover:text-ink" aria-label={`Deshacer la llegada de las ${fmtTime(a.start)}`}>Deshacer</button>
+                        </span>
+                      )}
                       <span className="text-sm text-ink-soft">Reservó por {a.source === "bot" ? "el asistente" : a.source === "panel" ? "el panel" : "la web"}</span>
                     </div>
+                    {failed === a.id && <p role="alert" className="mt-2 text-sm font-semibold text-caries">No se pudo guardar la llegada. Revisa tu conexión e inténtalo otra vez.</p>}
                   </div>
                   <div className="flex flex-wrap sm:flex-col gap-2 sm:items-end">
                     {a.status === "por_verificar" && <Link href="/panel/adelantos" className="h-9 px-3 rounded-lg bg-wait-soft text-wait font-semibold text-sm grid place-items-center">Revisar adelanto</Link>}
-                    {a.status === "reservada" && !past && (
+                    {isToday && ACTIVE.includes(a.status) && !a.arrivedAt && (
+                      <Button size="sm" variant="ghost" onClick={() => arrive(a, new Date().toISOString())} aria-label={`Llegó a la sala el paciente de las ${fmtTime(a.start)}`}>Llegó</Button>
+                    )}
+                    {a.status === "reservada" && !past && !a.arrivedAt && (
                       <>
                         <a href={reminder(a)} target="_blank" rel="noreferrer" className="h-9 px-3 rounded-lg bg-wa text-white font-semibold text-sm grid place-items-center">Enviar recordatorio</a>
                         <Button size="sm" variant="soft" onClick={() => appointmentsApi.setStatus(a.id, "confirmada")}>Marcar confirmada</Button>
@@ -166,16 +245,21 @@ export default function AgendaPage() {
               <p className="text-ink-soft mt-1">Comparte tu página para que te reserven: <a className="text-carbon font-semibold" href={`/c/${clinic.slug}`} target="_blank">/c/{clinic.slug}</a></p>
             </div>
           )}
+          </>
+          )}
         </div>
 
-        <aside className="grid gap-5 md:grid-cols-2 xl:sticky xl:top-8 xl:grid-cols-1" aria-label="Calendario y resumen">
-          <MonthCalendar day={day} onPick={setDay} perDay={perDay} />
-          <DaySummary
-            title={isToday ? "Resumen de hoy" : "Resumen del día"}
-            ofDay={ofDay}
-            next={next && { time: fmtTime(next.start), who: p(next.patientId) ? fullName(p(next.patientId)!) : "Paciente", mins: Math.round((new Date(next.start).getTime() - now) / 60000) }}
-          />
-        </aside>
+        {view === "dia" && (
+          <aside className="grid gap-5 md:grid-cols-2 xl:sticky xl:top-8 xl:grid-cols-1" aria-label="Calendario y resumen">
+            <MonthCalendar day={day} onPick={setDay} perDay={perDay} />
+            <DaySummary
+              title={isToday ? "Resumen de hoy" : "Resumen del día"}
+              ofDay={ofDay}
+              waiting={isToday ? ofDay.filter(inRoom).length : undefined}
+              next={next && { time: fmtTime(next.start), who: p(next.patientId) ? fullName(p(next.patientId)!) : "Paciente", mins: Math.round((new Date(next.start).getTime() - now) / 60000) }}
+            />
+          </aside>
+        )}
       </div>
     </div>
   );
@@ -246,7 +330,7 @@ const SUMMARY: { status: AppointmentStatus; label: string; dot: string }[] = [
   { status: "no_vino", label: "No vinieron", dot: "bg-caries" },
 ];
 
-function DaySummary({ title, ofDay, next }: { title: string; ofDay: Appointment[]; next?: { time: string; who: string; mins: number } }) {
+function DaySummary({ title, ofDay, waiting, next }: { title: string; ofDay: Appointment[]; waiting?: number; next?: { time: string; who: string; mins: number } }) {
   return (
     <section className="rounded-2xl border border-line bg-paper p-5" aria-labelledby="resumen-dia">
       <h2 id="resumen-dia" className="font-bold">{title}</h2>
@@ -257,6 +341,13 @@ function DaySummary({ title, ofDay, next }: { title: string; ofDay: Appointment[
         </div>
       )}
       <ul className="mt-3 divide-y divide-line">
+        {waiting !== undefined && (
+          <li className={cx("flex items-center gap-3 py-2.5 text-[15px]", !waiting && "text-ink-soft")}>
+            <span aria-hidden className={cx("h-2 w-2 shrink-0 rounded-full", waiting ? "bg-ok" : "bg-line")} />
+            <span className="flex-1">En sala</span>
+            <span className="font-semibold tabular-nums">{waiting}</span>
+          </li>
+        )}
         {SUMMARY.map((r) => {
           const n = ofDay.filter((a) => a.status === r.status).length;
           return (

@@ -40,6 +40,10 @@ export interface Clinic {
   yapeNumber: string;
   yapeHolder: string;
   depositPolicy: string;
+  // Enlaces a sus perfiles (src/core/social.ts); vacío o ausente = no se muestra en su página.
+  instagram?: string;
+  facebook?: string;
+  tiktok?: string;
   hours: Record<number, DayHours | null>; // 0 = domingo … 6 = sábado
   slotMinutes: number;
   plan: Plan;

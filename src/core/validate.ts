@@ -4,6 +4,7 @@
 //   2. Antes de guardar: la capa de datos limpia los espacios y rechaza lo que no cumple, con un mensaje claro.
 //   3. En la base: restricciones CHECK (supabase/migrations/0008_data_integrity.sql) con los mismos límites.
 import type { DayHours, TableName } from "./types";
+import { normalizeSocial, SOCIAL_ERROR, type SocialNetwork } from "./social";
 
 export const MAX = {
   clinicName: 80,
@@ -115,7 +116,8 @@ type Rule =
   | { kind: "dni" }
   | { kind: "slug" }
   | { kind: "date"; label: string; past?: boolean }
-  | { kind: "number"; label: string; min: number; max: number; integer?: boolean };
+  | { kind: "number"; label: string; min: number; max: number; integer?: boolean }
+  | { kind: "social"; network: SocialNetwork };
 
 // Qué se revisa en cada tabla. Solo se revisan los campos que llegan (una actualización parcial no exige los demás).
 const RULES: Partial<Record<TableName, Record<string, Rule>>> = {
@@ -131,6 +133,9 @@ const RULES: Partial<Record<TableName, Record<string, Rule>>> = {
     yapeNumber: { kind: "phone", label: "El número de Yape o Plin" },
     yapeHolder: { kind: "name", max: MAX.personName, label: "El titular del Yape o Plin" },
     depositPolicy: { kind: "text", max: MAX.depositPolicy },
+    instagram: { kind: "social", network: "instagram" },
+    facebook: { kind: "social", network: "facebook" },
+    tiktok: { kind: "social", network: "tiktok" },
     slotMinutes: { kind: "number", label: "La duración de cada turno", min: MINUTES.min, max: 240, integer: true },
   },
   services: {
@@ -243,6 +248,12 @@ function cleanValue(field: string, rule: Rule, raw: unknown): unknown {
     case "slug": {
       const v = raw.trim();
       if (!isSlug(v)) throw new ValidationError("La dirección web solo puede tener letras minúsculas, números y guiones (3 a 40).", field);
+      return v;
+    }
+    case "social": {
+      // «@usuario» o el enlace copiado del celular → el enlace limpio al perfil (src/core/social.ts).
+      const v = normalizeSocial(rule.network, raw);
+      if (v === null) throw new ValidationError(SOCIAL_ERROR[rule.network], field);
       return v;
     }
     case "date": {

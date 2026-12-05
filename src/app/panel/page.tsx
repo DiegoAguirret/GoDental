@@ -11,6 +11,7 @@ import { Button, PageHeader, StatusPill, cx } from "@/components/ui";
 import { useNow } from "@/core/useNow";
 import { waitLabel, weekDays } from "@/core/followup";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
+import { RemindTomorrow } from "@/modules/panel/RemindTomorrow";
 import { WeekView } from "@/modules/panel/WeekView";
 import { appointmentsApi, isBlocking } from "@/modules/scheduling/service";
 
@@ -89,6 +90,7 @@ export default function AgendaPage() {
 
   const move = (n: number) => setDay((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n * (view === "semana" ? 7 : 1)));
   const isToday = sameDay(day, new Date());
+  const isTomorrow = sameDay(day, new Date(now + 86400000));
   const thisWeek = week.some((d) => sameDay(d, new Date()));
   const next = isToday ? ofDay.find((a) => new Date(a.start).getTime() > now && ["reservada", "confirmada", "por_verificar"].includes(a.status)) : undefined;
   const openDay = (d: Date) => {
@@ -131,6 +133,9 @@ export default function AgendaPage() {
 
       <div className={cx("mt-6 grid items-start gap-8", view === "dia" && "xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]")}>
         <div className="min-w-0">
+          {view === "dia" && (isToday || isTomorrow) && appts && (
+            <RemindTomorrow clinic={clinic} appts={appts} patient={p} service={s} dentist={dn} />
+          )}
           {working.length > 0 && (
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Ver la agenda de">
               <FilterChip on={filter === "todos"} onClick={() => setFilter("todos")} count={shown.length}>Todos</FilterChip>

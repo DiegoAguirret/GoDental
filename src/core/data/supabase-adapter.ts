@@ -2,29 +2,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DataError, type Access, type DataAdapter, type PortalData, type StaffRole, type TeamMember } from "./adapter";
 import type { Appointment, TableName } from "../types";
 import { compressImage } from "./image";
+import { fromDb, toDb, toSnake } from "./rows";
 
-// Adaptador de Supabase (plan gratis). Los nombres de columna son los del modelo en snake_case.
-const RENAME: Record<string, string> = { start: "start_at", end: "end_at", order: "sort_order" };
-const UNRENAME = Object.fromEntries(Object.entries(RENAME).map(([a, b]) => [b, a]));
-const toSnake = (k: string) => RENAME[k] ?? k.replace(/[A-Z]/g, (m) => "_" + m.toLowerCase());
-const toCamel = (k: string) => UNRENAME[k] ?? k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
-
-function toDb(obj: Record<string, unknown>) {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (k === "createdAt") continue;
-    out[toSnake(k)] = v === undefined ? null : v; // undefined = borrar el valor
-  }
-  return out;
-}
-function fromDb<T>(row: Record<string, unknown>): T {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(row)) {
-    if (v === null) continue; // en el modelo, lo que falta es undefined
-    out[toCamel(k)] = typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v) && ["price", "amount", "paid"].includes(toCamel(k)) ? Number(v) : v;
-  }
-  return out as T;
-}
+// Adaptador de Supabase (plan gratis). Los nombres de columna son los del modelo en snake_case (core/data/rows).
 
 let client: SupabaseClient | null = null;
 function sb() {

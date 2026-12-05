@@ -2,9 +2,11 @@ export const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { minimumFra
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// "Lunes, 1 de diciembre" (solo la primera letra en mayúscula)
+// "Lunes, 1 de diciembre" (solo la primera letra en mayúscula).
+// Una fecha sola ("2026-12-31", como «válida hasta») es un día del calendario, no un instante: se lee tal cual.
+// Sin esto, en Lima salía un día antes (el navegador la toma como medianoche en Londres).
 export const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) =>
-  cap(new Date(iso).toLocaleDateString("es-PE", opts));
+  cap(new Date(iso).toLocaleDateString("es-PE", /^\d{4}-\d{2}-\d{2}$/.test(iso) ? { ...opts, timeZone: "UTC" } : opts));
 
 export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
 

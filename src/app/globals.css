@@ -92,6 +92,23 @@
   to { transform: scaleX(1); }
 }
 
+/* Portada del consultorio: las palabras del título suben y la foto se asienta. Solo en computadora y en CSS:
+   la página llega armada desde el servidor y esto corre antes que el JavaScript. En el celular, quieto. */
+@keyframes rise {
+  from { transform: translateY(105%); }
+}
+@keyframes settle {
+  from { transform: scale(1.08); opacity: 0; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .hero-word {
+    animation: rise 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hero-photo {
+    animation: settle 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
 :focus-visible {
   outline: 3px solid var(--color-carbon);
   outline-offset: 2px;

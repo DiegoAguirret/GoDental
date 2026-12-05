@@ -37,7 +37,8 @@ import { SHEET } from "./sheet";
 const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const BLUE = "#2442d4";
 const EASE = [0.2, 0.7, 0.2, 1] as const;
-const WRAP = "mx-auto w-full max-w-[1200px]";
+// El mismo ancho que la página de GoDental: en pantallas grandes la página se abre, sin estirar los textos (cada uno tiene su largo de línea).
+const WRAP = "mx-auto w-full max-w-[1440px]";
 // Abajo hay más aire que arriba: la hoja siguiente sube 32 px (48 en computadora) sobre esta.
 const SECTION = cx(SHEET, "px-5 sm:px-8 pt-16 pb-24 lg:pt-24 lg:pb-36");
 const H2 = "text-[clamp(2rem,3.6vw,3.2rem)] font-extrabold leading-[1.05]";
@@ -262,29 +263,30 @@ function SiteHeader({ clinic, sections, canBook, onBook, onSearch }: { clinic: C
   const scrolled = useScrolled();
   const [menu, setMenu] = useState(false);
   return (
-    <header className={cx("sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300", scrolled ? "border-b border-line bg-paper lg:bg-paper/90 lg:backdrop-blur-md" : "border-b border-transparent bg-shell")}>
-      <div className={cx(WRAP, "flex h-[72px] items-center justify-between gap-4 px-5 sm:px-8 xl:px-0")}>
-        <a href="#inicio" className="min-w-0 text-[19px]" aria-label={`${clinic.name}, inicio`}>
+    <header className={cx("sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300", scrolled ? "border-b border-line bg-paper lg:bg-paper/90 lg:backdrop-blur-md" : "border-b border-transparent bg-shell", "px-5 sm:px-8")}>
+      <div className={cx(WRAP, "flex h-[72px] items-center justify-between gap-4")}>
+        <a href="#inicio" className="min-w-0 shrink text-[19px]" aria-label={`${clinic.name}, inicio`}>
           <ClinicLogo clinic={clinic} size={40} />
         </a>
-        <nav aria-label="Secciones" className="hidden lg:flex items-center gap-1 text-[15px] font-semibold">
+        {/* Las secciones caben en una fila desde 1280 px; antes van en el menú, como en el celular. */}
+        <nav aria-label="Secciones" className="hidden xl:flex items-center gap-1 text-[15px] font-semibold">
           {sections.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="rounded-xl px-3 py-2 text-ink/80 hover:bg-ink/5 hover:text-ink">
+            <a key={s.id} href={`#${s.id}`} className="whitespace-nowrap rounded-xl px-3 py-2 text-ink/80 hover:bg-ink/5 hover:text-ink">
               {s.label}
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <SearchButton onClick={onSearch} label="Buscar" className="max-lg:w-11 max-lg:justify-center max-lg:px-0" />
-          <div className="hidden lg:block">
+        <div className="flex shrink-0 items-center gap-2">
+          <SearchButton onClick={onSearch} label="Buscar" className="max-xl:w-11 max-xl:justify-center max-xl:px-0" />
+          <div className="hidden xl:block">
             <LoginMenu clinic={clinic} />
           </div>
           {canBook && (
-            <button onClick={onBook} className="hidden sm:inline-flex h-11 items-center rounded-xl bg-carbon px-5 text-[15px] font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition">
+            <button onClick={onBook} className="hidden sm:inline-flex h-11 items-center whitespace-nowrap rounded-xl bg-carbon px-5 text-[15px] font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition">
               Reservar cita
             </button>
           )}
-          <button onClick={() => setMenu(true)} aria-label="Abrir menú" aria-expanded={menu} className="lg:hidden grid h-11 w-11 place-items-center rounded-xl border border-line bg-paper">
+          <button onClick={() => setMenu(true)} aria-label="Abrir menú" aria-expanded={menu} className="xl:hidden grid h-11 w-11 place-items-center rounded-xl border border-line bg-paper">
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
         </div>
@@ -292,7 +294,7 @@ function SiteHeader({ clinic, sections, canBook, onBook, onSearch }: { clinic: C
 
       <AnimatePresence>
         {menu && (
-          <motion.div className="fixed inset-0 z-[60] bg-ink/40 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenu(false)}>
+          <motion.div className="fixed inset-0 z-[60] bg-ink/40 xl:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenu(false)}>
             <motion.nav
               aria-label="Menú"
               initial={{ x: "100%" }}
@@ -478,13 +480,13 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
             ))}
           </ul>
           {/* Quien ya se atendió llega aquí desde el celular: su cuenta, a un toque (en computadora está en «Ingresar»). */}
-          <a href={`/paciente?c=${clinic.slug}`} className="mt-5 block py-2 text-[16px] font-semibold text-carbon underline-offset-4 hover:underline lg:hidden">
+          <a href={`/paciente?c=${clinic.slug}`} className="mt-5 block py-2 text-[16px] font-semibold text-carbon underline-offset-4 hover:underline xl:hidden">
             ¿Ya eres paciente? Mira tus citas y tu odontograma →
           </a>
         </div>
 
         <div className="lg:col-span-6">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-night lg:aspect-[4/5]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-night lg:aspect-[4/5] xl:aspect-square">
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element -- foto subida por el consultorio, de otro dominio
               <img src={photo} alt={photoAlt(clinic, photo, 0, 1)} fetchPriority="high" className="hero-photo absolute inset-0 h-full w-full object-cover" />
@@ -630,14 +632,15 @@ function Team({ clinic, dentists, canBook, onBook }: { clinic: Clinic; dentists:
   const choose = dentists.filter((d) => d.bookable).length > 1;
   return (
     <section id="equipo" className={cx(SECTION, "bg-shell")} aria-labelledby="equipo-titulo">
-      <div className={WRAP}>
-        <Reveal>
+      {/* En computadora, el título a la izquierda y los dentistas a su lado, como en Promociones. */}
+      <div className={cx(WRAP, "grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8")}>
+        <Reveal className="lg:col-span-4">
           <h2 id="equipo-titulo" className={H2}>Quién te atiende</h2>
           {canBook && choose && <p className={LEAD}>Al reservar eliges con quién atenderte, o el primero disponible.</p>}
         </Reveal>
         {/* Retratos en círculo, uno al lado del otro. Con mouse, la foto está en gris y se pinta al pasar por
             encima (o al llegar con el teclado). En el celular no hay «pasar por encima»: ahí va siempre a color. */}
-        <ul className="mt-12 flex flex-wrap justify-center gap-x-6 gap-y-12 sm:gap-x-12">
+        <ul className="flex flex-wrap gap-x-6 gap-y-12 sm:gap-x-12 lg:col-span-8">
           {dentists.map((d, i) => (
             <li key={d.id} className="group w-[calc(50%-12px)] sm:w-48">
               <Reveal delay={Math.min(i, 3) * 0.05} className="flex h-full flex-col items-center text-center">

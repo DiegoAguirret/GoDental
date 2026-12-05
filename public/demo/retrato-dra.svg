@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Retrato dibujado de ejemplo (dentista), para consultorios de prueba y la demo. -->
+  <rect width="400" height="400" fill="#a7d8cf"/>
+  <circle cx="318" cy="86" r="54" fill="#c6e8e1"/>
+  <!-- Cabello, la parte de atrás -->
+  <path d="M112 214c-6-92 36-142 90-142 56 0 96 46 90 142l10 96H102z" fill="#3a2418"/>
+  <!-- Mandil y uniforme -->
+  <path d="M58 400c6-74 54-114 142-114s136 40 142 114z" fill="#ffffff"/>
+  <path d="M164 290l36 62 36-62c-10-4-22-6-36-6s-26 2-36 6z" fill="#0f766e"/>
+  <path d="M164 290l36 62-20 48h-12l-30-104zM236 290l-36 62 20 48h12l30-104z" fill="#e6edf2"/>
+  <rect x="252" y="338" width="46" height="16" rx="4" fill="#2442d4"/>
+  <!-- Cuello y cara -->
+  <path d="M176 246h48v40c0 16-48 16-48 0z" fill="#c4875c"/>
+  <ellipse cx="146" cy="206" rx="12" ry="16" fill="#d69a6c"/>
+  <ellipse cx="254" cy="206" rx="12" ry="16" fill="#d69a6c"/>
+  <ellipse cx="200" cy="196" rx="56" ry="66" fill="#e0a77a"/>
+  <!-- Cabello, el flequillo -->
+  <path d="M142 196c-2-58 26-92 60-92 36 0 62 30 58 88-30-8-52-26-64-52-10 28-28 46-54 56z" fill="#3a2418"/>
+  <!-- Ojos, cejas, mejillas y sonrisa -->
+  <path d="M168 186q12-8 24 0M208 186q12-8 24 0" fill="none" stroke="#3a2418" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="180" cy="204" r="6" fill="#2a1a12"/>
+  <circle cx="220" cy="204" r="6" fill="#2a1a12"/>
+  <circle cx="164" cy="226" r="11" fill="#e2725b" opacity=".35"/>
+  <circle cx="236" cy="226" r="11" fill="#e2725b" opacity=".35"/>
+  <path d="M184 234q16 16 32 0" fill="#ffffff" stroke="#8a3e2c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Aretes -->
+  <circle cx="146" cy="226" r="4" fill="#f2b631"/>
+  <circle cx="254" cy="226" r="4" fill="#f2b631"/>
+</svg>

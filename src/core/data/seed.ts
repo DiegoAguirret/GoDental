@@ -108,8 +108,8 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
     6: { open: "09:00", close: "14:00" },
   };
   const dentists: Tables["dentists"][] = [
-    { id: "d1", clinicId: "c1", name: "Dra. Ana Torres", specialty: "Odontología general y estética", color: "#0f766e", serviceIds: [], bookable: true, active: true, order: 1, createdAt: now },
-    { id: "d2", clinicId: "c1", name: "Dr. Marco Rivas", specialty: "Ortodoncia y endodoncia", color: "#7c3aed", hours: afternoons, serviceIds: ["s1", "s5", "s7"], bookable: true, active: true, order: 2, createdAt: now },
+    { id: "d1", clinicId: "c1", name: "Dra. Ana Torres", specialty: "Odontología general y estética", color: "#0f766e", photo: "/demo/retrato-dra.svg", serviceIds: [], bookable: true, active: true, order: 1, createdAt: now },
+    { id: "d2", clinicId: "c1", name: "Dr. Marco Rivas", specialty: "Ortodoncia y endodoncia", color: "#7c3aed", photo: "/demo/retrato-dr.svg", hours: afternoons, serviceIds: ["s1", "s5", "s7"], bookable: true, active: true, order: 2, createdAt: now },
   ];
 
   const patients: Tables["patients"][] = [

@@ -160,7 +160,7 @@ export function TreatmentExplainer({ services, canBook, onBook, askLink }: { ser
 
   return (
     <section ref={box} id="tratamientos" className={cx(SHEET, "bg-night text-white px-5 sm:px-8 pt-20 pb-28 lg:pt-28 lg:pb-40")} aria-labelledby="tratamientos-titulo">
-      <div className="mx-auto max-w-[1440px]">
+      <div className="w-full">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <h2 id="tratamientos-titulo" className="text-[clamp(2rem,3.6vw,3.2rem)] font-extrabold leading-[1.05]">Conoce tu tratamiento</h2>

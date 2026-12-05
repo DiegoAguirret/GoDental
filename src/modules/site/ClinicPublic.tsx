@@ -1,17 +1,18 @@
 "use client";
 
-import { use, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/core/useReducedMotion";
-import { useNow } from "@/core/useNow";
+import { useClientNow, useHydrated } from "@/core/useNow";
 import { data, useLive } from "@/core/data";
+import type { ClinicSite } from "@/core/data/site";
 import { clinicAddress, dayLabel, fmtDate, fmtTime, mapsLink, mapsQuery, soles, waLink } from "@/core/format";
 import { askInfoMessage, askTreatmentMessage, questionMessage, toothSymptomMessage } from "@/modules/messaging/whatsapp";
 import { PRICE_NOTE, priceLabel } from "@/core/price";
 import { hasFeature } from "@/core/features";
-import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Dentist, type Promotion, type Service } from "@/core/types";
+import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Dentist, type Faq as FaqRow, type Promotion, type Service } from "@/core/types";
 import { DentistAvatar, dentistColor } from "@/components/DentistBadge";
 import { DEMO_PHOTOS } from "./demo-credits";
 import { cx } from "@/components/ui";
@@ -47,12 +48,14 @@ const STAGE_TONES = [
   { bg: "#d6ddfb", fg: "#0e1a2e" },
 ];
 
+const noSub = () => () => {};
 const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 const openAssistant = () => window.dispatchEvent(new Event("abrir-asistente"));
 
-export function ClinicPublic({ slugParam }: { slugParam: Promise<{ slug: string }> }) {
-  const { slug } = use(slugParam);
-  const clinic = useLive(async () => (await data.list("clinics", { slug }))[0] ?? null, [slug]);
+// initial: los datos que ya trajo el servidor. Con ellos la página llega dibujada en el HTML (se ve antes de que
+// cargue el JavaScript, clave en celulares lentos) y después se refresca sola. Sin ellos (demo) se piden aquí.
+export function ClinicPublic({ slug, initial }: { slug: string; initial?: ClinicSite }) {
+  const clinic = useLive(async () => (await data.list("clinics", { slug }))[0] ?? null, [slug], initial?.clinic);
   if (clinic === undefined) return <div className="p-10 text-ink-soft">Cargando…</div>;
   if (!clinic)
     return (
@@ -61,18 +64,39 @@ export function ClinicPublic({ slugParam }: { slugParam: Promise<{ slug: string 
         <p className="mt-2">Revisa el enlace o vuelve al inicio.</p>
       </div>
     );
-  return <ClinicPage clinic={clinic} />;
+  return <ClinicPage clinic={clinic} initial={initial?.clinic.id === clinic.id ? initial : undefined} />;
 }
 
 // En pantallas chicas no hay desplazamiento de entrada: el texto en movimiento quedaría detrás del bloque siguiente.
 const wideScreen = () => typeof window !== "undefined" && window.innerWidth >= 1024;
 
+// Entrada suave al bajar, solo en computadora. El contenido llega visible en el HTML; recién en el navegador se
+// esconde lo que aún está más abajo de la pantalla y aparece al llegar (Web Animations: corre fuera del hilo principal).
 function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
-  const reduce = useReducedMotion() || !wideScreen();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !wideScreen() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return; // ya se ve: no se esconde
+    el.style.opacity = "0.001";
+    el.style.transform = "translateY(24px)";
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        el.animate([{ opacity: 0.001, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 550, delay: delay * 1000, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "backwards" });
+        el.style.opacity = "";
+        el.style.transform = "";
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [delay]);
   return (
-    <motion.div className={className} initial={reduce ? false : { y: 24, opacity: 0.001 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true, margin: "-8% 0px" }} transition={{ duration: 0.55, delay, ease: EASE }}>
+    <div ref={ref} className={className}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -80,18 +104,23 @@ const photosOf = (clinic: Clinic) => (clinic.photos ?? []).slice(0, MAX_CLINIC_P
 const photoAlt = (clinic: Clinic, url: string, i: number, n: number) => DEMO_PHOTOS[url]?.alt ?? `${clinic.name}, foto ${i + 1} de ${n}`;
 const placeOf = (clinic: Clinic) => clinic.district.split(",")[0];
 
-function ClinicPage({ clinic }: { clinic: Clinic }) {
-  const params = useSearchParams();
+function ClinicPage({ clinic, initial }: { clinic: Clinic; initial?: ClinicSite }) {
   const router = useRouter();
   // La pestaña lleva el nombre del consultorio (la página es suya, no de GoDental).
   useEffect(() => {
     document.title = `${clinic.name}${clinic.district ? ` · ${placeOf(clinic)}` : ""}`;
   }, [clinic]);
-  const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id]);
+  const services = useLive(() => data.list("services", { clinicId: clinic.id }), [clinic.id], initial?.services);
+  // Los horarios ocupados cambian a cada rato: siempre se piden desde el navegador.
   const appointments = useLive(() => data.busy(clinic.id), [clinic.id]);
-  const promos = useLive(() => data.list("promotions", { clinicId: clinic.id, active: true }), [clinic.id]);
-  const dentistRows = useLive(() => data.list("dentists", { clinicId: clinic.id }), [clinic.id]);
-  const [booking, setBooking] = useState<{ service?: Service; start?: Date; dentistId?: string } | null>(params.get("reservar") ? {} : null);
+  const promos = useLive(() => data.list("promotions", { clinicId: clinic.id, active: true }), [clinic.id], initial?.promotions);
+  const dentistRows = useLive(() => data.list("dentists", { clinicId: clinic.id }), [clinic.id], initial?.dentists);
+  const [picked, setBooking] = useState<{ service?: Service; start?: Date; dentistId?: string } | null>(null);
+  // «?reservar» (enlace del asistente o de WhatsApp) abre la reserva apenas la página funciona. Se lee del navegador
+  // y no de Next: así la página entera se puede armar en el servidor, que no recibe esa parte de la dirección.
+  const askedInUrl = useSyncExternalStore(noSub, () => new URLSearchParams(window.location.search).has("reservar"), () => false);
+  const [urlDone, setUrlDone] = useState(false);
+  const booking = picked ?? (askedInUrl && !urlDone ? {} : null);
   const [searching, setSearching] = useState(false);
   const openSearch = useCallback(() => setSearching(true), []);
   useSearchShortcut(openSearch);
@@ -151,7 +180,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
         <Steps clinic={clinic} />
         <TreatmentExplainer services={sorted} canBook={canBook} onBook={book} askLink={waLink(clinic.whatsappDoctor, askTreatmentMessage())} />
         <Location clinic={clinic} infoLink={infoLink} mapsLink={maps} />
-        <Faq clinic={clinic} services={sorted} />
+        <Faq clinic={clinic} services={sorted} initialFaqs={initial?.faqs} />
         <Ask clinic={clinic} services={sorted} hasBot={hasBot} />
       </main>
       <Footer clinic={clinic} canBook={canBook} onBook={() => book()} />
@@ -159,7 +188,7 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
 
       <SearchPalette open={searching} onClose={() => setSearching(false)} items={items} placeholder={`Busca en ${clinic.name}: limpieza, precios, horario…`} />
       {hasBot && <ChatWidget clinic={clinic} onBooking={() => book()} />}
-      {booking && <BookingFlow clinic={clinic} initialService={booking.service} initialStart={booking.start} initialDentistId={booking.dentistId} onClose={() => setBooking(null)} />}
+      {booking && <BookingFlow clinic={clinic} initialService={booking.service} initialStart={booking.start} initialDentistId={booking.dentistId} onClose={() => { setBooking(null); setUrlDone(true); }} />}
     </div>
   );
 }
@@ -356,10 +385,9 @@ function openStatus(clinic: Clinic, now: number): { open: boolean; text: string 
 
 function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, infoLink, onPick, onBook }: { clinic: Clinic; main?: Service; appointments?: Appointment[]; dentists: Dentist[]; canBook: boolean; photo?: string; mapsLink?: string; infoLink: string; onPick: (d: Date) => void; onBook: () => void }) {
   const reduce = useReducedMotion();
-  // En el celular el título y la foto se ven de inmediato: una entrada animada solo retrasaría lo que vino a ver.
-  const still = reduce || !wideScreen();
-  const now = useNow();
-  const status = openStatus(clinic, now);
+  // Abierto o cerrado según la hora del paciente: en el servidor (otra hora y otra zona) se deja el espacio vacío.
+  const now = useClientNow();
+  const status = now === null ? null : openStatus(clinic, now);
   const upcoming = useMemo(() => {
     if (!main || !appointments) return [];
     const out: Date[] = [];
@@ -377,16 +405,18 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
     <section id="inicio" className="px-5 sm:px-8 pt-6 pb-24 lg:pt-10 lg:pb-36">
       <div className={cx(WRAP, "grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14")}>
         <div className="lg:col-span-6">
-          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-[14px] font-semibold">
-            <span className={cx("h-2 w-2 rounded-full", status.open ? "bg-ok" : "bg-ink-soft/50")} aria-hidden />
-            {status.text}
+          <p aria-hidden={!status || undefined} className={cx("inline-flex min-h-[34px] items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-[14px] font-semibold transition-opacity duration-300", !status && "opacity-0")}>
+            <span className={cx("h-2 w-2 rounded-full", status?.open ? "bg-ok" : "bg-ink-soft/50")} aria-hidden />
+            {status?.text ?? "Horario de hoy"}
           </p>
+          {/* La entrada de las palabras es CSS (globals.css, .hero-word): corre antes que el JavaScript y solo en
+              computadora. En el celular el título se ve de inmediato. */}
           <h1 className="mt-6 text-[clamp(2.5rem,5.2vw,4.4rem)] font-extrabold leading-[1.02] tracking-[-0.035em] max-w-[14ch]" aria-label={clinic.tagline}>
             {clinic.tagline.split(" ").map((w, i) => (
               <span key={i} aria-hidden className="inline-block overflow-hidden align-bottom pb-[0.06em] mr-[0.22em]">
-                <motion.span className="inline-block" initial={still ? false : { y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.75, delay: 0.1 + i * 0.06, ease: EASE }}>
+                <span className="hero-word inline-block" style={{ animationDelay: `${100 + i * 60}ms` }}>
                   {w}
-                </motion.span>
+                </span>
               </span>
             ))}
           </h1>
@@ -454,14 +484,8 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
         <div className="lg:col-span-6">
           <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-night lg:aspect-[4/5]">
             {photo ? (
-              <motion.img
-                src={photo}
-                alt={photoAlt(clinic, photo, 0, 1)}
-                className="absolute inset-0 h-full w-full object-cover"
-                initial={still ? false : { scale: 1.08, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 1.4, ease: EASE }}
-              />
+              // eslint-disable-next-line @next/next/no-img-element -- foto subida por el consultorio, de otro dominio
+              <img src={photo} alt={photoAlt(clinic, photo, 0, 1)} fetchPriority="high" className="hero-photo absolute inset-0 h-full w-full object-cover" />
             ) : (
               <HeroTooth />
             )}
@@ -728,7 +752,7 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
               caption="Tu lado derecho aparece a la izquierda, como te ve el doctor."
               label="Elige el diente que te molesta"
             />
-            <AnimatePresence>
+            <AnimatePresence initial={false}>
               {!tooth && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pointer-events-none absolute left-1/2 top-[46%] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#24356b] px-4 py-2 text-[14px] font-semibold">
                   {show3d && <span aria-hidden className="mr-2 inline-block motion-safe:animate-[nudge_1.8s_ease-in-out_infinite]">↔</span>}
@@ -764,7 +788,7 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
           </ol>
 
           <div className="mt-8 min-h-[300px]" aria-live="polite">
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" initial={false}>
               {!tooth ? (
                 <motion.div key="none" initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
                   <p className="text-[21px] font-display font-bold">Toca un diente para empezar.</p>
@@ -966,6 +990,8 @@ function Steps({ clinic }: { clinic: Clinic }) {
     { name: "Te atendemos", body: "El doctor ya tiene tu historia y tu odontograma. Después, en tu cuenta ves lo que se hizo y lo que falta.", visual: <ChartFragment /> },
   ];
   const [open, setOpen] = useState(0);
+  // El primer paso llega visible en el HTML; al cambiar de paso, el dibujo entra con movimiento.
+  const hydrated = useHydrated();
   const tones = STAGE_TONES.slice(STAGE_TONES.length - stages.length);
   return (
     <section className={cx(SECTION, "bg-paper")} id="como-funciona" aria-labelledby="como-titulo">
@@ -989,7 +1015,7 @@ function Steps({ clinic }: { clinic: Clinic }) {
                       <h3 className="mt-1 text-[clamp(1.7rem,2.6vw,2.3rem)] font-extrabold leading-tight">{st.name}</h3>
                       <p className="mt-auto pt-6 text-[19px] leading-snug max-w-[28ch]">{st.body}</p>
                     </div>
-                    <motion.div key={st.name} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }} className="flex items-center justify-center md:justify-end">
+                    <motion.div key={st.name} initial={hydrated ? { y: 20, opacity: 0 } : false} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15, duration: 0.4 }} className="flex items-center justify-center md:justify-end">
                       {st.visual}
                     </motion.div>
                   </div>
@@ -1010,7 +1036,9 @@ function Steps({ clinic }: { clinic: Clinic }) {
 // ---------- Ubicación y horario ----------
 
 function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: string; mapsLink?: string }) {
-  const todayIdx = new Date().getDay();
+  // «Hoy» según el día del paciente; el servidor no lo marca (su día y zona horaria pueden ser otros).
+  const now = useClientNow();
+  const todayIdx = now === null ? -1 : new Date(now).getDay();
   const hasPlace = !!clinicAddress(clinic);
   const query = mapsQuery(clinic);
   return (
@@ -1058,10 +1086,10 @@ function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: st
 // Si el consultorio ya responde cómo se paga, la general sobra.
 const PAY_Q = "¿Cómo puedo pagar?";
 
-function Faq({ clinic, services }: { clinic: Clinic; services: Service[] }) {
+function Faq({ clinic, services, initialFaqs }: { clinic: Clinic; services: Service[]; initialFaqs?: FaqRow[] }) {
   const anyDeposit = services.some((s) => depositAmount(s) > 0);
   // Primero las que cargó el consultorio en Configuración → Asistente; después las generales de GoDental.
-  const own = useLive(() => data.list("faqs", { clinicId: clinic.id }), [clinic.id]) ?? [];
+  const own = useLive(() => data.list("faqs", { clinicId: clinic.id }), [clinic.id], initialFaqs) ?? [];
   const general: [string, string][] = [
     ["¿Los precios de la página son finales?", "Son referenciales y corresponden al monto total. El costo final se confirma en la consulta, después de evaluar tu caso; si cambia, te lo explicamos antes de empezar."],
     [

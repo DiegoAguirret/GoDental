@@ -73,9 +73,10 @@ function useDataVersion() {
 }
 
 // Ejecuta una consulta async y la repite cuando cambian los datos (Supabase: al llegar un evento en tiempo real).
-export function useLive<T>(query: () => Promise<T>, deps: unknown[] = []): T | undefined {
+// initial: lo que ya trajo el servidor; se muestra de entrada y luego se refresca con la consulta.
+export function useLive<T>(query: () => Promise<T>, deps: unknown[] = [], initial?: T): T | undefined {
   const v = useDataVersion();
-  const [value, setValue] = useState<T>();
+  const [value, setValue] = useState<T | undefined>(initial);
   useEffect(() => {
     let alive = true;
     query()

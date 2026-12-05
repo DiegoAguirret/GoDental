@@ -66,7 +66,7 @@ function SiteSkeleton() {
   return (
     <div className="flex-1 bg-shell" aria-busy="true" aria-label="Cargando la página del consultorio">
       <div className="h-[68px] border-b border-line bg-shell" />
-      <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-10 px-5 pt-8 sm:px-8 lg:grid-cols-12 lg:gap-14 lg:pt-12">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-10 px-5 pt-8 sm:px-8 lg:grid-cols-12 lg:gap-14 lg:pt-12">
         <div className="space-y-5 lg:col-span-6">
           <div className="h-8 w-56 rounded-full bg-line/70" />
           <div className="h-28 w-full max-w-[14ch] rounded-2xl bg-line/70 text-[clamp(2.5rem,5.2vw,4.4rem)]" />

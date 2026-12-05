@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Retrato dibujado de ejemplo (dentista), para consultorios de prueba y la demo. -->
+  <rect width="400" height="400" fill="#f4c98e"/>
+  <circle cx="84" cy="92" r="58" fill="#f8dcb2"/>
+  <!-- Mandil y uniforme -->
+  <path d="M54 400c6-76 56-118 146-118s140 42 146 118z" fill="#ffffff"/>
+  <path d="M162 286l38 64 38-64c-10-4-24-6-38-6s-28 2-38 6z" fill="#2442d4"/>
+  <path d="M162 286l38 64-22 50h-12l-32-108zM238 286l-38 64 22 50h12l32-108z" fill="#e6edf2"/>
+  <rect x="104" y="338" width="46" height="16" rx="4" fill="#0f766e"/>
+  <!-- Cuello y cara -->
+  <path d="M174 244h52v40c0 16-52 16-52 0z" fill="#a8693f"/>
+  <ellipse cx="142" cy="200" rx="13" ry="17" fill="#b7774b"/>
+  <ellipse cx="258" cy="200" rx="13" ry="17" fill="#b7774b"/>
+  <path d="M142 188c0-44 26-76 58-76s58 32 58 76c0 48-24 82-58 82s-58-34-58-82z" fill="#c28455"/>
+  <!-- Barba corta -->
+  <path d="M146 214c4 34 24 56 54 56s50-22 54-56c-8 14-22 20-32 18-6-4-14-6-22-6s-16 2-22 6c-10 2-24-4-32-18z" fill="#2b2420"/>
+  <path d="M186 238q14 10 28 0" fill="#ffffff" stroke="#6b2f1f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Cabello -->
+  <path d="M138 182c-6-58 22-92 64-92 40 0 68 30 60 90-10-24-26-38-48-42-26-4-50 8-76 44z" fill="#2b2420"/>
+  <!-- Lentes, ojos y cejas -->
+  <path d="M164 180q14-8 28 0M208 180q14-8 28 0" fill="none" stroke="#2b2420" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="178" cy="200" r="5.5" fill="#1d1612"/>
+  <circle cx="222" cy="200" r="5.5" fill="#1d1612"/>
+  <rect x="156" y="186" width="44" height="30" rx="12" fill="none" stroke="#1f2d4f" stroke-width="4.5"/>
+  <rect x="200" y="186" width="44" height="30" rx="12" fill="none" stroke="#1f2d4f" stroke-width="4.5"/>
+  <path d="M144 196h12M244 196h12" stroke="#1f2d4f" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

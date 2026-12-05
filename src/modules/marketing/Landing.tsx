@@ -638,6 +638,7 @@ const INCLUDED = [
   "Tu página con precios, horario y mapa",
   "Reservas en línea con adelanto por Yape o Plin",
   "Agenda con recordatorio por WhatsApp en un toque",
+  "Seguimiento de pacientes: controles, faltas, cumpleaños y saldos",
   "Historia clínica con odontograma y presupuesto",
   "Asistente que responde en tu página",
   "Cuenta para cada paciente",

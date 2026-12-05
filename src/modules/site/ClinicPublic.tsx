@@ -17,6 +17,8 @@ import { DentistAvatar, dentistColor } from "@/components/DentistBadge";
 import { DEMO_PHOTOS } from "./demo-credits";
 import { cx } from "@/components/ui";
 import { ClinicLogo } from "@/components/ClinicLogo";
+import { SocialIcon } from "@/components/SocialIcons";
+import { socialLinks } from "@/core/social";
 import { MAX, keep } from "@/core/validate";
 import { DentalArch, ToothIcon, kindOf, type ToothKind } from "@/components/teeth";
 import { SearchButton, SearchIcon, SearchPalette, useSearchShortcut, type SearchItem } from "@/components/SearchPalette";
@@ -1041,6 +1043,7 @@ function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: st
   const todayIdx = now === null ? -1 : new Date(now).getDay();
   const hasPlace = !!clinicAddress(clinic);
   const query = mapsQuery(clinic);
+  const socials = socialLinks(clinic);
   return (
     <section id="como-llegar" className={cx(SECTION, "bg-shell")} aria-labelledby="como-llegar-titulo">
       <div className={cx(WRAP, "grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start")}>
@@ -1070,6 +1073,21 @@ function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: st
             {mapsLink && <a className="inline-flex h-12 items-center rounded-xl bg-ink px-5 font-semibold text-white hover:bg-ink-2" target="_blank" rel="noreferrer" href={mapsLink}>Abrir en Google Maps</a>}
             <a className="inline-flex h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep" target="_blank" rel="noreferrer" href={infoLink}><WaIcon /> {hasPlace ? "Pedir información" : "Pedir la dirección"}</a>
           </div>
+          {/* Sus redes: abajo, después de reservar y escribir, para no sacar al paciente antes de tiempo. */}
+          {socials.length > 0 && (
+            <div className="mt-8">
+              <h3 className="text-[15px] font-semibold text-ink-soft">Síguenos</h3>
+              <ul className="mt-3 flex flex-wrap gap-2.5">
+                {socials.map((s) => (
+                  <li key={s.network}>
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.label} de ${clinic.name}`} className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-paper px-4 font-semibold hover:border-ink/30">
+                      <SocialIcon network={s.network} /> {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </Reveal>
         {query && (
           <Reveal className="lg:col-span-7" delay={0.08}>
@@ -1185,6 +1203,7 @@ const YEAR = new Date().getFullYear();
 const footLink = "hover:text-gold text-left";
 
 function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean; onBook: () => void }) {
+  const socials = socialLinks(clinic);
   return (
     <footer className={cx(SHEET, "bg-ink text-white px-5 sm:px-8 pt-16 pb-8")}>
       <div className={cx(WRAP, "grid grid-cols-1 gap-10 lg:grid-cols-12")}>
@@ -1195,6 +1214,17 @@ function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean;
             <span className="font-display text-[21px] font-extrabold leading-tight">{clinic.name}</span>
           </a>
           <p className="mt-4 max-w-[32ch] text-[16px] leading-relaxed text-white/75">Consultorio dental{clinic.district.trim() ? ` en ${clinic.district.trim()}` : ""}.</p>
+          {socials.length > 0 && (
+            <ul className="mt-5 flex gap-2.5" aria-label="Redes sociales">
+              {socials.map((s) => (
+                <li key={s.network}>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.label} de ${clinic.name}`} className="grid size-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20">
+                    <SocialIcon network={s.network} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           {canBook && (
             <button onClick={onBook} className="mt-6 h-12 px-5 rounded-xl bg-white text-ink font-semibold hover:bg-carbon-soft active:scale-95 transition">
               Reservar cita

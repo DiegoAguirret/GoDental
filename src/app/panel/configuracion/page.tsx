@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { data, useLive } from "@/core/data";
 import { FEATURES } from "@/core/features";
 import { MAX_CLINIC_PHOTOS, type Clinic, type FeatureKey, type Service } from "@/core/types";
@@ -15,6 +15,7 @@ import { canManage } from "@/core/data/adapter";
 import Link from "next/link";
 import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
 import { cap, clinicAddress, phoneLabel } from "@/core/format";
+import { SOCIAL_LABEL, SOCIAL_NETWORKS } from "@/core/social";
 
 type Tab = "consultorio" | "servicios" | "horario" | "dentistas" | "promos" | "asistente" | "equipo" | "plan";
 const TABS: { id: Tab; label: string }[] = [
@@ -74,7 +75,7 @@ export default function ConfigPage() {
 }
 
 // Lo que se edita en este formulario. Se guarda solo esto, así no pisa el logo ni las fotos que se cambiaron aparte.
-const CLINIC_FIELDS = ["name", "district", "tagline", "address", "mapQuery", "whatsappClinic", "whatsappDoctor", "yapeNumber", "yapeHolder", "depositPolicy"] as const;
+const CLINIC_FIELDS = ["name", "district", "tagline", "address", "mapQuery", "whatsappClinic", "whatsappDoctor", "yapeNumber", "yapeHolder", "depositPolicy", "instagram", "facebook", "tiktok"] as const;
 type ClinicFields = Pick<Clinic, (typeof CLINIC_FIELDS)[number]>;
 const clinicFields = (c: Clinic) => Object.fromEntries(CLINIC_FIELDS.map((k) => [k, c[k]])) as ClinicFields;
 
@@ -134,6 +135,16 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
             <Field label="WhatsApp personal del doctor" hint="Solo para «Hablar con el doctor»." error={err("whatsappDoctor")}><Input kind="phone" placeholder="999 742 152" value={val("whatsappDoctor")} onChange={set("whatsappDoctor")} /></Field>
           </div>
         </SettingsSection>
+        <SettingsSection title="Redes sociales" description="Salen al final de tu página y junto a tu horario, para que el paciente vea tus fotos y videos. Escribe tu usuario (@tuconsultorio) o pega el enlace de tu perfil.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {SOCIAL_NETWORKS.map((n) => (
+              <Field key={n} label={SOCIAL_LABEL[n]} error={err(n)}>
+                <Input inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={200} placeholder="@tuconsultorio" value={val(n)} onChange={set(n)} />
+              </Field>
+            ))}
+          </div>
+          <BioLink slug={clinic.slug} />
+        </SettingsSection>
         <SettingsSection title="Adelantos por Yape o Plin" description="Si un tratamiento pide adelanto, el paciente lo paga a este número y te manda la captura para que la revises.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Número de Yape o Plin" error={err("yapeNumber")}><Input kind="phone" placeholder="999 742 152" value={val("yapeNumber")} onChange={set("yapeNumber")} /></Field>
@@ -151,6 +162,34 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
         </div>
       </div>
       <PagePreview clinic={clinic} f={f} />
+    </div>
+  );
+}
+
+// El enlace que va en la bio de Instagram o TikTok: abre la página con la reserva ya abierta («?reservar»).
+const noSub = () => () => {};
+function BioLink({ slug }: { slug: string }) {
+  const origin = useSyncExternalStore(noSub, () => window.location.origin, () => "");
+  const link = `${origin}/c/${slug}?reservar=1`;
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Sin permiso para copiar: el enlace queda seleccionado para copiarlo a mano.
+      (document.getElementById("enlace-bio") as HTMLInputElement | null)?.select();
+    }
+  }
+  return (
+    <div className="mt-5 rounded-2xl bg-enamel p-4">
+      <label htmlFor="enlace-bio" className="block text-sm font-semibold">Enlace para tu bio</label>
+      <p className="mt-0.5 text-sm text-ink-soft">Ponlo en la bio de tu Instagram o TikTok: quien lo toca llega directo a reservar.</p>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        <Input id="enlace-bio" readOnly value={link} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 basis-64 bg-paper text-[15px]" />
+        <Button variant="soft" onClick={copy} aria-live="polite">{copied ? "Copiado" : "Copiar"}</Button>
+      </div>
     </div>
   );
 }

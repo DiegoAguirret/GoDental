@@ -40,7 +40,7 @@ Revisión antes de subir cambios: `npm run check` (tipos + lint) y `npm run buil
 
 ## Base de datos (Supabase)
 
-Aplicar en orden: `supabase/migrations/0001_init.sql`, `0002_public_functions.sql`, `0002b_fixes.sql`, `0003_security_hardening.sql`, `0004_roles_invitations.sql`, `0005_vitrina_admin.sql`, `0006_vitrina_admin_read.sql`. Datos de ejemplo: `supabase/seed.sql`. (En el proyecto actual ya están todas aplicadas.)
+Aplicar en orden: `supabase/migrations/0001_init.sql`, `0002_public_functions.sql`, `0002b_fixes.sql`, `0003_security_hardening.sql`, `0004_roles_invitations.sql`, `0005_vitrina_admin.sql`, `0006_vitrina_admin_read.sql`, `0007_dentists.sql`, `0008_data_integrity.sql`, `0009_plan_limits.sql`, `0010_dentist_photo.sql`, `0011_clinic_socials.sql`. Datos de ejemplo: `supabase/seed.sql`. (En el proyecto actual están aplicadas hasta la 0010.)
 
 **Primer superadmin** (una sola vez, en Supabase → SQL Editor, con tu correo):
 

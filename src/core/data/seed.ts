@@ -50,6 +50,9 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
       whatsappDoctor: "51900000002",
       yapeNumber: "900 000 001",
       yapeHolder: "Dra. Ana Torres",
+      instagram: "https://www.instagram.com/cuspidedental",
+      facebook: "https://www.facebook.com/cuspidedental",
+      tiktok: "https://www.tiktok.com/@cuspidedental",
       depositPolicy:
         "El adelanto separa tu horario y se descuenta del total. Si avisas con 24 horas de anticipación, reprogramas sin costo. Si no vienes ni avisas, el adelanto no se devuelve.",
       photos: ["/demo/dental-clinic.webp", "/demo/toothbrush-toothpaste-dental-care-571741-cropped.jpg", "/demo/lima-peru-streets-parks.jpg", "/demo/dentist-chair.jpg", "/demo/dental-instrument-to-remove-calculus-1.jpg"],

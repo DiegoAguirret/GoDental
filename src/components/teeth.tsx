@@ -4,12 +4,13 @@ import { useId, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/core/useReducedMotion";
 import { toothName } from "@/modules/clinical/odontogram-model";
+import { MOLAR_CROSS_PATH, MOLAR_CROWN_PATH, MOLAR_CUSP_COLOR, molarMarkStyle } from "./molar-mark";
 
 // Dientes vistos desde arriba (vista oclusal), cada uno con su forma y en su lugar dentro de la arcada.
 export type ToothKind = "incisor" | "canine" | "premolar" | "molar";
 
-// Corona de una muela vista desde arriba: cuatro cúspides con sus surcos (sistema de 48x48).
-export const MOLAR_CROWN_PATH = "M14 6.5C19 4.6 21 8.6 24 8.6S29 4.6 34 6.5C41.2 9 43.4 16 41.4 21c-1.2 3-1.2 3 0 6 2 5-.2 12-7.4 14.5-5 1.9-7-2.1-10-2.1s-5 4-10 2.1C6.8 39 4.6 32 6.6 27c1.2-3 1.2-3 0-6C4.6 16 6.8 9 14 6.5Z";
+// Corona de una muela vista desde arriba (sistema de 48x48): vive en molar-mark.ts para usarla también en el servidor.
+export { MOLAR_CROWN_PATH };
 
 export const kindOf = (n: string): ToothKind => {
   const d = Number(n[1]);
@@ -326,23 +327,15 @@ export function ToothIcon({ kind, size = 40, fill = "#ffffff", accent, className
 }
 
 // Marca por defecto de un consultorio: una muela vista desde arriba con sus cuatro cúspides.
-// El color de fondo y la cúspide resaltada cambian según el nombre, así cada consultorio tiene la suya.
+// El color de fondo y la cúspide resaltada cambian según el nombre (molar-mark.ts), así cada consultorio tiene la suya.
 export const MOLAR_CROWN = MOLAR_CROWN_PATH;
 export function MolarMark({ seed, size = 40, className }: { seed: string; size?: number | string; className?: string }) {
-  let h = 7;
-  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const bg = ["#2442d4", "#0e1a2e", "#1c36a8"][h % 3];
-  const cusp = [
-    [15.6, 15.6],
-    [32.4, 15.6],
-    [15.6, 32.4],
-    [32.4, 32.4],
-  ][(h >> 2) % 4];
+  const { bg, cusp } = molarMarkStyle(seed);
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden>
       <path d={MOLAR_CROWN} fill={bg} />
-      <circle cx={cusp[0]} cy={cusp[1]} r={5.2} fill="#d8c3a0" />
-      <path d="M24 12.5v8M24 27.5v8M12.5 24h8M27.5 24h8" stroke="#ffffff" strokeWidth={2.4} strokeLinecap="round" />
+      <circle cx={cusp[0]} cy={cusp[1]} r={5.2} fill={MOLAR_CUSP_COLOR} />
+      <path d={MOLAR_CROSS_PATH} stroke="#ffffff" strokeWidth={2.4} strokeLinecap="round" />
       <circle cx={24} cy={24} r={2.6} fill="#ffffff" />
     </svg>
   );

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "check": "tsc --noEmit && eslint"
+    "check": "tsc --noEmit && eslint",
+    "test": "node --test scripts/"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

@@ -10,6 +10,7 @@ import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { useAccess } from "@/modules/panel/AuthGate";
 import { TeamEditor } from "@/modules/panel/TeamEditor";
 import { DentistsEditor } from "@/modules/panel/DentistsEditor";
+import { DataExport } from "@/modules/panel/DataExport";
 import { HoursTable } from "@/modules/panel/HoursTable";
 import { canManage } from "@/core/data/adapter";
 import Link from "next/link";
@@ -17,7 +18,7 @@ import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
 import { cap, clinicAddress, phoneLabel } from "@/core/format";
 import { SOCIAL_LABEL, SOCIAL_NETWORKS } from "@/core/social";
 
-type Tab = "consultorio" | "servicios" | "horario" | "dentistas" | "promos" | "asistente" | "equipo" | "plan";
+type Tab = "consultorio" | "servicios" | "horario" | "dentistas" | "promos" | "asistente" | "equipo" | "datos" | "plan";
 const TABS: { id: Tab; label: string }[] = [
   { id: "consultorio", label: "Consultorio" },
   { id: "servicios", label: "Servicios y precios" },
@@ -26,6 +27,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "promos", label: "Promociones" },
   { id: "asistente", label: "Asistente" },
   { id: "equipo", label: "Equipo" },
+  { id: "datos", label: "Tus datos" },
   { id: "plan", label: "Mi plan" },
 ];
 
@@ -68,6 +70,7 @@ export default function ConfigPage() {
         {tab === "promos" && <PromosEditor clinic={clinic} />}
         {tab === "asistente" && <FaqEditor clinic={clinic} />}
         {tab === "equipo" && <TeamEditor clinic={clinic} />}
+        {tab === "datos" && <DataExport clinic={clinic} />}
         {tab === "plan" && <PlanView clinic={clinic} />}
       </div>
     </div>

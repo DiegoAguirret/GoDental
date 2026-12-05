@@ -37,8 +37,8 @@ import { SHEET } from "./sheet";
 const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const BLUE = "#2442d4";
 const EASE = [0.2, 0.7, 0.2, 1] as const;
-// El mismo ancho que la página de GoDental: en pantallas grandes la página se abre, sin estirar los textos (cada uno tiene su largo de línea).
-const WRAP = "mx-auto w-full max-w-[1440px]";
+// Todo el ancho de la pantalla, con los márgenes de cada sección (20 / 32 px); cada texto limita su propio largo de línea.
+const WRAP = "w-full";
 // Abajo hay más aire que arriba: la hoja siguiente sube 32 px (48 en computadora) sobre esta.
 const SECTION = cx(SHEET, "px-5 sm:px-8 pt-16 pb-24 lg:pt-24 lg:pb-36");
 const H2 = "text-[clamp(2rem,3.6vw,3.2rem)] font-extrabold leading-[1.05]";

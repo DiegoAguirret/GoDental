@@ -75,7 +75,7 @@ export default function AgendaPage() {
         <Button variant="ghost" onClick={() => move(1)} aria-label="Día siguiente">›</Button>
       </PageHeader>
 
-      <div className="mt-6 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-6 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
           {working.length > 0 && (
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Ver la agenda de">

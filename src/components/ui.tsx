@@ -111,6 +111,8 @@ const STATUS: Record<AppointmentStatus, { label: string; cls: string }> = {
   no_vino: { label: "No vino", cls: "bg-caries-soft text-caries" },
   cancelada: { label: "Cancelada", cls: "bg-ink/5 text-ink-soft line-through" },
 };
+// Las mismas palabras de la etiqueta, para textos y descargas.
+export const statusLabel = (s: AppointmentStatus) => STATUS[s].label;
 export function StatusPill({ status }: { status: AppointmentStatus }) {
   const s = STATUS[status];
   return <span className={cx("inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap", s.cls)}>{s.label}</span>;

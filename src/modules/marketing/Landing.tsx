@@ -61,7 +61,7 @@ function Header({ chapter }: { chapter: Chapter }) {
   const c = CHAPTERS[chapter];
   return (
     <header className="fixed inset-x-0 top-0 z-40" style={{ background: c.bg, color: c.fg }}>
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
+      <div className="flex h-16 w-full items-center justify-between gap-2 px-5 sm:gap-4 sm:px-8">
         <a href="#inicio" aria-label="GoDental, inicio">
           <GoDentalLogo size={30} invert={c.fg === "#ffffff"} />
         </a>
@@ -235,7 +235,7 @@ function TryName() {
 
   return (
     <section data-chapter="paper" className="bg-enamel px-5 sm:px-8 py-[clamp(80px,9vw,128px)]" aria-labelledby="pruebalo">
-      <div className="mx-auto max-w-[1376px]">
+      <div className="w-full">
         <Reveal>
           <h2 id="pruebalo" className="max-w-[22ch] text-[clamp(26px,2.6vw,40px)] font-bold leading-[1.1]">Pruébalo con tu consultorio.</h2>
         </Reveal>
@@ -510,7 +510,7 @@ function Journey() {
 
   return (
     <section ref={box} id="funciones" data-chapter="night" className="bg-night text-[#e9edfb] px-5 sm:px-8 py-[clamp(88px,9vw,140px)]" aria-labelledby="funciones-titulo">
-      <div className="mx-auto max-w-[1376px]">
+      <div className="w-full">
         <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <h2 id="funciones-titulo" className="lg:col-span-7 text-[clamp(40px,5vw,80px)] font-extrabold leading-[1] tracking-[-0.04em] max-w-[15ch]">Del primer clic a su próxima cita.</h2>
           <p className="lg:col-span-4 lg:col-start-9 text-[17px] leading-[1.6] max-w-[40ch]">Así se ve GoDental en cada paso: lo que ve tu paciente y lo que ves tú en el panel.</p>
@@ -566,7 +566,7 @@ const TRUST = [
 function Trust() {
   return (
     <section data-chapter="paper" className="bg-enamel px-5 sm:px-8 py-[clamp(88px,9vw,140px)]" aria-labelledby="confianza">
-      <div className="mx-auto max-w-[1376px]">
+      <div className="w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <Reveal className="lg:col-span-7">
             <h2 id="confianza" className="text-[clamp(40px,5vw,80px)] font-extrabold leading-[1] tracking-[-0.04em] max-w-[13ch]">Hecho con dentistas.</h2>
@@ -600,7 +600,7 @@ const STAGES = [
 function HowItStarts() {
   return (
     <section data-chapter="paper" className="bg-enamel px-5 sm:px-8 py-[clamp(80px,9vw,128px)]" aria-labelledby="empezar">
-      <div className="mx-auto max-w-[1376px]">
+      <div className="w-full">
         <Reveal>
           <h2 id="empezar" className="text-[clamp(44px,6.4vw,104px)] font-extrabold leading-[0.95] tracking-[-0.045em]">Listo en una tarde.</h2>
         </Reveal>
@@ -637,7 +637,7 @@ function HowItStarts() {
 const INCLUDED = [
   "Tu página con precios, horario y mapa",
   "Reservas en línea con adelanto por Yape o Plin",
-  "Agenda con recordatorios por WhatsApp",
+  "Agenda con recordatorio por WhatsApp en un toque",
   "Historia clínica con odontograma y presupuesto",
   "Asistente que responde en tu página",
   "Cuenta para cada paciente",
@@ -647,7 +647,7 @@ const INCLUDED = [
 function Price() {
   return (
     <section id="precio" data-chapter="gum" className="bg-sand px-5 sm:px-8 py-[clamp(120px,12vw,180px)]" aria-labelledby="precio-titulo">
-      <div className="mx-auto max-w-[1376px] w-full">
+      <div className="w-full">
         <Reveal>
           <h2 id="precio-titulo" className="text-[clamp(46px,8.5vw,136px)] font-extrabold leading-[0.95] tracking-[-0.045em]">
             <span className="inline-block bg-carbon px-[0.15em] text-white">Gratis</span> durante el lanzamiento.
@@ -685,6 +685,8 @@ const FAQ = [
   ["¿Puedo poner mi logo, mis precios y mi horario?", "Sí, y los cambias cuando quieras desde Configuración. Lo que guardas se ve al instante en tu página, en el asistente y en los presupuestos."],
   ["¿Y si tengo una asistente?", "La invitas con su correo. Ella maneja la agenda, los pacientes y los adelantos; los precios y la configuración quedan solo para ti."],
   ["¿Cómo se muestran mis precios?", "Tú eliges para cada tratamiento: un monto, «desde» un monto o «Precio a consultar». La página aclara que son precios referenciales por el total y que el costo final se confirma tras evaluar al paciente, para no prometer lo que depende de cada caso."],
+  ["¿Puedo llevarme mis datos?", "Sí, son tuyos. En Configuración → Tus datos descargas tus pacientes, citas y atenciones en Excel cuando quieras, para guardarlos o llevarlos a otro programa."],
+  ["¿Están seguros los datos de mis pacientes?", "Cada consultorio está separado: nadie de otro consultorio ve a tus pacientes, y en el tuyo solo entran las personas que invitas, cada una con su permiso. Todo viaja cifrado. Y puedes descargar una copia en Excel cuando quieras."],
   ["¿Cuánto cuesta GoDental?", "Durante el lanzamiento es gratis, sin tarjeta y sin contrato. Si más adelante hay planes de pago, te avisamos antes y tú decides si sigues."],
 ];
 
@@ -692,7 +694,7 @@ function Questions() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="preguntas" data-chapter="paper" className="bg-enamel px-5 sm:px-8 py-[clamp(80px,9vw,128px)]" aria-labelledby="preguntas-titulo">
-      <div className="mx-auto max-w-[1376px] grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div className="w-full grid grid-cols-1 gap-10 lg:grid-cols-12">
         <Reveal className="lg:col-span-4">
           <h2 id="preguntas-titulo" className="text-[clamp(36px,4vw,64px)] font-extrabold leading-[1] tracking-[-0.04em]">Preguntas de dentistas</h2>
           <p className="mt-4 text-[17px] text-ink-soft max-w-[32ch]">¿Otra duda? {SALES ? "Escríbenos por WhatsApp." : "Mira el consultorio de ejemplo."}</p>
@@ -727,12 +729,12 @@ function Questions() {
 function Close() {
   return (
     <section data-chapter="night" className="bg-ink text-white px-5 sm:px-8 min-h-[86svh] flex flex-col justify-between pt-[clamp(120px,12vw,180px)] pb-10" aria-labelledby="cierre">
-      <div className="mx-auto max-w-[1376px] w-full">
+      <div className="w-full">
         <Reveal>
           <h2 id="cierre" className="text-[clamp(42px,10vw,160px)] font-extrabold leading-[0.9] tracking-[-0.05em] max-w-[12ch]">Abierto, aunque cierres.</h2>
         </Reveal>
       </div>
-      <div className="mx-auto max-w-[1376px] w-full mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+      <div className="w-full mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <Reveal className="lg:col-span-5">
           <p className="text-[20px] leading-snug max-w-[36ch]">Tus pacientes ven tus precios y reservan a cualquier hora. Tú confirmas cuando abres.</p>
         </Reveal>
@@ -769,7 +771,7 @@ const FOOT: { title: string; links: { label: string; href: string; external?: bo
 function Footer() {
   return (
     <footer data-chapter="night" className="bg-ink text-white px-5 sm:px-8 pt-16 pb-8">
-      <div className="mx-auto max-w-[1376px] grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div className="w-full grid grid-cols-1 gap-10 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <a href="#inicio" aria-label="GoDental, volver arriba">
             <GoDentalLogo size={30} invert />
@@ -793,7 +795,7 @@ function Footer() {
           ))}
         </nav>
       </div>
-      <div className="mx-auto max-w-[1376px] mt-14 pt-6 border-t border-white/10 flex flex-wrap justify-between gap-3 text-[14px] text-white/60">
+      <div className="w-full mt-14 pt-6 border-t border-white/10 flex flex-wrap justify-between gap-3 text-[14px] text-white/60">
         <p suppressHydrationWarning>© {YEAR} GoDental · Hecho en Perú</p>
         <p>Cúspide Dental es un consultorio de ejemplo.</p>
       </div>

@@ -7,6 +7,7 @@
    en clínicas de zonas exclusivas. */
 @theme {
   --color-enamel: #f7f7f4;
+  --color-shell: #f0eee8; /* fondo de la página del consultorio: más hondo que enamel, para que las secciones blancas se separen */
   --color-paper: #ffffff;
   --color-ink: #0e1a2e;
   --color-ink-2: #1c2a44;
@@ -75,6 +76,20 @@
     scroll-snap-align: start;
     flex-shrink: 0;
   }
+}
+
+/* Movimientos chicos en CSS (no en JS): siguen fluidos aunque el 3D o la carga ocupen el hilo principal. */
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes nudge {
+  0%, 100% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+}
+@keyframes grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 :focus-visible {

@@ -24,7 +24,8 @@ import { toothName } from "@/modules/clinical/odontogram-model";
 import { BookingFlow } from "@/modules/booking/BookingFlow";
 import { ChatWidget } from "@/modules/bot/ChatWidget";
 import { bookableDentists, dentistHours, depositAmount, freeSlots, hasTeam, nextDays } from "@/modules/scheduling/service";
-import { HeroTooth, TreatmentExplainer } from "./three/Showcase";
+import { HeroTooth, TreatmentExplainer, View3DButton, useAuto3D, useWebGL } from "./three/Showcase";
+import { SHEET } from "./sheet";
 
 // Página pública del consultorio. Todos los consultorios comparten esta plantilla, la paleta y la tipografía
 // de GoDental; cambian el logo, las fotos, los textos y los precios. Orden pensado como las webs de clínicas
@@ -34,7 +35,8 @@ const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "
 const BLUE = "#2442d4";
 const EASE = [0.2, 0.7, 0.2, 1] as const;
 const WRAP = "mx-auto w-full max-w-[1200px]";
-const SECTION = "px-5 sm:px-8 py-16 lg:py-24";
+// Abajo hay más aire que arriba: la hoja siguiente sube 32 px (48 en computadora) sobre esta.
+const SECTION = cx(SHEET, "px-5 sm:px-8 pt-16 pb-24 lg:pt-24 lg:pb-36");
 const H2 = "text-[clamp(2rem,3.6vw,3.2rem)] font-extrabold leading-[1.05]";
 const LEAD = "mt-3 text-[17px] text-ink-soft max-w-[60ch]";
 // Un solo azul de oscuro a claro: el orden de los pasos se lee por el color.
@@ -135,7 +137,9 @@ function ClinicPage({ clinic }: { clinic: Clinic }) {
   ];
 
   return (
-    <div className="flex-1 bg-enamel pb-[76px] lg:pb-0">
+    // overflow-x-clip: si algo se pasa de ancho, no se arrastra la página de lado en el celular (y la barra de abajo
+    // no se estira fuera de la pantalla). Con «clip» la barra superior sigue fija al hacer scroll.
+    <div className="flex-1 overflow-x-clip bg-shell pb-[76px] lg:pb-0">
       <SiteHeader clinic={clinic} sections={sections} canBook={canBook} onBook={() => book()} onSearch={openSearch} />
       <main>
         <Hero clinic={clinic} main={main} appointments={appointments} dentists={dentists} canBook={canBook} photo={photos[0]} mapsLink={maps} infoLink={infoLink} onPick={(start) => setBooking({ service: main, start })} onBook={() => book()} />
@@ -227,7 +231,7 @@ function SiteHeader({ clinic, sections, canBook, onBook, onSearch }: { clinic: C
   const scrolled = useScrolled();
   const [menu, setMenu] = useState(false);
   return (
-    <header className={cx("sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300", scrolled ? "border-b border-line bg-paper/90 backdrop-blur-md" : "border-b border-transparent bg-enamel")}>
+    <header className={cx("sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300", scrolled ? "border-b border-line bg-paper lg:bg-paper/90 lg:backdrop-blur-md" : "border-b border-transparent bg-shell")}>
       <div className={cx(WRAP, "flex h-[72px] items-center justify-between gap-4 px-5 sm:px-8 xl:px-0")}>
         <a href="#inicio" className="min-w-0 text-[19px]" aria-label={`${clinic.name}, inicio`}>
           <ClinicLogo clinic={clinic} size={40} />
@@ -302,10 +306,11 @@ function SiteHeader({ clinic, sections, canBook, onBook, onSearch }: { clinic: C
   );
 }
 
-// En el celular, reservar y escribir quedan siempre al alcance del pulgar.
+// En el celular, reservar y escribir quedan siempre al alcance del pulgar. Fondo sólido, sin desenfoque:
+// en celulares de gama baja, desenfocar lo que pasa por detrás en cada cuadro del scroll lo vuelve lento.
 function MobileBar({ canBook, infoLink, onBook }: { canBook: boolean; infoLink: string; onBook: () => void }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
       <div className={cx("grid gap-2", canBook ? "grid-cols-[1fr_1.4fr]" : "grid-cols-1")}>
         <a href={infoLink} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-wa font-semibold text-white">
           <WaIcon /> WhatsApp
@@ -351,6 +356,8 @@ function openStatus(clinic: Clinic, now: number): { open: boolean; text: string 
 
 function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, infoLink, onPick, onBook }: { clinic: Clinic; main?: Service; appointments?: Appointment[]; dentists: Dentist[]; canBook: boolean; photo?: string; mapsLink?: string; infoLink: string; onPick: (d: Date) => void; onBook: () => void }) {
   const reduce = useReducedMotion();
+  // En el celular el título y la foto se ven de inmediato: una entrada animada solo retrasaría lo que vino a ver.
+  const still = reduce || !wideScreen();
   const now = useNow();
   const status = openStatus(clinic, now);
   const upcoming = useMemo(() => {
@@ -367,8 +374,8 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
   const dep = main ? depositAmount(main) : 0;
 
   return (
-    <section id="inicio" className="px-5 sm:px-8 pt-6 pb-16 lg:pt-10 lg:pb-24">
-      <div className={cx(WRAP, "grid items-center gap-10 lg:grid-cols-12 lg:gap-14")}>
+    <section id="inicio" className="px-5 sm:px-8 pt-6 pb-24 lg:pt-10 lg:pb-36">
+      <div className={cx(WRAP, "grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14")}>
         <div className="lg:col-span-6">
           <p className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-[14px] font-semibold">
             <span className={cx("h-2 w-2 rounded-full", status.open ? "bg-ok" : "bg-ink-soft/50")} aria-hidden />
@@ -377,7 +384,7 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
           <h1 className="mt-6 text-[clamp(2.5rem,5.2vw,4.4rem)] font-extrabold leading-[1.02] tracking-[-0.035em] max-w-[14ch]" aria-label={clinic.tagline}>
             {clinic.tagline.split(" ").map((w, i) => (
               <span key={i} aria-hidden className="inline-block overflow-hidden align-bottom pb-[0.06em] mr-[0.22em]">
-                <motion.span className="inline-block" initial={reduce ? false : { y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.75, delay: 0.1 + i * 0.06, ease: EASE }}>
+                <motion.span className="inline-block" initial={still ? false : { y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.75, delay: 0.1 + i * 0.06, ease: EASE }}>
                   {w}
                 </motion.span>
               </span>
@@ -438,6 +445,10 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
               </li>
             ))}
           </ul>
+          {/* Quien ya se atendió llega aquí desde el celular: su cuenta, a un toque (en computadora está en «Ingresar»). */}
+          <a href={`/paciente?c=${clinic.slug}`} className="mt-5 block py-2 text-[16px] font-semibold text-carbon underline-offset-4 hover:underline lg:hidden">
+            ¿Ya eres paciente? Mira tus citas y tu odontograma →
+          </a>
         </div>
 
         <div className="lg:col-span-6">
@@ -447,7 +458,7 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
                 src={photo}
                 alt={photoAlt(clinic, photo, 0, 1)}
                 className="absolute inset-0 h-full w-full object-cover"
-                initial={reduce ? false : { scale: 1.08, opacity: 0 }}
+                initial={still ? false : { scale: 1.08, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 1.4, ease: EASE }}
               />
@@ -455,7 +466,7 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
               <HeroTooth />
             )}
             {clinicAddress(clinic) && (
-              <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-paper/95 p-3 pl-4 shadow-[var(--shadow-soft)] backdrop-blur sm:inset-x-4 sm:bottom-4">
+              <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-paper p-3 pl-4 shadow-[var(--shadow-soft)] sm:inset-x-4 sm:bottom-4">
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{clinic.address.trim() || clinic.district}</p>
                   {clinic.address.trim() && clinic.district.trim() && <p className="truncate text-[14px] text-ink-soft">{clinic.district}</p>}
@@ -509,7 +520,7 @@ function ServicesSection({ services, canBook, onBook }: { services: Service[]; c
   return (
     <section id="servicios" className={cx(SECTION, "bg-paper")} aria-labelledby="servicios-titulo">
       <div className={WRAP}>
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
           <Reveal className="lg:col-span-7">
             <h2 id="servicios-titulo" className={H2}>Servicios y precios</h2>
             <p className={LEAD}>{PRICE_NOTE}</p>
@@ -592,7 +603,7 @@ function Team({ clinic, dentists, canBook, onBook }: { clinic: Clinic; dentists:
   if (!dentists.length) return null;
   const choose = dentists.filter((d) => d.bookable).length > 1;
   return (
-    <section id="equipo" className={SECTION} aria-labelledby="equipo-titulo">
+    <section id="equipo" className={cx(SECTION, "bg-shell")} aria-labelledby="equipo-titulo">
       <div className={WRAP}>
         <Reveal>
           <h2 id="equipo-titulo" className={H2}>Quién te atiende</h2>
@@ -636,7 +647,7 @@ function Team({ clinic, dentists, canBook, onBook }: { clinic: Clinic; dentists:
 function PromoBand({ promos, canBook, onBook }: { promos: Promotion[]; canBook: boolean; onBook: () => void }) {
   return (
     <section id="promociones" className={cx(SECTION, "bg-sand")} aria-labelledby="promos">
-      <div className={cx(WRAP, "grid gap-8 lg:grid-cols-12")}>
+      <div className={cx(WRAP, "grid grid-cols-1 gap-8 lg:grid-cols-12")}>
         <Reveal className="lg:col-span-4">
           <h2 id="promos" className={H2}>Promociones</h2>
           <p className="mt-3 text-[17px] text-sand-deep max-w-[32ch]">Vigentes por tiempo limitado y sujetas a evaluación clínica.</p>
@@ -681,6 +692,11 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
   const [tooth, setTooth] = useState<string | null>(null);
   const [symptom, setSymptom] = useState<string | null>(null);
   const reduce = useReducedMotion();
+  // En celulares se elige el diente en el dibujo (liviano); el modelo 3D se abre con «Ver en 3D».
+  const webgl = useWebGL();
+  const auto3d = useAuto3D();
+  const [want3d, setWant3d] = useState(false);
+  const show3d = webgl && (auto3d || want3d);
   const sym = SYMPTOMS.find((x) => x.id === symptom);
   // Sin servicios cargados (o ninguno que encaje) igual se recomienda: una evaluación con el doctor.
   const suggestion = sym ? services.find((s) => sym.match.test(s.name.toLowerCase())) ?? services[0] : undefined;
@@ -694,8 +710,8 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
   };
 
   return (
-    <section id="donde-te-molesta" className="bg-night text-white px-5 sm:px-8 py-20 lg:py-28" aria-labelledby="molesta-titulo">
-      <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12 lg:gap-12 lg:items-center")}>
+    <section id="donde-te-molesta" className={cx(SHEET, "bg-night text-white px-5 sm:px-8 pt-20 pb-28 lg:pt-28 lg:pb-40")} aria-labelledby="molesta-titulo">
+      <div className={cx(WRAP, "grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 lg:items-center")}>
         <div className="lg:col-span-7 order-2 lg:order-1">
           <div className="relative rounded-3xl bg-[radial-gradient(120%_90%_at_50%_20%,#1b2a5c_0%,#0a1430_70%)] p-3 sm:p-5">
             <Dental3D
@@ -704,7 +720,9 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
               interaction="tooth"
               view="mordida"
               angles={false}
-              autoRotate={!tooth}
+              autoRotate={!tooth && !reduce}
+              render3d={show3d}
+              action={webgl && !show3d ? <View3DButton onClick={() => setWant3d(true)} /> : undefined}
               className="w-full"
               canvasClassName="h-[340px] sm:h-[440px]"
               caption="Tu lado derecho aparece a la izquierda, como te ve el doctor."
@@ -712,11 +730,9 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
             />
             <AnimatePresence>
               {!tooth && (
-                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none absolute left-1/2 top-[46%] -translate-x-1/2 whitespace-nowrap rounded-full bg-white/15 px-4 py-2 text-[14px] font-semibold backdrop-blur">
-                  <motion.span aria-hidden className="mr-2 inline-block" animate={reduce ? undefined : { x: [-4, 4, -4] }} transition={{ duration: 1.8, repeat: Infinity }}>
-                    ↔
-                  </motion.span>
-                  Arrastra y toca un diente
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pointer-events-none absolute left-1/2 top-[46%] -translate-x-1/2 whitespace-nowrap rounded-full bg-[#24356b] px-4 py-2 text-[14px] font-semibold">
+                  {show3d && <span aria-hidden className="mr-2 inline-block motion-safe:animate-[nudge_1.8s_ease-in-out_infinite]">↔</span>}
+                  {show3d ? "Arrastra y toca un diente" : "Toca el diente que te molesta"}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -834,7 +850,7 @@ function Gallery({ clinic }: { clinic: Clinic }) {
   if (!n) return null;
   const grid = photos.slice(0, GRID_MAX);
   return (
-    <section id="fotos" className={SECTION} aria-labelledby="fotos-titulo">
+    <section id="fotos" className={cx(SECTION, "bg-shell")} aria-labelledby="fotos-titulo">
       <div className={WRAP}>
         <Reveal className="flex flex-wrap items-end justify-between gap-4">
           <h2 id="fotos-titulo" className={H2}>Así es el consultorio</h2>
@@ -954,7 +970,7 @@ function Steps({ clinic }: { clinic: Clinic }) {
   return (
     <section className={cx(SECTION, "bg-paper")} id="como-funciona" aria-labelledby="como-titulo">
       <div className={WRAP}>
-        <div className="grid gap-6 md:grid-cols-12 md:items-end">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-end">
           <Reveal className="md:col-span-6"><h2 id="como-titulo" className={H2}>Así de simple</h2></Reveal>
           <Reveal className="md:col-start-7 md:col-span-6" delay={0.08}>
             <p className="text-[17px] text-ink-soft max-w-[52ch]">De la reserva al control, todo pasa por tu celular.</p>
@@ -998,8 +1014,8 @@ function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: st
   const hasPlace = !!clinicAddress(clinic);
   const query = mapsQuery(clinic);
   return (
-    <section id="como-llegar" className={SECTION} aria-labelledby="como-llegar-titulo">
-      <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12 lg:items-start")}>
+    <section id="como-llegar" className={cx(SECTION, "bg-shell")} aria-labelledby="como-llegar-titulo">
+      <div className={cx(WRAP, "grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start")}>
         <Reveal className={query ? "lg:col-span-5" : "lg:col-span-12"}>
           <h2 id="como-llegar-titulo" className={H2}>{hasPlace ? "Ubicación y horario" : "Horario de atención"}</h2>
           {hasPlace && (
@@ -1062,7 +1078,7 @@ function Faq({ clinic, services }: { clinic: Clinic; services: Service[] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="preguntas" className={cx(SECTION, "bg-paper")} aria-labelledby="faq-titulo">
-      <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12")}>
+      <div className={cx(WRAP, "grid grid-cols-1 gap-10 lg:grid-cols-12")}>
         <Reveal className="lg:col-span-4">
           <h2 id="faq-titulo" className={H2}>Preguntas frecuentes</h2>
           <p className="mt-3 text-[17px] text-ink-soft">¿Otra duda? Escríbenos y te respondemos el mismo día.</p>
@@ -1099,7 +1115,7 @@ function Ask({ clinic, services, hasBot }: { clinic: Clinic; services: Service[]
   const text = questionMessage(f);
   const field = "h-12 w-full rounded-xl bg-white/12 px-4 text-[16px] placeholder:text-white/70 outline-none focus:bg-white/20";
   return (
-    <section id="pregunta" className="px-3 sm:px-8 py-16 lg:py-24">
+    <section id="pregunta" className={cx(SHEET, "bg-shell px-3 sm:px-8 pt-16 pb-24 lg:pt-24 lg:pb-36")}>
       <Reveal className={WRAP}>
         <form
           className="grid gap-8 rounded-3xl bg-carbon p-7 text-white md:grid-cols-2 md:p-12"
@@ -1142,8 +1158,8 @@ const footLink = "hover:text-gold text-left";
 
 function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean; onBook: () => void }) {
   return (
-    <footer className="bg-ink text-white px-5 sm:px-8 pt-16 pb-8">
-      <div className={cx(WRAP, "grid gap-10 lg:grid-cols-12")}>
+    <footer className={cx(SHEET, "bg-ink text-white px-5 sm:px-8 pt-16 pb-8")}>
+      <div className={cx(WRAP, "grid grid-cols-1 gap-10 lg:grid-cols-12")}>
         <div className="lg:col-span-4">
           <a href="#inicio" className="inline-flex items-center gap-3" aria-label={`${clinic.name}, volver arriba`}>
             {/* El mismo logo de arriba: el subido por el consultorio o, si no hay, el generado. */}

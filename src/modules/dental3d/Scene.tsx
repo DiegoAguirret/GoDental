@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import type { ChartState, ToothState } from "@/core/types";
-import { Studio } from "@/modules/site/three/Stage";
+import { Studio, canvasProps, frameloop } from "@/modules/site/three/Stage";
 import { layoutArch, type Dentition, type Tooth } from "./anatomy";
 import { SURFACES, crownGeometry, gumGeometry, toothMatrix, type SurfaceKey } from "./geometry";
 
@@ -29,6 +29,7 @@ export interface SceneProps {
   hovered: { n: string; s: SurfaceKey | null } | null;
   interaction: Interaction;
   labels: boolean;
+  active?: boolean; // false = fuera de pantalla: no se dibuja
   orbit: RefObject<Orbit>;
   onHover: (n: string | null, s: SurfaceKey | null) => void;
   onPick: (n: string, s: SurfaceKey) => void;
@@ -259,7 +260,7 @@ function Rig({ view, open, orbit, bounds }: { view: View; open: boolean; orbit: 
 export default function DentalScene(p: SceneProps) {
   const model = useModel(p.dentition);
   return (
-    <Canvas dpr={[1, 1.75]} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }} camera={{ position: [0, 3, 12], fov: 30, near: 0.1, far: 200 }} onPointerMissed={() => p.onHover(null, null)}>
+    <Canvas {...canvasProps} frameloop={frameloop(p.active)} camera={{ position: [0, 3, 12], fov: 30, near: 0.1, far: 200 }} onPointerMissed={() => p.onHover(null, null)}>
       <Rig view={p.view} open={p.open} orbit={p.orbit} bounds={model.bounds} />
       <Studio shadowY={-2.75}>
         <Model {...p} m={model} />

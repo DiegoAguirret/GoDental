@@ -64,11 +64,15 @@ export interface Dental3DProps {
   canvasClassName?: string;
   footer?: boolean;
   label?: string;
+  render3d?: boolean; // false = solo el dibujo liviano (celulares: el 3D se abre al pedirlo)
+  action?: ReactNode; // a la derecha de la barra de arriba (p. ej. «Ver en 3D»)
 }
 
-export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, selected = null, view: initialView = "mordida", views = true, angles = true, dentition = "adulto", labels = false, zoomable = false, autoRotate = false, tone = "dark", caption, aside, className, canvasClassName, footer = true, label = "Modelo dental en 3D" }: Dental3DProps) {
+export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, selected = null, view: initialView = "mordida", views = true, angles = true, dentition = "adulto", labels = false, zoomable = false, autoRotate = false, tone = "dark", caption, aside, className, canvasClassName, footer = true, label = "Modelo dental en 3D", render3d = true, action }: Dental3DProps) {
   const box = useRef<HTMLDivElement>(null);
   const near = useInView(box, { margin: "300px 0px", once: true });
+  // Se carga una vez al acercarse y, cuando sale de la pantalla, deja de dibujarse (no se descarta).
+  const onScreen = useInView(box, { margin: "100px 0px" });
   const webgl = useWebGL();
   const [view, setView] = useState<View>(initialView);
   const [open, setOpen] = useState(false);
@@ -79,7 +83,7 @@ export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, s
 
   // Giro lento mientras nadie lo toca.
   useEffect(() => {
-    if (!autoRotate || !near) return;
+    if (!autoRotate || !near || !onScreen) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -90,7 +94,7 @@ export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, s
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [autoRotate, near]);
+  }, [autoRotate, near, onScreen]);
 
   // Rueda del mouse: acercar o alejar (solo donde se pide, para no robarle el scroll a la página).
   useEffect(() => {
@@ -126,7 +130,7 @@ export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, s
 
   return (
     <div className={cx("relative flex flex-col", className)}>
-      {(views || angles) && (
+      {(views || angles || action) && (
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
           {views ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -137,7 +141,7 @@ export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, s
                   </button>
                 ))}
               </div>
-              {view === "mordida" && (
+              {view === "mordida" && render3d && (
                 <button type="button" aria-pressed={open} onClick={() => setOpen((o) => !o)} className={cx(bar, btn(open))}>
                   {open ? "Cerrar boca" : "Abrir boca"}
                 </button>
@@ -146,6 +150,7 @@ export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, s
           ) : (
             <span />
           )}
+          {action}
           {angles && (
             <div className={cx(bar, "hidden sm:inline-flex")} role="group" aria-label="Ángulo de la cámara">
               {ANGLES.map((a) => (
@@ -162,7 +167,7 @@ export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, s
         ref={box}
         role="img"
         aria-label={label}
-        className={cx("relative touch-pan-y select-none cursor-grab active:cursor-grabbing", canvasClassName ?? "flex-1 min-h-0")}
+        className={cx("relative touch-pan-y select-none", render3d && webgl && "cursor-grab active:cursor-grabbing", canvasClassName ?? "flex-1 min-h-0")}
         onPointerDown={(ev) => (press.current = { x: ev.clientX, y: ev.clientY, az: orbit.current.az, el: orbit.current.el, moved: false, mouse: ev.pointerType === "mouse" })}
         onPointerMove={(ev) => {
           const p = press.current;
@@ -178,8 +183,8 @@ export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, s
         onPointerUp={() => setTimeout(() => (press.current = null), 0)}
         onPointerLeave={() => (press.current = null)}
       >
-        {near && webgl ? (
-          <Scene dentition={dentition} view={view} open={open} chart={chart} selected={selected} hovered={hovered} interaction={interaction} labels={labels} orbit={orbit} onHover={hover} onPick={pick} />
+        {near && webgl && render3d ? (
+          <Scene active={onScreen} dentition={dentition} view={view} open={open} chart={chart} selected={selected} hovered={hovered} interaction={interaction} labels={labels} orbit={orbit} onHover={hover} onPick={pick} />
         ) : (
           <div className="grid h-full place-items-center p-4">
             <DentalArch arches={view === "superior" ? ["upper"] : view === "inferior" ? ["lower"] : ["upper", "lower"]} tone={tone} marks={summary(chart)} selected={selected} onPick={interaction === "none" ? undefined : (n) => onPick?.(n, "O")} className="h-full max-h-full w-auto max-w-full" label={label} />

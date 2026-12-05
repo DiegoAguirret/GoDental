@@ -8,11 +8,14 @@ import { priceLabel } from "@/core/price";
 import type { Service } from "@/core/types";
 import { cx } from "@/components/ui";
 import { DentalArch } from "@/components/teeth";
+import { TreatmentFigure } from "./Figures";
+import { SHEET } from "../sheet";
 
 // Escenas 3D: se cargan solo en el navegador y solo cuando la sección está cerca de la pantalla.
+const loading3d = () => <p className="absolute inset-0 grid place-items-center text-[15px] font-semibold text-white/70">Cargando el modelo 3D…</p>;
 const HeroToothCanvas = dynamic(() => import("./Stage").then((m) => m.HeroToothCanvas), { ssr: false });
-const ExplodeCanvas = dynamic(() => import("./Stage").then((m) => m.ExplodeCanvas), { ssr: false });
-const ImplantCanvas = dynamic(() => import("./Stage").then((m) => m.ImplantCanvas), { ssr: false });
+const ExplodeCanvas = dynamic(() => import("./Stage").then((m) => m.ExplodeCanvas), { ssr: false, loading: loading3d });
+const ImplantCanvas = dynamic(() => import("./Stage").then((m) => m.ImplantCanvas), { ssr: false, loading: loading3d });
 
 let webglCache: boolean | undefined;
 function hasWebGL() {
@@ -29,6 +32,33 @@ function hasWebGL() {
 const noop = () => () => {};
 export const useWebGL = () => useSyncExternalStore(noop, hasWebGL, () => false);
 
+// ¿El 3D se carga solo? En computadoras y tablets grandes, sí. En celulares (pantalla táctil y angosta), con
+// «Ahorro de datos», con conexión lenta o con poca memoria, no: se ve un dibujo liviano y el 3D se abre al tocar
+// «Ver en 3D». Así la página abre rápido en cualquier celular y nadie descarga el 3D sin pedirlo.
+type NavInfo = Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+let autoCache: boolean | undefined;
+function autoLoad3D() {
+  if (autoCache === undefined) {
+    const nav = navigator as NavInfo;
+    const slow = !!nav.connection?.saveData || /2g|3g/.test(nav.connection?.effectiveType ?? "");
+    const lowMemory = nav.deviceMemory !== undefined && nav.deviceMemory < 4;
+    const phone = window.matchMedia("(pointer: coarse) and (max-width: 1023px)").matches;
+    autoCache = !slow && !lowMemory && !phone;
+  }
+  return autoCache;
+}
+export const useAuto3D = () => useSyncExternalStore(noop, autoLoad3D, () => false);
+
+// Botón para abrir el 3D cuando no se carga solo.
+export function View3DButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <button type="button" onClick={onClick} className={cx("inline-flex h-10 items-center gap-2 rounded-full bg-white/12 px-4 text-[14px] font-semibold text-white hover:bg-white/20", className)}>
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z" /><path d="M12 22V12M21 7l-9 5-9-5" /></svg>
+      Ver en 3D
+    </button>
+  );
+}
+
 const EASE = [0.2, 0.7, 0.2, 1] as const;
 
 // ---------- Portada sin fotos: la muela de porcelana ----------
@@ -36,12 +66,15 @@ const EASE = [0.2, 0.7, 0.2, 1] as const;
 
 export function HeroTooth() {
   const webgl = useWebGL();
+  const auto3d = useAuto3D();
   const reduce = useReducedMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const onScreen = useInView(box);
   return (
-    <div className="absolute inset-0 overflow-hidden bg-night">
-      {webgl ? (
+    <div ref={box} className="absolute inset-0 overflow-hidden bg-night">
+      {webgl && auto3d ? (
         <motion.div className="absolute inset-0" initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.4, ease: EASE }}>
-          <HeroToothCanvas />
+          <HeroToothCanvas active={onScreen} />
         </motion.div>
       ) : (
         <div className="absolute inset-0 grid place-items-center p-10">
@@ -84,9 +117,14 @@ const AUTO_MS = 4800;
 
 export function TreatmentExplainer({ services, canBook, onBook, askLink }: { services: Service[]; canBook: boolean; onBook: (s: Service) => void; askLink: string }) {
   const box = useRef<HTMLElement>(null);
-  const near = useInView(box, { margin: "300px 0px" });
+  // El 3D se carga una vez al acercarse y deja de dibujarse fuera de pantalla (volver no lo recarga).
+  const near = useInView(box, { margin: "300px 0px", once: true });
+  const onScreen = useInView(box, { margin: "100px 0px" });
   const seen = useInView(box, { amount: 0.45 });
   const webgl = useWebGL();
+  const auto3d = useAuto3D();
+  const [want3d, setWant3d] = useState(false);
+  const show3d = webgl && (auto3d || want3d);
   const reduce = useReducedMotion();
   const [topicIdx, setTopicIdx] = useState(0);
   const [step, setStep] = useState(0);
@@ -121,7 +159,7 @@ export function TreatmentExplainer({ services, canBook, onBook, askLink }: { ser
   };
 
   return (
-    <section ref={box} id="tratamientos" className="bg-night text-white px-5 sm:px-8 py-20 lg:py-28" aria-labelledby="tratamientos-titulo">
+    <section ref={box} id="tratamientos" className={cx(SHEET, "bg-night text-white px-5 sm:px-8 pt-20 pb-28 lg:pt-28 lg:pb-40")} aria-labelledby="tratamientos-titulo">
       <div className="mx-auto max-w-[1200px]">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
@@ -138,18 +176,19 @@ export function TreatmentExplainer({ services, canBook, onBook, askLink }: { ser
           </div>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-12 lg:gap-10">
+        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-7">
             <div className="relative h-[340px] overflow-hidden rounded-3xl bg-[radial-gradient(120%_90%_at_50%_20%,#1b2a5c_0%,#0a1430_70%)] sm:h-[420px] lg:h-[520px]">
-              {near && webgl ? (
-                topic.id === "muela" ? <ExplodeCanvas key="muela" progress={progress} /> : <ImplantCanvas key="implante" progress={progress} />
+              {near && show3d ? (
+                topic.id === "muela" ? <ExplodeCanvas key="muela" progress={progress} active={onScreen} /> : <ImplantCanvas key="implante" progress={progress} active={onScreen} />
               ) : (
-                <div className="absolute inset-0 grid place-items-center p-10">
-                  <DentalArch tone="dark" className="w-full max-w-[380px]" label="Dientes de las dos arcadas" />
+                <div className="absolute inset-0 grid place-items-center px-6 pt-6 pb-20">
+                  <TreatmentFigure topic={topic.id} step={step} className="h-full max-h-[340px] w-auto" />
                 </div>
               )}
+              {webgl && !show3d && <View3DButton onClick={() => setWant3d(true)} className="absolute right-4 top-4" />}
               <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 p-4">
-                <span className="rounded-full bg-white/10 px-3 py-1.5 text-[14px] font-semibold text-white/85 backdrop-blur">
+                <span className="rounded-full bg-[#1d2a52] px-3 py-1.5 text-[14px] font-semibold text-white/85">
                   Paso {step + 1} de {topic.steps.length} · {cur.title}
                 </span>
                 <div className="flex gap-2">
@@ -179,7 +218,7 @@ export function TreatmentExplainer({ services, canBook, onBook, askLink }: { ser
                         </motion.span>
                       )}
                     </AnimatePresence>
-                    {on && playing && <motion.span key={`barra-${topic.id}-${step}`} aria-hidden className="absolute bottom-0 left-0 h-[2px] w-full origin-left bg-gold" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: AUTO_MS / 1000, ease: "linear" }} />}
+                    {on && playing && <span key={`barra-${topic.id}-${step}`} aria-hidden className="absolute bottom-0 left-0 h-[2px] w-full origin-left bg-gold animate-[grow_linear_both]" style={{ animationDuration: `${AUTO_MS}ms` }} />}
                   </button>
                 </li>
               );

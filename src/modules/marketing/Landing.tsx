@@ -61,7 +61,7 @@ function Header({ chapter }: { chapter: Chapter }) {
   const c = CHAPTERS[chapter];
   return (
     <header className="fixed inset-x-0 top-0 z-40" style={{ background: c.bg, color: c.fg }}>
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
         <a href="#inicio" aria-label="GoDental, inicio">
           <GoDentalLogo size={30} invert={c.fg === "#ffffff"} />
         </a>
@@ -70,7 +70,7 @@ function Header({ chapter }: { chapter: Chapter }) {
           <a href="#precio" className="hidden md:block px-3 py-2 opacity-85 hover:opacity-100">Precio</a>
           <a href="#preguntas" className="hidden md:block px-3 py-2 opacity-85 hover:opacity-100">Preguntas</a>
           <LoginMenu />
-          <a href={ASK} target={SALES ? "_blank" : undefined} rel="noreferrer" className={cx("ml-1 inline-flex h-11 items-center whitespace-nowrap px-4 sm:px-5 active:scale-95", c.action)}>
+          <a href={ASK} target={SALES ? "_blank" : undefined} rel="noreferrer" className={cx("inline-flex h-11 items-center whitespace-nowrap px-3 sm:ml-1 sm:px-5 active:scale-95", c.action)}>
             <span className="sm:hidden">{SALES ? "WhatsApp" : "Ejemplo"}</span>
             <span className="hidden sm:inline">{ASK_LABEL}</span>
           </a>
@@ -138,7 +138,7 @@ const HERO_MARKS: Record<string, ToothMark> = { "16": "restauracion", "26": "res
 
 function Hero() {
   return (
-    <section id="inicio" data-chapter="paper" className="bg-enamel lg:min-h-[100svh] grid lg:grid-cols-12">
+    <section id="inicio" data-chapter="paper" className="bg-enamel lg:min-h-[100svh] grid grid-cols-1 lg:grid-cols-12">
       <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-8 lg:pl-[max(2rem,calc((100vw-1376px)/2))] lg:pr-12 pt-28 pb-12 lg:py-24">
         <Reveal now>
           <h1 className="font-display font-extrabold text-ink leading-[0.9] tracking-[-0.045em] text-[clamp(46px,12vw,140px)] lg:text-[clamp(56px,5.6vw,104px)]">
@@ -254,7 +254,7 @@ function TryName() {
           />
         </div>
 
-        <div className="mt-12 grid lg:grid-cols-12 gap-10 items-end">
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
           <motion.div data-ui layout className="lg:col-span-6 max-w-[560px] bg-paper p-5 sm:p-6 rounded-xl border border-line" aria-live="polite">
             <div className="flex items-center gap-3">
               <AnimatePresence mode="popLayout" initial={false}>
@@ -511,12 +511,12 @@ function Journey() {
   return (
     <section ref={box} id="funciones" data-chapter="night" className="bg-night text-[#e9edfb] px-5 sm:px-8 py-[clamp(88px,9vw,140px)]" aria-labelledby="funciones-titulo">
       <div className="mx-auto max-w-[1376px]">
-        <Reveal className="grid lg:grid-cols-12 gap-6 items-end">
+        <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
           <h2 id="funciones-titulo" className="lg:col-span-7 text-[clamp(40px,5vw,80px)] font-extrabold leading-[1] tracking-[-0.04em] max-w-[15ch]">Del primer clic a su próxima cita.</h2>
           <p className="lg:col-span-4 lg:col-start-9 text-[17px] leading-[1.6] max-w-[40ch]">Así se ve GoDental en cada paso: lo que ve tu paciente y lo que ves tú en el panel.</p>
         </Reveal>
 
-        <div className="mt-14 lg:mt-20 grid lg:grid-cols-12 gap-8 lg:gap-10">
+        <div className="mt-14 lg:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
           <ol className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-2 content-start" role="tablist" aria-label="Pasos del recorrido">
             {JOURNEY.map((j, i) => {
               const on = i === active;
@@ -567,7 +567,7 @@ function Trust() {
   return (
     <section data-chapter="paper" className="bg-enamel px-5 sm:px-8 py-[clamp(88px,9vw,140px)]" aria-labelledby="confianza">
       <div className="mx-auto max-w-[1376px]">
-        <div className="grid lg:grid-cols-12 gap-8 items-end">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <Reveal className="lg:col-span-7">
             <h2 id="confianza" className="text-[clamp(40px,5vw,80px)] font-extrabold leading-[1] tracking-[-0.04em] max-w-[13ch]">Hecho con dentistas.</h2>
           </Reveal>
@@ -653,7 +653,7 @@ function Price() {
             <span className="inline-block bg-carbon px-[0.15em] text-white">Gratis</span> durante el lanzamiento.
           </h2>
         </Reveal>
-        <div className="mt-16 grid lg:grid-cols-12 gap-10 items-end">
+        <div className="mt-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
           <Reveal i={1} className="lg:col-span-7">
             <h3 className="text-[20px] font-bold">Todo esto, incluido:</h3>
             <ul className="mt-4 grid sm:grid-cols-2 gap-x-10 gap-y-3 text-[17px] leading-snug">
@@ -692,7 +692,7 @@ function Questions() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <section id="preguntas" data-chapter="paper" className="bg-enamel px-5 sm:px-8 py-[clamp(80px,9vw,128px)]" aria-labelledby="preguntas-titulo">
-      <div className="mx-auto max-w-[1376px] grid gap-10 lg:grid-cols-12">
+      <div className="mx-auto max-w-[1376px] grid grid-cols-1 gap-10 lg:grid-cols-12">
         <Reveal className="lg:col-span-4">
           <h2 id="preguntas-titulo" className="text-[clamp(36px,4vw,64px)] font-extrabold leading-[1] tracking-[-0.04em]">Preguntas de dentistas</h2>
           <p className="mt-4 text-[17px] text-ink-soft max-w-[32ch]">¿Otra duda? {SALES ? "Escríbenos por WhatsApp." : "Mira el consultorio de ejemplo."}</p>
@@ -732,7 +732,7 @@ function Close() {
           <h2 id="cierre" className="text-[clamp(42px,10vw,160px)] font-extrabold leading-[0.9] tracking-[-0.05em] max-w-[12ch]">Abierto, aunque cierres.</h2>
         </Reveal>
       </div>
-      <div className="mx-auto max-w-[1376px] w-full mt-16 grid lg:grid-cols-12 gap-8 items-end">
+      <div className="mx-auto max-w-[1376px] w-full mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <Reveal className="lg:col-span-5">
           <p className="text-[20px] leading-snug max-w-[36ch]">Tus pacientes ven tus precios y reservan a cualquier hora. Tú confirmas cuando abres.</p>
         </Reveal>
@@ -769,7 +769,7 @@ const FOOT: { title: string; links: { label: string; href: string; external?: bo
 function Footer() {
   return (
     <footer data-chapter="night" className="bg-ink text-white px-5 sm:px-8 pt-16 pb-8">
-      <div className="mx-auto max-w-[1376px] grid gap-10 lg:grid-cols-12">
+      <div className="mx-auto max-w-[1376px] grid grid-cols-1 gap-10 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <a href="#inicio" aria-label="GoDental, volver arriba">
             <GoDentalLogo size={30} invert />

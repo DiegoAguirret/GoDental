@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -12,7 +12,7 @@ import { askInfoMessage, askTreatmentMessage, questionMessage, toothSymptomMessa
 import { PRICE_NOTE, priceLabel } from "@/core/price";
 import { hasFeature } from "@/core/features";
 import { MAX_CLINIC_PHOTOS, type Appointment, type Clinic, type Dentist, type Promotion, type Service } from "@/core/types";
-import { DentistAvatar } from "@/components/DentistBadge";
+import { DentistAvatar, dentistColor } from "@/components/DentistBadge";
 import { DEMO_PHOTOS } from "./demo-credits";
 import { cx } from "@/components/ui";
 import { ClinicLogo } from "@/components/ClinicLogo";
@@ -598,21 +598,30 @@ function Team({ clinic, dentists, canBook, onBook }: { clinic: Clinic; dentists:
           <h2 id="equipo-titulo" className={H2}>Quién te atiende</h2>
           {canBook && choose && <p className={LEAD}>Al reservar eliges con quién atenderte, o el primero disponible.</p>}
         </Reveal>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Retratos en círculo, uno al lado del otro. Con mouse, la foto está en gris y se pinta al pasar por
+            encima (o al llegar con el teclado). En el celular no hay «pasar por encima»: ahí va siempre a color. */}
+        <ul className="mt-12 flex flex-wrap justify-center gap-x-6 gap-y-12 sm:gap-x-12">
           {dentists.map((d, i) => (
-            <li key={d.id}>
-              <Reveal delay={Math.min(i, 3) * 0.05} className="flex h-full gap-4 rounded-2xl border border-line bg-paper p-5">
-                <DentistAvatar dentist={d} size={56} />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-[19px] font-bold leading-snug">{d.name}</h3>
-                  {d.specialty && <p className="text-[15px] text-ink-soft">{d.specialty}</p>}
-                  <p className="mt-2 text-[14px] tabular-nums text-ink-soft">{daysSummary(dentistHours(clinic, d))}</p>
-                  {canBook && d.bookable && (
-                    <button onClick={() => onBook(d.id)} aria-label={`Reservar con ${d.name}`} className="-ml-3 mt-2 h-9 rounded-lg px-3 text-[15px] font-semibold text-carbon hover:bg-carbon-soft">
-                      Reservar →
-                    </button>
-                  )}
-                </div>
+            <li key={d.id} className="group w-[calc(50%-12px)] sm:w-48">
+              <Reveal delay={Math.min(i, 3) * 0.05} className="flex h-full flex-col items-center text-center">
+                <span className="relative block rounded-full p-1 ring-1 ring-line transition-[box-shadow] duration-300 group-hover:ring-2 group-hover:ring-(--ring) group-focus-within:ring-2 group-focus-within:ring-(--ring)" style={{ "--ring": dentistColor(d) } as CSSProperties}>
+                  <DentistAvatar
+                    dentist={d}
+                    size={176}
+                    className={cx(
+                      "!size-32 sm:!size-44",
+                      d.photo && "transition-[filter] duration-500 ease-out motion-reduce:transition-none [@media(hover:hover)]:grayscale group-hover:grayscale-0 group-focus-within:grayscale-0",
+                    )}
+                  />
+                </span>
+                <h3 className="mt-5 text-[19px] font-bold leading-snug">{d.name}</h3>
+                {d.specialty && <p className="mt-0.5 text-[15px] text-ink-soft">{d.specialty}</p>}
+                <p className="mt-2 text-[14px] tabular-nums text-ink-soft">{daysSummary(dentistHours(clinic, d))}</p>
+                {canBook && d.bookable && (
+                  <button onClick={() => onBook(d.id)} aria-label={`Reservar con ${d.name}`} className="mt-2 h-9 rounded-lg px-3 text-[15px] font-semibold text-carbon hover:bg-carbon-soft">
+                    Reservar →
+                  </button>
+                )}
               </Reveal>
             </li>
           ))}

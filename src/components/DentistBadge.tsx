@@ -9,7 +9,13 @@ export function dentistInitials(name: string) {
 
 export const dentistColor = (d?: Pick<Dentist, "color">) => d?.color || "#64748b";
 
-export function DentistAvatar({ dentist, size = 40, className }: { dentist: Pick<Dentist, "name" | "color">; size?: number; className?: string }) {
+// Su foto en un círculo; sin foto, sus iniciales sobre su color.
+export function DentistAvatar({ dentist, size = 40, className }: { dentist: Pick<Dentist, "name" | "color" | "photo">; size?: number; className?: string }) {
+  if (dentist.photo)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- archivo ya comprimido al subirlo, de otro dominio
+      <img src={dentist.photo} alt="" aria-hidden width={size} height={size} loading="lazy" className={cx("shrink-0 rounded-full object-cover object-top", className)} style={{ width: size, height: size }} />
+    );
   return (
     <span
       aria-hidden

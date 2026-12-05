@@ -80,18 +80,57 @@ function DentistRow({ d, clinic, services, isNew, onClose }: { d: Dentist; clini
 
   function remove() {
     const msg = `¿Eliminar a ${d.name}? Sus citas quedan sin dentista asignado.\n\nSi solo dejó de atender, mejor desmarca «Atiende actualmente»: así se guarda quién atendió cada cita.`;
-    if (confirm(msg)) data.remove("dentists", d.id);
+    if (!confirm(msg)) return;
+    data.remove("dentists", d.id);
+    if (d.photo) data.removeFile(d.photo).catch((e) => console.warn("No se pudo borrar la foto", e));
+  }
+
+  // La foto se guarda apenas se sube (como el logo). En una ficha nueva, se guarda con la ficha.
+  const [photoBusy, setPhotoBusy] = useState(false);
+  async function uploadPhoto(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = ""; // permite volver a elegir el mismo archivo
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setError("La foto debe ser JPG, PNG o WebP.");
+    setError("");
+    setPhotoBusy(true);
+    try {
+      const url = await data.upload(file, `fotos/${clinic.id}`);
+      const old = f.photo;
+      setF((x) => ({ ...x, photo: url }));
+      if (!isNew) await data.update("dentists", d.id, { photo: url });
+      if (old) data.removeFile(old).catch(() => {}); // la foto reemplazada ya no se usa
+    } catch {
+      setError("No se pudo subir la foto. Prueba con otra en JPG o PNG.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+  async function removePhoto() {
+    const old = f.photo;
+    if (!old) return;
+    setF((x) => ({ ...x, photo: undefined }));
+    if (!isNew) await data.update("dentists", d.id, { photo: undefined });
+    data.removeFile(old).catch(() => {});
   }
 
   return (
     <div className={cx("flex h-full flex-col rounded-2xl border border-line bg-paper p-5", !f.active && "opacity-75")}>
-      <div className="flex items-center gap-3">
-        <DentistAvatar dentist={f} size={44} />
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <DentistAvatar dentist={f} size={64} />
+        <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-bold">{f.name || (isNew ? "Nuevo dentista" : "Sin nombre")}</p>
           <p className="truncate text-[15px] text-ink-soft">{f.active ? f.specialty || "Sin especialidad" : "Ya no atiende"}</p>
         </div>
+        <div className="flex gap-2">
+          <label className={cx("grid h-9 cursor-pointer place-items-center rounded-xl border border-line px-3 text-sm font-semibold hover:bg-ink/5", photoBusy && "opacity-60")}>
+            {photoBusy ? "Subiendo…" : f.photo ? "Cambiar foto" : "Subir foto"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={photoBusy} onChange={(e) => uploadPhoto(e.currentTarget)} />
+          </label>
+          {f.photo && !photoBusy && <Button size="sm" variant="ghost" onClick={removePhoto}>Quitar</Button>}
+        </div>
       </div>
+      {!f.photo && <p className="mt-2 text-sm text-ink-soft">Con foto, sale en «Quién te atiende» de tu página. Mejor de frente, con buena luz y el rostro centrado.</p>}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Nombre" hint="Como lo verá el paciente. Ej. Dra. Ana Torres">
@@ -170,7 +209,7 @@ function DentistRow({ d, clinic, services, isNew, onClose }: { d: Dentist; clini
       <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-5">
         {saved && <span className="mr-auto font-semibold text-ok" role="status">Guardado.</span>}
         {error && <span className="mr-auto font-semibold text-caries" role="alert">{error}</span>}
-        {isNew ? <Button size="sm" variant="ghost" onClick={onClose}>Cancelar</Button> : <Button size="sm" variant="danger" onClick={remove}>Eliminar</Button>}
+        {isNew ? <Button size="sm" variant="ghost" onClick={() => { if (f.photo) data.removeFile(f.photo).catch(() => {}); onClose?.(); }}>Cancelar</Button> : <Button size="sm" variant="danger" onClick={remove}>Eliminar</Button>}
         <Button size="sm" disabled={!dirty || !f.name.trim()} onClick={save}>Guardar</Button>
       </div>
     </div>

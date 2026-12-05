@@ -637,7 +637,7 @@ function HowItStarts() {
 const INCLUDED = [
   "Tu página con precios, horario y mapa",
   "Reservas en línea con adelanto por Yape o Plin",
-  "Agenda con recordatorios por WhatsApp",
+  "Agenda con recordatorio por WhatsApp en un toque",
   "Historia clínica con odontograma y presupuesto",
   "Asistente que responde en tu página",
   "Cuenta para cada paciente",
@@ -685,6 +685,8 @@ const FAQ = [
   ["¿Puedo poner mi logo, mis precios y mi horario?", "Sí, y los cambias cuando quieras desde Configuración. Lo que guardas se ve al instante en tu página, en el asistente y en los presupuestos."],
   ["¿Y si tengo una asistente?", "La invitas con su correo. Ella maneja la agenda, los pacientes y los adelantos; los precios y la configuración quedan solo para ti."],
   ["¿Cómo se muestran mis precios?", "Tú eliges para cada tratamiento: un monto, «desde» un monto o «Precio a consultar». La página aclara que son precios referenciales por el total y que el costo final se confirma tras evaluar al paciente, para no prometer lo que depende de cada caso."],
+  ["¿Puedo llevarme mis datos?", "Sí, son tuyos. En Configuración → Tus datos descargas tus pacientes, citas y atenciones en Excel cuando quieras, para guardarlos o llevarlos a otro programa."],
+  ["¿Están seguros los datos de mis pacientes?", "Cada consultorio está separado: nadie de otro consultorio ve a tus pacientes, y en el tuyo solo entran las personas que invitas, cada una con su permiso. Todo viaja cifrado. Y puedes descargar una copia en Excel cuando quieras."],
   ["¿Cuánto cuesta GoDental?", "Durante el lanzamiento es gratis, sin tarjeta y sin contrato. Si más adelante hay planes de pago, te avisamos antes y tú decides si sigues."],
 ];
 

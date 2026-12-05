@@ -68,6 +68,7 @@ export interface Dentist {
   name: string; // como lo ve el paciente: «Dra. Ana Torres»
   specialty: string; // «Ortodoncia», «Odontología general»…
   color: string; // color de su etiqueta en la agenda ("#0f766e")
+  photo?: string; // su foto para la página pública; sin foto se muestran sus iniciales
   hours?: Record<number, DayHours | null>; // sin horario propio = el del consultorio
   serviceIds: ID[]; // vacío = atiende todos los servicios
   bookable: boolean; // el paciente puede elegirlo en la reserva en línea

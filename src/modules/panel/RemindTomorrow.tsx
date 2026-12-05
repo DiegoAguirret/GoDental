@@ -93,7 +93,7 @@ export function RemindTomorrow({
           return (
             <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
               <span className="w-14 font-display text-xl font-bold tabular-nums">{fmtTime(a.start)}</span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-[10rem] flex-1">
                 <span className="block font-semibold">{pt ? fullName(pt) : "Paciente"}</span>
                 <span className="block text-[15px] text-ink-soft">{[sv?.name, dr?.name].filter(Boolean).join(" · ")}</span>
               </span>

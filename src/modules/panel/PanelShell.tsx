@@ -25,6 +25,7 @@ const NAV: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: "/panel/adelantos", label: "Adelantos" },
   { href: "/panel/pacientes", label: "Pacientes" },
   { href: "/panel/seguimiento", label: "Seguimiento" },
+  { href: "/panel/reportes", label: "Reportes", adminOnly: true },
   { href: "/panel/configuracion", label: "Configuración", adminOnly: true },
 ];
 

@@ -119,11 +119,13 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
   ];
 
   const patients: Tables["patients"][] = [
-    { id: "p1", clinicId: "c1", dni: "45678912", portalCode: "123456", firstName: "Rosa", lastName: "Mendoza Huamán", phone: "51900000101", email: "rosa@ejemplo.pe", birthDate: "1971-03-14", allergies: "Penicilina", conditions: "Hipertensión controlada", medications: "Losartán 50 mg", createdAt: now },
-    { id: "p2", clinicId: "c1", dni: "72345678", portalCode: "123456", firstName: "Carlos", lastName: "Quispe Rojas", phone: "51900000102", email: "carlos@ejemplo.pe", birthDate: "1996-08-02", createdAt: now },
-    { id: "p3", clinicId: "c1", dni: "70011223", portalCode: "123456", firstName: "Lucía", lastName: "Paredes Soto", phone: "51900000103", birthDate: bornOn(2015, 3), notes: "Viene con su mamá. Dentición mixta.", createdAt: now },
-    { id: "p4", clinicId: "c1", dni: "41236587", portalCode: "123456", firstName: "Jorge", lastName: "Salazar Vega", phone: "51900000104", birthDate: "1983-06-09", createdAt: now },
-    { id: "p5", clinicId: "c1", dni: "46985214", portalCode: "123456", firstName: "María", lastName: "Chávez Ramos", phone: "51900000105", birthDate: "1990-04-22", createdAt: now },
+    { id: "p1", clinicId: "c1", dni: "45678912", portalCode: "123456", firstName: "Rosa", lastName: "Mendoza Huamán", phone: "51900000101", email: "rosa@ejemplo.pe", birthDate: "1971-03-14", allergies: "Penicilina", conditions: "Hipertensión controlada", medications: "Losartán 50 mg", createdAt: at(-130, "09:00") },
+    { id: "p2", clinicId: "c1", dni: "72345678", portalCode: "123456", firstName: "Carlos", lastName: "Quispe Rojas", phone: "51900000102", email: "carlos@ejemplo.pe", birthDate: "1996-08-02", createdAt: at(-205, "09:00") },
+    { id: "p3", clinicId: "c1", dni: "70011223", portalCode: "123456", firstName: "Lucía", lastName: "Paredes Soto", phone: "51900000103", birthDate: bornOn(2015, 3), notes: "Viene con su mamá. Dentición mixta.", createdAt: at(-40, "09:00") },
+    { id: "p4", clinicId: "c1", dni: "41236587", portalCode: "123456", firstName: "Jorge", lastName: "Salazar Vega", phone: "51900000104", birthDate: "1983-06-09", createdAt: at(-215, "09:00") },
+    { id: "p5", clinicId: "c1", dni: "46985214", portalCode: "123456", firstName: "María", lastName: "Chávez Ramos", phone: "51900000105", birthDate: "1990-04-22", createdAt: at(-25, "09:00") },
+    // Nueva este mes y atendida hoy: el reporte del mes tiene números.
+    { id: "p6", clinicId: "c1", dni: "47852196", portalCode: "123456", firstName: "Andrea", lastName: "Flores Ríos", phone: "51900000106", birthDate: "1994-09-17", createdAt: now },
   ];
 
   const chart1: ChartState = { "16": { surfaces: { O: "caries" } }, "26": { surfaces: { O: "restauracion" } }, "36": { whole: "ausente" }, "46": { surfaces: { O: "caries", M: "caries" } }, "11": { surfaces: { M: "caries" } } };
@@ -136,9 +138,10 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
     { id: "v3", clinicId: "c1", patientId: "p1", dentistId: "d2", date: at(-30, "16:00"), title: "Endodoncia 46 e implante 36", notes: "Endodoncia terminada en 46. Implante colocado en 36, control en 3 meses.", amount: 1450, paid: 1000, chart: chart3, createdAt: now },
     { id: "v4", clinicId: "c1", dentistId: "d1", patientId: "p2", date: at(-200, "17:00"), title: "Limpieza dental", notes: "Sarro moderado. Recall en 6 meses.", amount: 120, paid: 120, chart: { "38": { whole: "extraccion" } }, createdAt: now },
     { id: "v5", clinicId: "c1", dentistId: "d1", patientId: "p4", date: at(-210, "11:00"), title: "Limpieza y control", notes: "Encías sanas. Volver en 6 meses.", amount: 120, paid: 120, chart: {}, createdAt: now },
+    { id: "v6", clinicId: "c1", dentistId: "d1", patientId: "p6", date: at(0, "09:00"), title: "Limpieza dental", notes: "Primera visita. Sarro leve. Volver en 6 meses.", amount: 120, paid: 120, chart: {}, createdAt: now },
   ];
 
-  const a1 = at(0, "10:00"), a2 = at(0, "16:30"), a3 = at(1, "09:30"), a4 = at(2, "11:00"), a5 = at(0, "16:30"), a6 = at(-20, "11:00"), a7 = at(1, "17:00");
+  const a1 = at(0, "10:00"), a2 = at(0, "16:30"), a3 = at(1, "09:30"), a4 = at(2, "11:00"), a5 = at(0, "16:30"), a6 = at(-20, "11:00"), a7 = at(1, "17:00"), a8 = at(-30, "16:00"), a9 = at(0, "09:00"), a10 = at(-210, "11:00");
   const appointments: Tables["appointments"][] = [
     { id: "a1", clinicId: "c1", patientId: "p1", serviceId: "s1", dentistId: "d1", start: a1, end: plus(a1, 30), status: "confirmada", source: "web", note: "Control del implante", createdAt: now },
     { id: "a2", clinicId: "c1", patientId: "p2", serviceId: "s2", dentistId: "d1", start: a2, end: plus(a2, 45), status: "reservada", source: "bot", createdAt: now },
@@ -150,6 +153,10 @@ export function buildSeed(): { [K in TableName]: Tables[K][] } {
     { id: "a6", clinicId: "c1", patientId: "p5", serviceId: "s1", dentistId: "d1", start: a6, end: plus(a6, 30), status: "no_vino", source: "web", createdAt: now },
     // Reservada para mañana: sale en «Recordar a los de mañana».
     { id: "a7", clinicId: "c1", patientId: "p1", serviceId: "s1", dentistId: "d2", start: a7, end: plus(a7, 30), status: "reservada", source: "web", createdAt: now },
+    // Atendidas: el reporte cuenta citas atendidas y por servicio.
+    { id: "a8", clinicId: "c1", patientId: "p1", serviceId: "s5", dentistId: "d2", start: a8, end: plus(a8, 90), status: "atendida", source: "panel", createdAt: now },
+    { id: "a9", clinicId: "c1", patientId: "p6", serviceId: "s2", dentistId: "d1", start: a9, end: plus(a9, 45), status: "atendida", source: "web", createdAt: now },
+    { id: "a10", clinicId: "c1", patientId: "p4", serviceId: "s2", dentistId: "d1", start: a10, end: plus(a10, 45), status: "atendida", source: "web", createdAt: now },
   ];
 
   const deposits: Tables["deposits"][] = [

@@ -12,6 +12,7 @@ export const FEATURES: Record<FeatureKey, { label: string; description: string; 
   iaAvanzada: { label: "IA avanzada", description: "Respuestas con un modelo de pago y mayor límite diario.", plan: "pro", ready: false },
   boletaSunat: { label: "Boleta electrónica SUNAT", description: "Emisión desde el cobro con un OSE.", plan: "pro", ready: false },
   pagosOnline: { label: "Pagos online automáticos", description: "Yape y tarjeta con confirmación automática (Culqi o Mercado Pago).", plan: "pro", ready: false },
+  reportes: { label: "Reportes completos", description: "Cualquier mes, 12 meses de cobros y resultados por dentista y por servicio.", plan: "pro", ready: true },
 };
 
 export function defaultFeatures(plan: Plan): Record<FeatureKey, boolean> {

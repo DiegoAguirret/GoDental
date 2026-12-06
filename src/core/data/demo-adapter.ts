@@ -8,7 +8,7 @@ import { hasFeature } from "../features";
 // Adaptador de demostración: guarda todo en el navegador (localStorage), sin cuentas ni servidores.
 type DB = { [K in TableName]: Tables[K][] };
 
-const KEY = "dental-demo-v4"; // v4: datos para Seguimiento y «Recordar a los de mañana»
+const KEY = "dental-demo-v5"; // v5: datos para Reportes (fechas de alta, atendidas y una paciente nueva)
 const TEAM_KEY = "dental-demo-team";
 type DemoInvite = { id: string; clinicId: string; email: string; role: "admin" | "staff" };
 const demoTeam = (): DemoInvite[] => JSON.parse(localStorage.getItem(TEAM_KEY) ?? "[]");

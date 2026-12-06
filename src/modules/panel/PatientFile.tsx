@@ -12,8 +12,13 @@ import { useNow } from "@/core/useNow";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { StoredImage, StoredLink } from "@/components/StoredImage";
 import { ChartHistory } from "@/modules/clinical/ChartHistory";
-import { budgetFromChart, budgetTotal } from "@/modules/clinical/budget";
+import { budgetFromChart, budgetKey, budgetTotal } from "@/modules/clinical/budget";
 import { budgetMessage, greetPatientMessage, portalAccessMessage } from "@/modules/messaging/whatsapp";
+
+// Hoja para imprimir o guardar en PDF (PrintSheet), en otra pestaña: la ficha queda como estaba.
+const printHref = (patientId: string, slug: string, q: Record<string, string>) =>
+  `/panel/pacientes/${patientId}/imprimir?${new URLSearchParams({ ...q, c: slug })}`;
+const PRINT_BTN = "inline-flex h-9 items-center rounded-xl border border-line px-3 text-sm font-semibold hover:bg-ink/5";
 
 type Tab = "odontograma" | "atenciones" | "archivos" | "datos";
 const TABS: { id: Tab; label: string }[] = [
@@ -90,7 +95,10 @@ export function PatientFile({ params }: { params: Promise<{ id: string }> }) {
                 <h3 className="text-xl font-bold">{v.title}</h3>
                 <p className="mt-1 max-w-[70ch]">{v.notes}</p>
                 <p className="mt-1 text-sm">{soles(v.amount)} · pagó {soles(v.paid)}{v.amount > v.paid && <b className="text-caries"> · debe {soles(v.amount - v.paid)}</b>}</p>
-                {v.amount > v.paid && <Button size="sm" variant="soft" className="mt-2" onClick={() => data.update("visits", v.id, { paid: v.amount })}>Registrar pago completo</Button>}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {v.amount > v.paid && <Button size="sm" variant="soft" onClick={() => data.update("visits", v.id, { paid: v.amount })}>Registrar pago completo</Button>}
+                  <a className={PRINT_BTN} href={printHref(patient.id, clinic.slug, { doc: "constancia", visita: v.id })} target="_blank" rel="noreferrer">Constancia de pago</a>
+                </div>
               </li>
             ))}
             {visits.length === 0 && <li className="pl-6 text-ink-soft">Aún no hay atenciones. Registra la primera desde la pestaña Odontograma.</li>}
@@ -233,9 +241,14 @@ function Budget({ patient, chart }: { patient: Patient; chart: ChartState }) {
             <span>Total{approx && " aproximado"}</span>
             <span className="font-display text-2xl tabular-nums">{soles(budgetTotal(lines))}</span>
           </p>
-          <a className="mt-4 h-11 rounded-xl bg-wa text-white font-semibold grid place-items-center" href={waLink(patient.phone, budgetMessage(patient.firstName, clinic.name, lines, budgetTotal(lines)))} target="_blank" rel="noreferrer">
-            Enviar por WhatsApp
-          </a>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <a className="h-11 rounded-xl bg-wa text-white font-semibold grid place-items-center hover:bg-wa-deep" href={waLink(patient.phone, budgetMessage(patient.firstName, clinic.name, lines, budgetTotal(lines)))} target="_blank" rel="noreferrer">
+              Enviar por WhatsApp
+            </a>
+            <a className="h-11 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5" href={printHref(patient.id, clinic.slug, { doc: "presupuesto", piezas: budgetKey(chart) })} target="_blank" rel="noreferrer">
+              Imprimir / PDF
+            </a>
+          </div>
         </>
       )}
     </section>

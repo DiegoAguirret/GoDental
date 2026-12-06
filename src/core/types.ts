@@ -12,7 +12,8 @@ export type FeatureKey =
   | "recordatoriosAuto"
   | "iaAvanzada"
   | "boletaSunat"
-  | "pagosOnline";
+  | "pagosOnline"
+  | "reportes";
 
 export type Plan = "gratis" | "pro";
 

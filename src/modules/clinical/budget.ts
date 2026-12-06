@@ -29,3 +29,30 @@ export function budgetFromChart(chart: ChartState, services: Pick<Service, "name
 
 export const budgetTotal = (lines: BudgetLine[]) => lines.reduce((sum, l) => sum + l.price, 0);
 
+// El presupuesto en pocas letras, para la dirección de la hoja que se imprime: «11c.16c.38e.46c»
+// (c = caries en alguna cara, e = extracción indicada). Así se imprime lo que está en pantalla,
+// aunque todavía no se haya guardado la atención.
+export function budgetKey(chart: ChartState): string {
+  return Object.keys(chart)
+    .sort(fdi)
+    .map((tooth) => {
+      const t = chart[tooth];
+      if (RULES[0].pending(t)) return `${tooth}e`;
+      if (RULES[1].pending(t)) return `${tooth}c`;
+      return "";
+    })
+    .filter(Boolean)
+    .join(".");
+}
+
+// El odontograma mínimo que da el mismo presupuesto. Lo que no se entiende se ignora.
+export function chartFromKey(key: string | null | undefined): ChartState {
+  const chart: ChartState = {};
+  for (const part of (key ?? "").split(".")) {
+    const m = /^(\d{2})([ce])$/.exec(part);
+    if (!m) continue;
+    chart[m[1]] = m[2] === "e" ? { whole: "extraccion" } : { surfaces: { O: "caries" } };
+  }
+  return chart;
+}
+

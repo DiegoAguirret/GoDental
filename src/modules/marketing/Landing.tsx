@@ -640,6 +640,8 @@ const INCLUDED = [
   "Agenda con recordatorio por WhatsApp en un toque",
   "Seguimiento de pacientes: controles, faltas, cumpleaños y saldos",
   "Historia clínica con odontograma y presupuesto",
+  "Presupuesto y constancia de pago con tu logo",
+  "Reporte del mes: cobros, atenciones y faltas",
   "Asistente que responde en tu página",
   "Cuenta para cada paciente",
   "Accesos para tu equipo",

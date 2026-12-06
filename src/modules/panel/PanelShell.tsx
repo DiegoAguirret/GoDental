@@ -69,7 +69,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
   return (
     <ClinicCtx.Provider value={clinic}>
       <div className="flex-1 flex flex-col md:flex-row">
-        <aside className="md:w-64 md:h-svh bg-ink text-white md:sticky md:top-0 flex flex-col">
+        <aside className="md:w-64 md:h-svh bg-ink text-white md:sticky md:top-0 flex flex-col print:hidden">
           <div className="px-5 pt-5 pb-4 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <ClinicLogo clinic={clinic} size={36} invert className="text-lg" />
@@ -108,7 +108,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
         {/* Lienzo fluido: las pantallas usan todo el ancho junto a la barra lateral, con 20 / 32 px de margen. */}
-        <main className="flex-1 min-w-0 px-5 md:px-8 py-8">{children}</main>
+        <main className="flex-1 min-w-0 px-5 md:px-8 py-8 print:p-0">{children}</main>
       </div>
     </ClinicCtx.Provider>
   );

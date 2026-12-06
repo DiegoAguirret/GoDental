@@ -5,6 +5,7 @@
 //   3. En la base: restricciones CHECK (supabase/migrations/0008_data_integrity.sql) con los mismos límites.
 import type { DayHours, TableName } from "./types";
 import { normalizeSocial, SOCIAL_ERROR, type SocialNetwork } from "./social";
+import { bankProblem, BANK_MAX, normalizeAccount, normalizeCci } from "./payment";
 
 export const MAX = {
   clinicName: 80,
@@ -117,7 +118,9 @@ type Rule =
   | { kind: "slug" }
   | { kind: "date"; label: string; past?: boolean }
   | { kind: "number"; label: string; min: number; max: number; integer?: boolean }
-  | { kind: "social"; network: SocialNetwork };
+  | { kind: "social"; network: SocialNetwork }
+  | { kind: "bankAccount" }
+  | { kind: "cci" };
 
 // Qué se revisa en cada tabla. Solo se revisan los campos que llegan (una actualización parcial no exige los demás).
 const RULES: Partial<Record<TableName, Record<string, Rule>>> = {
@@ -133,6 +136,10 @@ const RULES: Partial<Record<TableName, Record<string, Rule>>> = {
     yapeNumber: { kind: "phone", label: "El número de Yape o Plin" },
     yapeHolder: { kind: "name", max: MAX.personName, label: "El titular del Yape o Plin" },
     depositPolicy: { kind: "text", max: MAX.depositPolicy },
+    bankName: { kind: "line", max: BANK_MAX.name },
+    bankAccount: { kind: "bankAccount" },
+    bankCci: { kind: "cci" },
+    bankHolder: { kind: "line", max: BANK_MAX.holder },
     instagram: { kind: "social", network: "instagram" },
     facebook: { kind: "social", network: "facebook" },
     tiktok: { kind: "social", network: "tiktok" },
@@ -256,6 +263,16 @@ function cleanValue(field: string, rule: Rule, raw: unknown): unknown {
       if (v === null) throw new ValidationError(SOCIAL_ERROR[rule.network], field);
       return v;
     }
+    case "bankAccount": {
+      const v = normalizeAccount(raw);
+      if (v === null) throw new ValidationError("El número de cuenta debe tener de 8 a 20 dígitos (ej. 191-12345678-0-12).", field);
+      return v;
+    }
+    case "cci": {
+      const v = normalizeCci(raw);
+      if (v === null) throw new ValidationError("El CCI debe tener 20 dígitos.", field);
+      return v;
+    }
     case "date": {
       const v = raw.trim();
       if (!v) return undefined;
@@ -312,6 +329,11 @@ function crossChecks(table: TableName, r: Record<string, unknown>) {
     if (!(d.value > 0)) throw new ValidationError("El adelanto debe ser mayor que 0.", "deposit");
     if (d.type === "porcentaje" && d.value > 100) throw new ValidationError("El adelanto no puede pasar del 100 % del precio.", "deposit");
     if (d.type === "fijo" && typeof r.price === "number" && r.price > 0 && d.value > r.price) throw new ValidationError("El adelanto no puede ser mayor que el precio.", "deposit");
+  }
+  // La cuenta del adelanto se revisa cuando llega entera (el formulario de Configuración la manda junta).
+  if (table === "clinics" && ["bankName", "bankAccount", "bankCci", "bankHolder"].every((k) => k in r)) {
+    const p = bankProblem(r as { bankName?: string; bankAccount?: string; bankCci?: string; bankHolder?: string });
+    if (p) throw new ValidationError(p.message, p.field);
   }
   if (table === "visits" && typeof r.amount === "number" && typeof r.paid === "number" && r.paid > r.amount)
     throw new ValidationError("Lo pagado no puede ser mayor que el monto.", "paid");

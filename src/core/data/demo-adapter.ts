@@ -4,6 +4,7 @@ import { buildSeed } from "./seed";
 import { blobToDataUrl, compressImage } from "./image";
 import { depositAmount, freeSlots, hasTeam, pickDentist } from "@/modules/scheduling/service";
 import { hasFeature } from "../features";
+import { hasBank } from "../payment";
 
 // Adaptador de demostración: guarda todo en el navegador (localStorage), sin cuentas ni servidores.
 type DB = { [K in TableName]: Tables[K][] };
@@ -120,6 +121,7 @@ export const demoAdapter: DataAdapter = {
     const dep = input.deposit;
     if (needs) {
       if (!dep) throw new DataError("Este servicio pide un adelanto para separar el horario.");
+      if (dep.method === "transferencia" && !hasBank(clinic)) throw new DataError("Este consultorio no recibe transferencias. Paga por Yape o Plin.");
       if (rows("deposits").some((d) => d.clinicId === clinic.id && d.operationNumber === dep.operationNumber && d.status !== "rechazado"))
         throw new DataError("Ese número de operación ya fue usado en otra reserva.");
     }

@@ -562,7 +562,7 @@ function Journey() {
 
 const TRUST = [
   { title: "Cada consultorio ve solo lo suyo.", body: "Tus pacientes y sus historias no se mezclan con los de otro consultorio. Tu asistente ve la agenda, pero no cambia precios ni configuración." },
-  { title: "El dinero no pasa por nosotros.", body: "El adelanto llega directo a tu Yape o Plin. GoDental solo te muestra la captura para que confirmes que llegó." },
+  { title: "El dinero no pasa por nosotros.", body: "El adelanto llega directo a tu Yape, Plin o cuenta del banco. GoDental solo te muestra la captura para que confirmes que llegó." },
   { title: "Nada que instalar.", body: "Se abre en el navegador del celular o de la computadora, sin descargar aplicaciones." },
 ];
 
@@ -639,7 +639,7 @@ function HowItStarts() {
 
 const INCLUDED = [
   "Tu página con precios, horario y mapa",
-  "Reservas en línea con adelanto por Yape o Plin",
+  "Reservas en línea con adelanto por Yape, Plin o transferencia",
   "Agenda con recordatorio por WhatsApp en un toque",
   "Seguimiento de pacientes: controles, faltas, cumpleaños y saldos",
   "Historia clínica con odontograma y presupuesto",

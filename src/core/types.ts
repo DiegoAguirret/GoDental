@@ -1,5 +1,6 @@
 // Modelo de datos compartido por todos los módulos.
 // Cada fila de negocio lleva clinicId: así un mismo sistema atiende a muchos consultorios (multi-tenant).
+import type { PayMethod } from "./payment";
 
 export type ID = string;
 
@@ -41,6 +42,11 @@ export interface Clinic {
   yapeNumber: string;
   yapeHolder: string;
   depositPolicy: string;
+  // Cuenta para el adelanto por transferencia (src/core/payment.ts); vacía = el paciente no ve esa opción.
+  bankName?: string;
+  bankAccount?: string; // con guiones, como lo da el banco
+  bankCci?: string; // 20 dígitos
+  bankHolder?: string;
   // Enlaces a sus perfiles (src/core/social.ts); vacío o ausente = no se muestra en su página.
   instagram?: string;
   facebook?: string;
@@ -131,7 +137,7 @@ export interface Deposit {
   clinicId: ID;
   appointmentId: ID;
   patientId: ID;
-  method: "yape" | "plin";
+  method: PayMethod;
   amount: number;
   operationNumber: string;
   screenshotUrl: string;

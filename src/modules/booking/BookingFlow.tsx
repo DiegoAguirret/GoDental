@@ -7,6 +7,7 @@ import { dayLabel, fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format"
 import { bookedNoticeMessage } from "@/modules/messaging/whatsapp";
 import { hasFeature } from "@/core/features";
 import { priceLabel } from "@/core/price";
+import { cciLabel, payMethods, type PayMethod } from "@/core/payment";
 import type { Clinic, Service } from "@/core/types";
 import { Button, Field, Input, cx } from "@/components/ui";
 import { MAX, isEmail, isPersonName } from "@/core/validate";
@@ -42,7 +43,12 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
   const [step, setStep] = useState<Step>(initialService ? (initialStart ? "datos" : "horario") : "servicio");
   const [form, setForm] = useState({ dni: "", firstName: "", lastName: "", phone: "", email: "" });
   const [known, setKnown] = useState(false);
-  const [dep, setDep] = useState<{ method: "yape" | "plin"; op: string; file?: File; accept: boolean }>({ method: "yape", op: "", accept: false });
+  // Medios que ofrece el consultorio; sin ninguno configurado se muestra Yape/Plin como siempre.
+  const methods = useMemo<PayMethod[]>(() => {
+    const m = payMethods(clinic);
+    return m.length ? m : ["yape", "plin"];
+  }, [clinic]);
+  const [dep, setDep] = useState<{ method: PayMethod; op: string; file?: File; accept: boolean }>(() => ({ method: methods[0], op: "", accept: false }));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ needsDeposit: boolean; dentistId?: string } | null>(null);
@@ -284,30 +290,46 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
 
               {step === "adelanto" && service && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl bg-[#f4ecf7] p-5">
-                    <p className="text-[15px] text-ink-soft">Para separar tu horario, yapea o plinea</p>
-                    <p className="font-display text-4xl font-bold mt-1">{soles(deposit)}</p>
-                    <p className="mt-3">
-                      al número <b className="text-lg tracking-wide">{clinic.yapeNumber}</b>
-                      <br />a nombre de {clinic.yapeHolder}
-                    </p>
-                  </div>
+                  {methods.length > 1 && (
+                    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${methods.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Medio de pago">
+                      {methods.map((m) => (
+                        <button key={m} type="button" role="radio" aria-checked={dep.method === m} onClick={() => setDep({ ...dep, method: m })} className={cx("min-h-11 rounded-xl border px-2 py-2 text-center font-semibold leading-tight", dep.method === m ? "border-carbon bg-carbon-soft text-carbon" : "border-line")}>
+                          {PAY_LABEL[m]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {dep.method === "transferencia" ? (
+                    <div className="rounded-2xl bg-enamel p-5">
+                      <p className="text-[15px] text-ink-soft">Para separar tu horario, transfiere</p>
+                      <p className="font-display text-4xl font-bold mt-1">{soles(deposit)}</p>
+                      <dl className="mt-3 grid gap-1.5">
+                        <BankRow label="Banco" value={clinic.bankName ?? ""} />
+                        {clinic.bankAccount?.trim() && <BankRow label="Cuenta" value={clinic.bankAccount} copy />}
+                        {clinic.bankCci?.trim() && <BankRow label="CCI" value={cciLabel(clinic.bankCci)} copy />}
+                        <BankRow label="Titular" value={clinic.bankHolder ?? ""} />
+                      </dl>
+                      {clinic.bankAccount?.trim() && clinic.bankCci?.trim() && <p className="mt-3 text-sm text-ink-soft">Desde otro banco, usa el CCI.</p>}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl bg-[#f4ecf7] p-5">
+                      <p className="text-[15px] text-ink-soft">Para separar tu horario, {dep.method === "plin" ? "plinea" : "yapea"}</p>
+                      <p className="font-display text-4xl font-bold mt-1">{soles(deposit)}</p>
+                      <p className="mt-3">
+                        al número <b className="text-lg tracking-wide">{clinic.yapeNumber}</b>
+                        <br />a nombre de {clinic.yapeHolder}
+                      </p>
+                    </div>
+                  )}
                   <p className="text-[15px] text-ink-soft">{clinic.depositPolicy}</p>
-                  <div className="flex gap-2" role="radiogroup" aria-label="Medio de pago">
-                    {(["yape", "plin"] as const).map((m) => (
-                      <button key={m} role="radio" aria-checked={dep.method === m} onClick={() => setDep({ ...dep, method: m })} className={cx("flex-1 min-h-11 rounded-xl border font-semibold capitalize py-2 leading-tight text-center", dep.method === m ? "border-carbon bg-carbon-soft text-carbon" : "border-line")}>
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-                  <Field label="Captura del pago">
+                  <Field label={dep.method === "transferencia" ? "Captura de la constancia" : "Captura del pago"}>
                     <label className={cx("flex items-center gap-4 rounded-xl border-2 border-dashed p-4 cursor-pointer", dep.file ? "border-ok bg-ok-soft" : "border-line hover:border-carbon")}>
                       <input type="file" accept="image/*" className="sr-only" onChange={(e) => setDep({ ...dep, file: e.target.files?.[0] })} />
                       {dep.file ? <img src={URL.createObjectURL(dep.file)} alt="Captura subida" className="h-20 w-14 object-cover rounded-md" /> : <span className="h-20 w-14 rounded-md bg-enamel grid place-items-center text-2xl">+</span>}
-                      <span>{dep.file ? <><b>Captura lista.</b><br /><span className="text-sm">Toca para cambiarla</span></> : "Toca para subir la captura de tu Yape o Plin"}</span>
+                      <span>{dep.file ? <><b>Captura lista.</b><br /><span className="text-sm">Toca para cambiarla</span></> : `Toca para subir la captura ${UPLOAD_OF[dep.method]}`}</span>
                     </label>
                   </Field>
-                  <Field label="Número de operación" hint="Aparece en tu captura. Así evitamos confusiones.">
+                  <Field label="Número de operación" hint={dep.method === "transferencia" ? "Aparece en la constancia de tu transferencia. Así evitamos confusiones." : "Aparece en tu captura. Así evitamos confusiones."}>
                     <Input kind="digits" maxLength={MAX.operationNumber} value={dep.op} onChange={(e) => setDep({ ...dep, op: e.target.value })} />
                   </Field>
                   <label className="flex gap-3 items-start">
@@ -359,6 +381,36 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
           </AnimatePresence>
         </div>
       </motion.div>
+    </div>
+  );
+}
+
+const PAY_LABEL: Record<PayMethod, string> = { yape: "Yape", plin: "Plin", transferencia: "Transferencia" };
+const UPLOAD_OF: Record<PayMethod, string> = { yape: "de tu Yape", plin: "de tu Plin", transferencia: "de la transferencia" };
+
+// Un dato de la cuenta del consultorio; el número de cuenta y el CCI se pueden copiar para pegarlos en la app del banco.
+function BankRow({ label, value, copy }: { label: string; value: string; copy?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  async function doCopy() {
+    try {
+      await navigator.clipboard.writeText(value.replace(/[-\s]/g, ""));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Sin permiso para copiar: el número queda a la vista para copiarlo a mano.
+    }
+  }
+  return (
+    <div>
+      <dt className="text-sm text-ink-soft">{label}</dt>
+      <dd className="flex min-h-9 flex-wrap items-center gap-x-3">
+        <span className="mr-auto min-w-0 text-[15px] font-semibold tabular-nums [overflow-wrap:anywhere]">{value}</span>
+        {copy && (
+          <button type="button" onClick={doCopy} className="-mx-3 min-h-9 shrink-0 rounded-lg px-3 py-1.5 text-center text-sm font-semibold leading-tight text-carbon hover:bg-carbon-soft" aria-live="polite">
+            {copied ? "Copiado" : <>Copiar<span className="sr-only"> {label === "CCI" ? "CCI" : label.toLowerCase()}</span></>}
+          </button>
+        )}
+      </dd>
     </div>
   );
 }

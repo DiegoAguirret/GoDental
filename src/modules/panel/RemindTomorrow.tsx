@@ -103,7 +103,7 @@ export function RemindTomorrow({
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => mark(a.id)}
-                  className={cx("grid h-10 place-items-center rounded-xl px-4 text-sm font-semibold", ok ? "bg-ok-soft text-ok" : "bg-wa text-white hover:bg-wa-deep")}
+                  className={cx("grid min-h-10 place-items-center rounded-xl px-4 text-sm font-semibold py-2 leading-tight text-center", ok ? "bg-ok-soft text-ok" : "bg-wa text-white hover:bg-wa-deep")}
                   aria-label={`${ok ? "Enviado ✓: enviar otra vez" : "Enviar por WhatsApp"} el recordatorio a ${pt ? fullName(pt) : "este paciente"}`}
                 >
                   {ok ? "Enviado ✓" : "Enviar por WhatsApp"}

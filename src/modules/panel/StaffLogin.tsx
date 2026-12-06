@@ -88,7 +88,7 @@ function PasswordInput({ value, onChange, autoComplete }: { value: string; onCha
   return (
     <div className="relative">
       <Input type={show ? "text" : "password"} autoComplete={autoComplete} required minLength={8} value={value} onChange={(e) => onChange(e.target.value)} className="pr-24" />
-      <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 h-9 px-3 rounded-xl text-[15px] font-semibold text-carbon hover:bg-carbon-soft" aria-pressed={show}>
+      <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 min-h-9 px-3 rounded-xl text-[15px] font-semibold text-carbon hover:bg-carbon-soft py-2 leading-tight text-center" aria-pressed={show}>
         {show ? "Ocultar" : "Mostrar"}
       </button>
     </div>
@@ -138,7 +138,7 @@ function Credentials({ mode, setMode, clinic }: { mode: "entrar" | "activar"; se
             type="button"
             disabled={busy}
             onClick={() => run(() => data.signInWithGoogle())}
-            className="mt-8 w-full h-14 rounded-xl border border-line bg-white font-semibold text-ink inline-flex items-center justify-center gap-3 hover:bg-enamel disabled:opacity-60 transition-colors"
+            className="mt-8 w-full min-h-14 rounded-xl border border-line bg-white font-semibold text-ink inline-flex items-center justify-center gap-3 hover:bg-enamel disabled:opacity-60 transition-colors py-2 leading-tight text-center"
           >
             <GoogleMark />
             Continuar con Google

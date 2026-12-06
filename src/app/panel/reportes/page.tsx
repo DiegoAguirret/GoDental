@@ -31,7 +31,7 @@ export default function ReportesPage() {
       <div>
         <h1 className="text-4xl font-bold">Reportes</h1>
         <p className="mt-3 max-w-[60ch] text-[18px]">Los reportes son del dentista a cargo: cuánto se cobró y atendió cada mes. Si necesitas un dato, pídeselo.</p>
-        <Link href="/panel" className="mt-6 inline-flex h-11 items-center rounded-xl bg-carbon px-4 font-semibold text-white">Ir a la agenda</Link>
+        <Link href="/panel" className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-carbon px-4 font-semibold text-white py-2 leading-tight text-center">Ir a la agenda</Link>
       </div>
     );
   return <Reports clinic={clinic} />;

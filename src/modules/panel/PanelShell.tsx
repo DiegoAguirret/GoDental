@@ -76,7 +76,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
               <ClinicLogo clinic={clinic} size={36} invert className="text-lg" />
               <p className="mt-1.5 text-sm text-white/60">{role}</p>
             </div>
-            <button onClick={signOut} className="md:hidden shrink-0 h-9 px-3 rounded-full bg-white/10 text-sm font-semibold">Salir</button>
+            <button onClick={signOut} className="md:hidden shrink-0 min-h-9 px-3 rounded-full bg-white/10 text-sm font-semibold py-2 leading-tight text-center">Salir</button>
           </div>
           {clinics.length > 1 && (
             <label className="block px-5 pb-4 text-sm">

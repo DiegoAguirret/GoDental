@@ -55,7 +55,7 @@ export default function AdelantosPage() {
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Button onClick={() => reviewDeposit(d.id, true)}>Pago recibido: confirmar cita</Button>
                       <Button variant="danger" onClick={() => reviewDeposit(d.id, false)}>No llegó: rechazar</Button>
-                      {p && <a className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={waLink(p.phone, depositFollowUpMessage({ firstName: p.firstName, clinicName: clinic.name, amount: d.amount, method: d.method, operation: d.operationNumber }))}>Escribir al paciente</a>}
+                      {p && <a className="min-h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5 py-2 leading-tight text-center" target="_blank" rel="noreferrer" href={waLink(p.phone, depositFollowUpMessage({ firstName: p.firstName, clinicName: clinic.name, amount: d.amount, method: d.method, operation: d.operationNumber }))}>Escribir al paciente</a>}
                     </div>
                   </div>
                 </li>

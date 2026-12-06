@@ -48,13 +48,13 @@ export default function ConfigPage() {
       <div className="max-w-xl">
         <h1 className="text-4xl font-bold">Configuración</h1>
         <p className="mt-3 text-[18px]">Esta sección es del dentista a cargo: precios, horarios, la página del consultorio y el equipo. Si necesitas cambiar algo, pídeselo.</p>
-        <Link href="/panel" className="mt-6 inline-flex h-11 items-center rounded-xl bg-carbon px-4 font-semibold text-white">Ir a la agenda</Link>
+        <Link href="/panel" className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-carbon px-4 font-semibold text-white py-2 leading-tight text-center">Ir a la agenda</Link>
       </div>
     );
   return (
     <div>
       <PageHeader title="Configuración" sub="Todo lo que cambies aquí se ve al instante en tu página y en el asistente. No hace falta tocar código.">
-        <a href={`/c/${clinic.slug}`} target="_blank" rel="noreferrer" className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5">Ver mi página ↗</a>
+        <a href={`/c/${clinic.slug}`} target="_blank" rel="noreferrer" className="min-h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5 py-2 leading-tight text-center">Ver mi página ↗</a>
       </PageHeader>
       <nav className="mt-6 flex gap-1 border-b border-line overflow-x-auto" role="tablist">
         {TABS.map((t) => (
@@ -220,8 +220,8 @@ function PagePreview({ clinic, f }: { clinic: Clinic; f: ClinicFields }) {
           <p className={cx("mt-3 font-display text-xl font-bold leading-snug", !f.tagline?.trim() && "text-ink-soft")}>{f.tagline?.trim() || "Tu frase principal"}</p>
           {place && <p className="mt-2 text-sm text-ink-soft">{place}</p>}
           <div className="mt-4 grid gap-2 text-sm font-semibold">
-            <span className="grid h-10 place-items-center rounded-xl bg-carbon text-white">Reservar cita</span>
-            {wa && <span className="grid h-10 place-items-center rounded-xl border border-line tabular-nums">WhatsApp {phoneLabel(wa)}</span>}
+            <span className="grid min-h-10 place-items-center rounded-xl bg-carbon px-2 py-2 text-center leading-tight text-white">Reservar cita</span>
+            {wa && <span className="grid min-h-10 place-items-center rounded-xl border border-line px-2 py-2 text-center leading-tight tabular-nums">WhatsApp {phoneLabel(wa)}</span>}
           </div>
         </div>
         {yape && (
@@ -543,7 +543,7 @@ function LogoEditor({ clinic }: { clinic: Clinic }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <label className="h-11 px-4 rounded-xl bg-carbon text-white font-semibold grid place-items-center cursor-pointer">
+        <label className="min-h-11 px-4 py-2 rounded-xl bg-carbon text-white font-semibold grid place-items-center text-center leading-tight cursor-pointer">
           {busy ? "Subiendo…" : clinic.logoUrl ? "Cambiar logo" : "Subir mi logo"}
           <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="sr-only" disabled={busy} onChange={(e) => upload(e.currentTarget)} />
         </label>
@@ -611,7 +611,7 @@ function PhotosEditor({ clinic }: { clinic: Clinic }) {
     <div className="rounded-2xl bg-paper border border-line p-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="font-semibold">Fotos del consultorio <span className="font-normal text-ink-soft tabular-nums">· {photos.length} de {MAX_CLINIC_PHOTOS}</span></p>
-        <label className={cx("h-11 px-4 rounded-xl bg-carbon text-white font-semibold grid place-items-center", busy || room <= 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-carbon-deep")}>
+        <label className={cx("min-h-11 px-4 py-2 rounded-xl bg-carbon text-white font-semibold grid place-items-center text-center leading-tight", busy || room <= 0 ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-carbon-deep")}>
           {busy ?? (room <= 0 ? `Ya tienes las ${MAX_CLINIC_PHOTOS}` : photos.length ? "Agregar fotos" : "Subir fotos")}
           <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={!!busy || room <= 0} onChange={(e) => add(e.currentTarget)} />
         </label>
@@ -632,11 +632,11 @@ function PhotosEditor({ clinic }: { clinic: Clinic }) {
               </div>
               <div className="mt-1 flex items-center text-sm font-semibold">
                 {i > 0 && (
-                  <button type="button" disabled={!!busy} onClick={() => save([url, ...photos.filter((_, j) => j !== i)])} className="h-9 text-carbon hover:underline disabled:opacity-50">
+                  <button type="button" disabled={!!busy} onClick={() => save([url, ...photos.filter((_, j) => j !== i)])} className="min-h-9 text-carbon hover:underline disabled:opacity-50 py-2 leading-tight text-center">
                     Hacer principal
                   </button>
                 )}
-                <button type="button" disabled={!!busy} onClick={() => drop(i)} className="ml-auto h-9 text-caries hover:underline disabled:opacity-50">
+                <button type="button" disabled={!!busy} onClick={() => drop(i)} className="ml-auto min-h-9 text-caries hover:underline disabled:opacity-50 py-2 leading-tight text-center">
                   Quitar
                 </button>
               </div>

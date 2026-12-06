@@ -230,7 +230,7 @@ function LoginMenu({ clinic }: { clinic: Clinic }) {
   useDismiss(open, close, ref);
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-[15px] font-semibold text-ink hover:bg-ink/5">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[15px] font-semibold text-ink hover:bg-ink/5 py-2 leading-tight text-center">
         Ingresar
         <motion.span aria-hidden animate={{ rotate: open ? 180 : 0 }} className="text-[12px]">▾</motion.span>
       </button>
@@ -282,7 +282,7 @@ function SiteHeader({ clinic, sections, canBook, onBook, onSearch }: { clinic: C
             <LoginMenu clinic={clinic} />
           </div>
           {canBook && (
-            <button onClick={onBook} className="hidden sm:inline-flex h-11 items-center whitespace-nowrap rounded-xl bg-carbon px-5 text-[15px] font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition">
+            <button onClick={onBook} className="hidden sm:inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-carbon px-5 text-[15px] font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition py-2 leading-tight text-center">
               Reservar cita
             </button>
           )}
@@ -306,7 +306,7 @@ function SiteHeader({ clinic, sections, canBook, onBook, onSearch }: { clinic: C
             >
               <div className="flex items-center justify-between">
                 <span className="font-display text-[17px] font-bold">Menú</span>
-                <button onClick={() => setMenu(false)} className="h-10 rounded-xl px-3 font-semibold hover:bg-enamel">Cerrar</button>
+                <button onClick={() => setMenu(false)} className="min-h-10 rounded-xl px-3 font-semibold hover:bg-enamel py-2 leading-tight text-center">Cerrar</button>
               </div>
               <ul className="mt-4 divide-y divide-line">
                 {sections.map((s) => (
@@ -327,7 +327,7 @@ function SiteHeader({ clinic, sections, canBook, onBook, onSearch }: { clinic: C
                 <span className="text-[14px] text-ink-soft">Agenda, pacientes y adelantos</span>
               </a>
               {canBook && (
-                <button onClick={() => { setMenu(false); onBook(); }} className="mt-auto h-13 rounded-xl bg-carbon font-semibold text-white">
+                <button onClick={() => { setMenu(false); onBook(); }} className="mt-auto min-h-13 rounded-xl bg-carbon font-semibold text-white py-2 leading-tight text-center">
                   Reservar cita
                 </button>
               )}
@@ -345,11 +345,11 @@ function MobileBar({ canBook, infoLink, onBook }: { canBook: boolean; infoLink: 
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
       <div className={cx("grid gap-2", canBook ? "grid-cols-[1fr_1.4fr]" : "grid-cols-1")}>
-        <a href={infoLink} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-wa font-semibold text-white">
+        <a href={infoLink} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-wa font-semibold text-white py-2 leading-tight text-center">
           <WaIcon /> WhatsApp
         </a>
         {canBook && (
-          <button onClick={onBook} className="h-12 rounded-xl bg-carbon font-semibold text-white active:scale-[0.98] transition">
+          <button onClick={onBook} className="min-h-12 rounded-xl bg-carbon font-semibold text-white active:scale-[0.98] transition py-2 leading-tight text-center">
             Reservar cita
           </button>
         )}
@@ -458,7 +458,7 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
                       <span className="text-ink-soft">{dep > 0 ? `Separas con ${soles(dep)} por Yape o Plin` : `${priceLabel(main)} · ${main.durationMin} min`}</span>
                     </motion.p>
                   </AnimatePresence>
-                  <button onClick={() => onPick(slot)} className="h-12 shrink-0 rounded-xl bg-carbon px-5 font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition">
+                  <button onClick={() => onPick(slot)} className="min-h-12 shrink-0 rounded-xl bg-carbon px-5 font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition py-2 leading-tight text-center">
                     Reservar este horario
                   </button>
                 </div>
@@ -466,8 +466,8 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
             </div>
           ) : (
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href={infoLink} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep"><WaIcon /> Pedir cita por WhatsApp</a>
-              <a href="#servicios" className="inline-flex h-12 items-center rounded-xl border border-line bg-paper px-5 font-semibold hover:border-ink/25">Ver precios</a>
+              <a href={infoLink} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep py-2 leading-tight text-center"><WaIcon /> Pedir cita por WhatsApp</a>
+              <a href="#servicios" className="inline-flex min-h-12 items-center rounded-xl border border-line bg-paper px-5 font-semibold hover:border-ink/25 py-2 leading-tight text-center">Ver precios</a>
             </div>
           )}
 
@@ -565,7 +565,7 @@ function ServicesSection({ services, canBook, onBook }: { services: Service[]; c
         {cats.length > 1 && (
           <div className="mt-6 -mx-5 px-5 sm:mx-0 sm:px-0 scroll-row gap-2" role="tablist" aria-label="Categorías">
             {[{ id: "todos", label: "Todos" }, ...cats].map((c) => (
-              <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)} className={cx("h-10 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition-colors", cat === c.id ? "bg-ink text-white" : "bg-enamel text-ink hover:bg-carbon-soft")}>
+              <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)} className={cx("min-h-10 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition-colors py-2 leading-tight text-center", cat === c.id ? "bg-ink text-white" : "bg-enamel text-ink hover:bg-carbon-soft")}>
                 {c.label}
               </button>
             ))}
@@ -588,7 +588,7 @@ function ServicesSection({ services, canBook, onBook }: { services: Service[]; c
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       {dep > 0 ? <span className="rounded-full bg-sand px-2.5 py-1 text-[13px] font-semibold text-sand-deep">Separas con {soles(dep)}</span> : <span />}
                       {canBook && (
-                        <button onClick={() => onBook(s)} className="h-9 rounded-lg px-3 text-[15px] font-semibold text-carbon hover:bg-carbon-soft">
+                        <button onClick={() => onBook(s)} className="min-h-9 rounded-lg px-3 text-[15px] font-semibold text-carbon hover:bg-carbon-soft py-2 leading-tight text-center">
                           Reservar →
                         </button>
                       )}
@@ -602,7 +602,7 @@ function ServicesSection({ services, canBook, onBook }: { services: Service[]; c
         {!shown.length && <p className="mt-8 text-ink-soft">No encontramos ese tratamiento. Escríbenos por WhatsApp y te orientamos.</p>}
         {!narrowed && filtered.length > FIRST && (
           <div className="mt-6 text-center">
-            <button onClick={() => setAll((a) => !a)} className="h-12 rounded-xl border border-line px-6 font-semibold hover:border-ink/25">
+            <button onClick={() => setAll((a) => !a)} className="min-h-12 rounded-xl border border-line px-6 font-semibold hover:border-ink/25 py-2 leading-tight text-center">
               {all ? "Ver menos" : `Ver los ${filtered.length} tratamientos`}
             </button>
           </div>
@@ -658,7 +658,7 @@ function Team({ clinic, dentists, canBook, onBook }: { clinic: Clinic; dentists:
                 {d.specialty && <p className="mt-0.5 text-[15px] text-ink-soft">{d.specialty}</p>}
                 <p className="mt-2 text-[14px] tabular-nums text-ink-soft">{daysSummary(dentistHours(clinic, d))}</p>
                 {canBook && d.bookable && (
-                  <button onClick={() => onBook(d.id)} aria-label={`Reservar con ${d.name}`} className="mt-2 h-9 rounded-lg px-3 text-[15px] font-semibold text-carbon hover:bg-carbon-soft">
+                  <button onClick={() => onBook(d.id)} aria-label={`Reservar con ${d.name}`} className="mt-2 min-h-9 rounded-lg px-3 text-[15px] font-semibold text-carbon hover:bg-carbon-soft py-2 leading-tight text-center">
                     Reservar →
                   </button>
                 )}
@@ -680,7 +680,7 @@ function PromoBand({ promos, canBook, onBook }: { promos: Promotion[]; canBook: 
         <Reveal className="lg:col-span-4">
           <h2 id="promos" className={H2}>Promociones</h2>
           <p className="mt-3 text-[17px] text-sand-deep max-w-[32ch]">Vigentes por tiempo limitado y sujetas a evaluación clínica.</p>
-          {canBook && <button onClick={onBook} className="mt-6 h-12 px-5 rounded-xl bg-ink text-white font-semibold hover:bg-ink-2 active:scale-[0.98] transition">Reservar con promoción</button>}
+          {canBook && <button onClick={onBook} className="mt-6 min-h-12 px-5 rounded-xl bg-ink text-white font-semibold hover:bg-ink-2 active:scale-[0.98] transition py-2 leading-tight text-center">Reservar con promoción</button>}
         </Reveal>
         <ul className="lg:col-span-8 -mx-5 px-5 sm:mx-0 sm:px-0 scroll-row gap-3">
           {promos.map((p, i) => (
@@ -770,7 +770,7 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
             <p className="text-[14px] font-semibold text-white/65">O elige la zona</p>
             <div className="mt-2 -mx-5 px-5 sm:mx-0 sm:px-0 scroll-row gap-2 sm:flex-wrap">
               {ZONES.map((z) => (
-                <button key={z.tooth} onClick={() => choose(z.tooth)} className={cx("h-10 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap transition-colors", tooth === z.tooth ? "bg-white text-ink" : "bg-white/10 hover:bg-white/20")}>
+                <button key={z.tooth} onClick={() => choose(z.tooth)} className={cx("min-h-10 rounded-full px-4 text-[14px] font-semibold whitespace-nowrap transition-colors py-2 leading-tight text-center", tooth === z.tooth ? "bg-white text-ink" : "bg-white/10 hover:bg-white/20")}>
                   {z.label}
                 </button>
               ))}
@@ -804,7 +804,7 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
                   <p className="text-[16px] text-white/80 first-letter:uppercase">{toothName(tooth)}. {kindLabel[kindOf(tooth)]}</p>
                   <div className="mt-5 flex flex-wrap gap-2" role="radiogroup" aria-label="Qué sientes">
                     {SYMPTOMS.map((x) => (
-                      <button key={x.id} role="radio" aria-checked={symptom === x.id} onClick={() => setSymptom(x.id)} className={cx("rounded-full px-4 h-10 text-[14px] font-semibold transition-colors active:scale-95", symptom === x.id ? "bg-white text-ink" : "bg-white/10 hover:bg-white/20")}>
+                      <button key={x.id} role="radio" aria-checked={symptom === x.id} onClick={() => setSymptom(x.id)} className={cx("rounded-full px-4 min-h-10 text-[14px] font-semibold transition-colors active:scale-95 py-2 leading-tight text-center", symptom === x.id ? "bg-white text-ink" : "bg-white/10 hover:bg-white/20")}>
                         {x.label}
                       </button>
                     ))}
@@ -817,12 +817,12 @@ function PainFinder({ clinic, services, canBook, onBook }: { clinic: Clinic; ser
                         <p className="mt-2 text-[15px]">{sym.note}</p>
                         <div className="mt-4 flex flex-wrap gap-2">
                           {canBook && suggestion && (
-                            <button onClick={() => onBook(suggestion)} className="h-11 px-5 rounded-xl bg-carbon text-white font-semibold hover:bg-carbon-deep">
+                            <button onClick={() => onBook(suggestion)} className="min-h-11 px-5 rounded-xl bg-carbon text-white font-semibold hover:bg-carbon-deep py-2 leading-tight text-center">
                               Reservar {suggestion.name.toLowerCase()}
                             </button>
                           )}
                           {doctorPhone && (
-                            <a target="_blank" rel="noreferrer" href={waLink(doctorPhone, toothSymptomMessage({ tooth, toothName: toothName(tooth), symptom: sym.label }))} className={cx("h-11 px-5 rounded-xl font-semibold inline-flex items-center", canBook && suggestion ? "bg-enamel hover:bg-carbon-soft" : "bg-wa text-white hover:bg-wa-deep")}>
+                            <a target="_blank" rel="noreferrer" href={waLink(doctorPhone, toothSymptomMessage({ tooth, toothName: toothName(tooth), symptom: sym.label }))} className={cx("min-h-11 px-5 rounded-xl font-semibold inline-flex items-center py-2 leading-tight text-center", canBook && suggestion ? "bg-enamel hover:bg-carbon-soft" : "bg-wa text-white hover:bg-wa-deep")}>
                               Contarle al doctor por WhatsApp
                             </a>
                           )}
@@ -917,7 +917,7 @@ function Gallery({ clinic }: { clinic: Clinic }) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- la misma foto, en grande */}
             <img key={shown} src={photos[shown]} alt={photoAlt(clinic, photos[shown], shown, n)} className="max-h-full max-w-full object-contain rounded-xl motion-safe:animate-[fadein_.2s_ease]" onClick={(e) => e.stopPropagation()} />
-            <button ref={closeBtn} type="button" onClick={() => setShown(null)} className="absolute right-3 top-3 h-11 px-4 rounded-xl bg-white/10 font-semibold hover:bg-white/20">
+            <button ref={closeBtn} type="button" onClick={() => setShown(null)} className="absolute right-3 top-3 min-h-11 px-4 rounded-xl bg-white/10 font-semibold hover:bg-white/20 py-2 leading-tight text-center">
               Cerrar
             </button>
             {n > 1 && (
@@ -1073,8 +1073,8 @@ function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: st
             </tbody>
           </table>
           <div className="mt-8 flex flex-wrap gap-3">
-            {mapsLink && <a className="inline-flex h-12 items-center rounded-xl bg-ink px-5 font-semibold text-white hover:bg-ink-2" target="_blank" rel="noreferrer" href={mapsLink}>Abrir en Google Maps</a>}
-            <a className="inline-flex h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep" target="_blank" rel="noreferrer" href={infoLink}><WaIcon /> {hasPlace ? "Pedir información" : "Pedir la dirección"}</a>
+            {mapsLink && <a className="inline-flex min-h-12 items-center rounded-xl bg-ink px-5 font-semibold text-white hover:bg-ink-2 py-2 leading-tight text-center" target="_blank" rel="noreferrer" href={mapsLink}>Abrir en Google Maps</a>}
+            <a className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-wa px-5 font-semibold text-white hover:bg-wa-deep py-2 leading-tight text-center" target="_blank" rel="noreferrer" href={infoLink}><WaIcon /> {hasPlace ? "Pedir información" : "Pedir la dirección"}</a>
           </div>
           {/* Sus redes: abajo, después de reservar y escribir, para no sacar al paciente antes de tiempo. */}
           {socials.length > 0 && (
@@ -1083,7 +1083,7 @@ function Location({ clinic, infoLink, mapsLink }: { clinic: Clinic; infoLink: st
               <ul className="mt-3 flex flex-wrap gap-2.5">
                 {socials.map((s) => (
                   <li key={s.network}>
-                    <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.label} de ${clinic.name}`} className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-paper px-4 font-semibold hover:border-ink/30">
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={`${s.label} de ${clinic.name}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-paper px-4 font-semibold hover:border-ink/30 py-2 leading-tight text-center">
                       <SocialIcon network={s.network} /> {s.label}
                     </a>
                   </li>
@@ -1192,7 +1192,7 @@ function Ask({ clinic, services, hasBot }: { clinic: Clinic; services: Service[]
             </select>
             <label className="sr-only" htmlFor="q-text">Tu pregunta</label>
             <textarea id="q-text" required placeholder="Tu pregunta" maxLength={MAX.question} value={f.question} onChange={(e) => setF({ ...f, question: keep.text(e.target.value) })} className={cx(field, "h-auto min-h-28 py-3")} />
-            <button className="mt-1 inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-white font-semibold text-ink hover:bg-enamel active:scale-[0.99] transition"><WaIcon /> Enviar por WhatsApp</button>
+            <button className="mt-1 inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-white font-semibold text-ink hover:bg-enamel active:scale-[0.99] transition py-2 leading-tight text-center"><WaIcon /> Enviar por WhatsApp</button>
           </div>
         </form>
       </Reveal>
@@ -1229,7 +1229,7 @@ function Footer({ clinic, canBook, onBook }: { clinic: Clinic; canBook: boolean;
             </ul>
           )}
           {canBook && (
-            <button onClick={onBook} className="mt-6 h-12 px-5 rounded-xl bg-white text-ink font-semibold hover:bg-carbon-soft active:scale-95 transition">
+            <button onClick={onBook} className="mt-6 min-h-12 px-5 rounded-xl bg-white text-ink font-semibold hover:bg-carbon-soft active:scale-95 transition py-2 leading-tight text-center">
               Reservar cita
             </button>
           )}

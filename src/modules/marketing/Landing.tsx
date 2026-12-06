@@ -48,7 +48,7 @@ function Action({ href, children, className, tone = "carbon" }: { href: string; 
       rel={external ? "noreferrer" : undefined}
       whileHover={{ y: -2 }}
       whileTap={{ scale: 0.96 }}
-      className={cx("inline-flex h-14 items-center justify-center px-7 text-[17px] font-semibold transition-colors", tone === "carbon" ? "bg-carbon text-white hover:bg-carbon-deep" : "bg-white text-ink hover:bg-carbon-soft", className)}
+      className={cx("inline-flex min-h-14 items-center justify-center px-7 py-3 text-center text-[17px] font-semibold leading-tight transition-colors", tone === "carbon" ? "bg-carbon text-white hover:bg-carbon-deep" : "bg-white text-ink hover:bg-carbon-soft", className)}
     >
       {children}
     </motion.a>
@@ -70,7 +70,7 @@ function Header({ chapter }: { chapter: Chapter }) {
           <a href="#precio" className="hidden md:block px-3 py-2 opacity-85 hover:opacity-100">Precio</a>
           <a href="#preguntas" className="hidden md:block px-3 py-2 opacity-85 hover:opacity-100">Preguntas</a>
           <LoginMenu />
-          <a href={ASK} target={SALES ? "_blank" : undefined} rel="noreferrer" className={cx("inline-flex h-11 items-center whitespace-nowrap px-3 sm:ml-1 sm:px-5 active:scale-95", c.action)}>
+          <a href={ASK} target={SALES ? "_blank" : undefined} rel="noreferrer" className={cx("inline-flex min-h-11 items-center whitespace-nowrap px-3 sm:ml-1 sm:px-5 active:scale-95 py-2 leading-tight text-center", c.action)}>
             <span className="sm:hidden">{SALES ? "WhatsApp" : "Ejemplo"}</span>
             <span className="hidden sm:inline">{ASK_LABEL}</span>
           </a>
@@ -297,7 +297,7 @@ function TryName() {
                     setName(ex);
                     input.current?.focus();
                   }}
-                  className={cx("h-11 px-4 rounded-xl text-[16px] font-semibold transition-colors", name === ex ? "bg-ink text-white" : "bg-[#e9edf5] hover:bg-[#dde3f0]")}
+                  className={cx("min-h-11 px-4 py-2 rounded-xl text-center text-[16px] font-semibold leading-tight transition-colors", name === ex ? "bg-ink text-white" : "bg-[#e9edf5] hover:bg-[#dde3f0]")}
                 >
                   {ex}
                 </motion.button>
@@ -372,7 +372,7 @@ function ScreenPage() {
               <li key={n} className="flex justify-between gap-2 py-1.5"><span>{n}</span><b className="whitespace-nowrap tabular-nums">{p}</b></li>
             ))}
           </ul>
-          <span className="mt-4 grid h-10 place-items-center rounded-xl bg-carbon font-semibold text-white">Reservar cita</span>
+          <span className="mt-4 grid min-h-10 place-items-center rounded-xl bg-carbon px-2 py-2 text-center font-semibold leading-tight text-white">Reservar cita</span>
         </div>
       </Phone>
       <div className="hidden xl:flex w-[230px] flex-col gap-2 pb-10 text-[14px]">
@@ -406,8 +406,8 @@ function ScreenDeposits() {
             <>
               <p className="mt-1 text-[13px] font-semibold text-wait">El horario se libera en 38 min si no lo apruebas</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" onClick={() => setOk(true)} className="h-9 rounded-xl bg-carbon px-3 font-semibold text-white hover:bg-carbon-deep">Pago recibido: confirmar cita</button>
-                <span className="hidden sm:grid h-9 place-items-center rounded-xl bg-caries-soft px-3 font-semibold text-caries">No llegó</span>
+                <button type="button" onClick={() => setOk(true)} className="min-h-9 rounded-xl bg-carbon px-3 font-semibold text-white hover:bg-carbon-deep py-2 leading-tight text-center">Pago recibido: confirmar cita</button>
+                <span className="hidden sm:grid min-h-9 place-items-center rounded-xl bg-caries-soft px-3 py-1.5 text-center font-semibold leading-tight text-caries">No llegó</span>
               </div>
             </>
           )}
@@ -443,7 +443,7 @@ function ScreenChart() {
             ))}
           </ul>
           <p className="mt-1 flex justify-between border-t-2 border-ink pt-1.5 font-bold"><span>Total</span><span className="tabular-nums">{soles(budgetTotal(lines))}</span></p>
-          <span className="mt-3 grid h-9 place-items-center rounded-xl bg-wa font-semibold text-white">Enviar por WhatsApp</span>
+          <span className="mt-3 grid min-h-9 place-items-center rounded-xl bg-wa px-2 py-1.5 text-center font-semibold leading-tight text-white">Enviar por WhatsApp</span>
         </div>
       </div>
     </PanelFrame>

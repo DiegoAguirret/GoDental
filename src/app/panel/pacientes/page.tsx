@@ -82,7 +82,7 @@ export default function PacientesPage() {
         <Input className="sm:max-w-md" placeholder="Buscar por nombre, DNI o celular" maxLength={MAX.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar paciente" />
         <div className="flex gap-2" role="tablist" aria-label="Mostrar">
           {([["todos", "Todos", rows.length], ["deben", "Con saldo", owing.length]] as const).map(([id, label, n]) => (
-            <button key={id} role="tab" aria-selected={show === id} onClick={() => setShow(id)} className={cx("inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold", show === id ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-ink/40")}>
+            <button key={id} role="tab" aria-selected={show === id} onClick={() => setShow(id)} className={cx("inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold py-2 leading-tight text-center", show === id ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-ink/40")}>
               {label} <span className={cx("tabular-nums", show === id ? "text-white/70" : "text-ink-soft")}>{n}</span>
             </button>
           ))}

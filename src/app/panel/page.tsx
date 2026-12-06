@@ -120,7 +120,7 @@ export default function AgendaPage() {
               key={v}
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={cx("h-9 rounded-lg px-4 text-[15px] font-semibold", view === v ? "bg-ink text-white" : "text-ink-soft hover:text-ink")}
+              className={cx("min-h-9 rounded-lg px-4 text-[15px] font-semibold py-2 leading-tight text-center", view === v ? "bg-ink text-white" : "text-ink-soft hover:text-ink")}
             >
               {v === "dia" ? "Día" : "Semana"}
             </button>
@@ -217,13 +217,13 @@ export default function AgendaPage() {
                     {failed === a.id && <p role="alert" className="mt-2 text-sm font-semibold text-caries">No se pudo guardar la llegada. Revisa tu conexión e inténtalo otra vez.</p>}
                   </div>
                   <div className="flex flex-wrap sm:flex-col gap-2 sm:items-end">
-                    {a.status === "por_verificar" && <Link href="/panel/adelantos" className="h-9 px-3 rounded-lg bg-wait-soft text-wait font-semibold text-sm grid place-items-center">Revisar adelanto</Link>}
+                    {a.status === "por_verificar" && <Link href="/panel/adelantos" className="min-h-9 px-3 rounded-lg bg-wait-soft text-wait font-semibold text-sm grid place-items-center py-2 leading-tight text-center">Revisar adelanto</Link>}
                     {isToday && ACTIVE.includes(a.status) && !a.arrivedAt && (
                       <Button size="sm" variant="ghost" onClick={() => arrive(a, new Date().toISOString())} aria-label={`Llegó a la sala el paciente de las ${fmtTime(a.start)}`}>Llegó</Button>
                     )}
                     {a.status === "reservada" && !past && !a.arrivedAt && (
                       <>
-                        <a href={reminder(a)} target="_blank" rel="noreferrer" className="h-9 px-3 rounded-lg bg-wa text-white font-semibold text-sm grid place-items-center">Enviar recordatorio</a>
+                        <a href={reminder(a)} target="_blank" rel="noreferrer" className="min-h-9 px-3 rounded-lg bg-wa text-white font-semibold text-sm grid place-items-center py-2 leading-tight text-center">Enviar recordatorio</a>
                         <Button size="sm" variant="soft" onClick={() => appointmentsApi.setStatus(a.id, "confirmada")}>Marcar confirmada</Button>
                       </>
                     )}
@@ -374,7 +374,7 @@ function FilterChip({ on, onClick, count, dentist, children }: { on: boolean; on
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className={cx("inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold", on ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-ink/40")}
+      className={cx("inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold py-2 leading-tight text-center", on ? "border-ink bg-ink text-white" : "border-line bg-paper hover:border-ink/40")}
     >
       {dentist ? <DentistTag dentist={dentist} /> : children}
       <span className={cx("tabular-nums", on ? "text-white/70" : "text-ink-soft")}>{count}</span>

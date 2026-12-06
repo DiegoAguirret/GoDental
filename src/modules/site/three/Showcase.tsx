@@ -52,7 +52,7 @@ export const useAuto3D = () => useSyncExternalStore(noop, autoLoad3D, () => fals
 // Botón para abrir el 3D cuando no se carga solo.
 export function View3DButton({ onClick, className }: { onClick: () => void; className?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cx("inline-flex h-10 items-center gap-2 rounded-full bg-white/12 px-4 text-[14px] font-semibold text-white hover:bg-white/20", className)}>
+    <button type="button" onClick={onClick} className={cx("inline-flex min-h-10 items-center gap-2 rounded-full bg-white/12 px-4 text-[14px] font-semibold text-white hover:bg-white/20 py-2 leading-tight text-center", className)}>
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z" /><path d="M12 22V12M21 7l-9 5-9-5" /></svg>
       Ver en 3D
     </button>
@@ -166,9 +166,9 @@ export function TreatmentExplainer({ services, canBook, onBook, askLink }: { ser
             <h2 id="tratamientos-titulo" className="text-[clamp(2rem,3.6vw,3.2rem)] font-extrabold leading-[1.05]">Conoce tu tratamiento</h2>
             <p className="mt-3 max-w-[48ch] text-[17px] text-white/75">{topic.intro} Elige un paso y el modelo te lo muestra.</p>
           </div>
-          <div className="inline-flex rounded-xl bg-white/10 p-1" role="tablist" aria-label="Tema">
+          <div className="grid w-full grid-cols-2 rounded-xl bg-white/10 p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Tema">
             {TOPICS.map((t, i) => (
-              <button key={t.id} type="button" role="tab" aria-selected={i === topicIdx} onClick={() => pickTopic(i)} className={cx("relative h-10 rounded-lg px-4 text-[15px] font-semibold transition-colors", i === topicIdx ? "text-ink" : "text-white/80 hover:text-white")}>
+              <button key={t.id} type="button" role="tab" aria-selected={i === topicIdx} onClick={() => pickTopic(i)} className={cx("relative min-h-10 rounded-lg px-4 text-[15px] font-semibold transition-colors py-2 leading-tight text-center", i === topicIdx ? "text-ink" : "text-white/80 hover:text-white")}>
                 {i === topicIdx && <motion.span layoutId="tema-activo" className="absolute inset-0 rounded-lg bg-white" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
                 <span className="relative">{t.label}</span>
               </button>
@@ -231,7 +231,7 @@ export function TreatmentExplainer({ services, canBook, onBook, askLink }: { ser
                     {service.name} · <b>{priceLabel(service)}</b>
                   </p>
                   {canBook && (
-                    <button type="button" onClick={() => onBook(service)} className="h-11 rounded-xl bg-white px-5 font-semibold text-ink hover:bg-enamel">
+                    <button type="button" onClick={() => onBook(service)} className="min-h-11 rounded-xl bg-white px-5 font-semibold text-ink hover:bg-enamel py-2 leading-tight text-center">
                       Reservar
                     </button>
                   )}
@@ -239,7 +239,7 @@ export function TreatmentExplainer({ services, canBook, onBook, askLink }: { ser
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-[17px] text-white/80">¿No sabes si es tu caso?</p>
-                  <a target="_blank" rel="noreferrer" href={askLink} className="inline-flex h-11 items-center rounded-xl bg-white px-5 font-semibold text-ink hover:bg-enamel">
+                  <a target="_blank" rel="noreferrer" href={askLink} className="inline-flex min-h-11 items-center rounded-xl bg-white px-5 font-semibold text-ink hover:bg-enamel py-2 leading-tight text-center">
                     Preguntar al doctor
                   </a>
                 </div>

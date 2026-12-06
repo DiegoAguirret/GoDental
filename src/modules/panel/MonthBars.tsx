@@ -51,16 +51,19 @@ export function MonthBars({ data, format, onPick }: { data: Bar[]; format: (n: n
           </span>
         ))}
       </div>
-      <table className="sr-only">
-        <tbody>
-          {data.map((d) => (
-            <tr key={d.key}>
-              <th scope="row">{d.long}</th>
-              <td>{format(d.value)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* La tabla va dentro de un div oculto: una tabla no se encoge a 1 px y alargaba la página (y la barra lateral se quedaba corta). */}
+      <div className="sr-only">
+        <table>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.key}>
+                <th scope="row">{d.long}</th>
+                <td>{format(d.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

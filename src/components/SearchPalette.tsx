@@ -32,7 +32,7 @@ export function SearchButton({ onClick, label = "Buscar", className, dark }: { o
       onClick={onClick}
       aria-label={label}
       className={cx(
-        "group inline-flex h-11 items-center gap-2.5 rounded-xl px-3 text-[15px] transition-colors",
+        "group inline-flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-[15px] transition-colors py-2 leading-tight text-center",
         dark ? "bg-white/10 text-white/85 hover:bg-white/15" : "border border-line bg-paper text-ink-soft hover:border-ink/25 hover:text-ink",
         className,
       )}

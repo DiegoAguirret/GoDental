@@ -132,7 +132,7 @@ function Dashboard({ clinic, creds, onLogout }: { clinic: Clinic; creds: Creds; 
                 <div className="mt-2"><StatusPill status={a.status} /></div>
               </div>
               <div className="flex gap-2">
-                <a className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={waLink(clinic.whatsappClinic, rescheduleMessage({ firstName: patient.firstName, lastName: patient.lastName, dni: patient.dni, service: sv(a.serviceId), start: a.start }))}>Reprogramar</a>
+                <a className="min-h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5 py-2 leading-tight text-center" target="_blank" rel="noreferrer" href={waLink(clinic.whatsappClinic, rescheduleMessage({ firstName: patient.firstName, lastName: patient.lastName, dni: patient.dni, service: sv(a.serviceId), start: a.start }))}>Reprogramar</a>
                 {["reservada", "confirmada"].includes(a.status) && <Button variant="danger" onClick={() => confirm("¿Cancelar esta cita?") && data.portalCancel(clinic.slug, creds.dni, creds.code, a.id)}>Cancelar</Button>}
               </div>
             </li>

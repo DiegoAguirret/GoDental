@@ -131,7 +131,7 @@ export default function AgendaPage() {
         <Button variant="ghost" onClick={() => move(1)} aria-label={view === "semana" ? "Semana siguiente" : "Día siguiente"}>›</Button>
       </PageHeader>
 
-      <div className={cx("mt-6 grid items-start gap-8", view === "dia" && "xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]")}>
+      <div className={cx("mt-6 grid items-start gap-8", view === "dia" && "xl:grid-cols-[minmax(0,1fr)_340px]")}>
         <div className="min-w-0">
           {view === "dia" && (isToday || isTomorrow) && appts && (
             <RemindTomorrow clinic={clinic} appts={appts} patient={p} service={s} dentist={dn} />

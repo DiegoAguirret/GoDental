@@ -124,7 +124,7 @@ export function Dental3D({ chart = {}, interaction = "tooth", onPick, onHover, s
   };
 
   const btn = (active: boolean) =>
-    cx("h-9 px-3 text-[14px] font-semibold transition-colors", active ? (dark ? "bg-white text-ink" : "bg-ink text-white") : dark ? "text-white/80 hover:bg-white/10" : "text-ink hover:bg-ink/5");
+    cx("min-h-9 px-3 py-1.5 text-center text-[14px] font-semibold leading-tight transition-colors", active ? (dark ? "bg-white text-ink" : "bg-ink text-white") : dark ? "text-white/80 hover:bg-white/10" : "text-ink hover:bg-ink/5");
   const bar = cx("inline-flex rounded-xl p-1", dark ? "bg-white/10" : "bg-paper border border-line");
   const info = hovered ?? (selected ? { n: selected, s: null } : null);
 

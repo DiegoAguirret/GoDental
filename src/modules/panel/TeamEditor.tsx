@@ -67,7 +67,7 @@ export function TeamEditor({ clinic }: { clinic: Clinic }) {
                 </p>
               </div>
               {m.pending && (
-                <a className="h-9 px-3 rounded-xl border border-line text-sm font-semibold grid place-items-center hover:bg-ink/5" target="_blank" rel="noreferrer" href={waLink("", inviteMessage(clinic, m.email, m.role))}>
+                <a className="min-h-9 px-3 rounded-xl border border-line text-sm font-semibold grid place-items-center hover:bg-ink/5 py-2 leading-tight text-center" target="_blank" rel="noreferrer" href={waLink("", inviteMessage(clinic, m.email, m.role))}>
                   Reenviar por WhatsApp
                 </a>
               )}

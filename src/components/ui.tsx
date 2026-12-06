@@ -14,10 +14,10 @@ export function Button({ variant = "primary", size = "md", className, ...p }: Bt
     <button
       {...p}
       className={cx(
-        "inline-flex items-center justify-center gap-2 font-semibold transition-[background-color,transform] active:translate-y-px disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer",
-        size === "lg" && "h-13 px-6 rounded-xl text-lg",
-        size === "md" && "h-11 px-4 rounded-xl",
-        size === "sm" && "h-9 px-3 rounded-xl text-sm",
+        "inline-flex items-center justify-center gap-2 text-center leading-tight font-semibold transition-[background-color,transform] active:translate-y-px disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer",
+        size === "lg" && "min-h-13 px-6 py-2 rounded-xl text-lg",
+        size === "md" && "min-h-11 px-4 py-2 rounded-xl",
+        size === "sm" && "min-h-9 px-3 py-1.5 rounded-xl text-sm",
         variant === "primary" && "bg-carbon text-white hover:bg-carbon-deep",
         variant === "soft" && "bg-carbon-soft text-carbon hover:bg-[#d6ddfb]",
         variant === "ghost" && "bg-transparent text-ink hover:bg-ink/5 border border-line",
@@ -35,7 +35,7 @@ export function LinkButton({ href, children, className, variant = "primary" }: {
       target={href.startsWith("http") ? "_blank" : undefined}
       rel="noreferrer"
       className={cx(
-        "inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl font-semibold transition-colors active:translate-y-px",
+        "inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl font-semibold transition-colors active:translate-y-px py-2 leading-tight text-center",
         variant === "primary" && "bg-carbon text-white hover:bg-carbon-deep",
         variant === "ghost" && "border border-line hover:bg-ink/5",
         variant === "whatsapp" && "bg-wa text-white hover:bg-wa-deep",

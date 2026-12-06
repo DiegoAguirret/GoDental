@@ -97,7 +97,7 @@ export default function SeguimientoPage() {
 
       <nav className="-mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Ir a la lista">
         {sections.map((s) => (
-          <a key={s.id} href={`#${s.id}`} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-paper px-4 text-[15px] font-semibold hover:border-ink/40">
+          <a key={s.id} href={`#${s.id}`} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-paper px-4 text-[15px] font-semibold hover:border-ink/40 py-2 leading-tight text-center">
             {s.title} <span className="tabular-nums text-ink-soft">{s.rows.length}</span>
           </a>
         ))}
@@ -129,7 +129,7 @@ export default function SeguimientoPage() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => contacted(p)}
-                      className={cx("grid h-10 shrink-0 place-items-center rounded-xl px-4 text-sm font-semibold", recent ? "border border-line text-ink hover:bg-ink/5" : "bg-wa text-white hover:bg-wa-deep")}
+                      className={cx("grid min-h-10 shrink-0 place-items-center rounded-xl px-4 text-sm font-semibold py-2 leading-tight text-center", recent ? "border border-line text-ink hover:bg-ink/5" : "bg-wa text-white hover:bg-wa-deep")}
                       aria-label={`${recent ? "Escribir otra vez" : "Escribir por WhatsApp"} a ${fullName(p)}`}
                     >
                       {recent ? "Escribir otra vez" : "Escribir por WhatsApp"}

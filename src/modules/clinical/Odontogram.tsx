@@ -167,14 +167,14 @@ export function Odontogram({ chart, onChange, readOnly, compact }: Props) {
           <div className="flex flex-wrap gap-2">
           <div className="inline-flex rounded-xl border border-line p-1 bg-paper" role="radiogroup" aria-label="Vista del odontograma">
             {(["3d", "ficha"] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={cx("px-3 h-9 rounded-lg text-sm font-semibold", mode === m ? "bg-ink text-white" : "hover:bg-ink/5")}>
+              <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={cx("px-3 min-h-9 rounded-lg text-sm font-semibold py-2 leading-tight text-center", mode === m ? "bg-ink text-white" : "hover:bg-ink/5")}>
                 {m === "3d" ? "Modelo 3D" : "Ficha"}
               </button>
             ))}
           </div>
           <div className="inline-flex rounded-xl border border-line p-1 bg-paper" role="radiogroup" aria-label="Dentición">
             {(["adulto", "mixta", "nino"] as const).map((d) => (
-              <button key={d} role="radio" aria-checked={dentition === d} onClick={() => setDentition(d)} className={cx("px-3 h-9 rounded-lg text-sm font-semibold capitalize", dentition === d ? "bg-ink text-white" : "hover:bg-ink/5")}>
+              <button key={d} role="radio" aria-checked={dentition === d} onClick={() => setDentition(d)} className={cx("px-3 min-h-9 rounded-lg text-sm font-semibold capitalize py-2 leading-tight text-center", dentition === d ? "bg-ink text-white" : "hover:bg-ink/5")}>
                 {d === "nino" ? "Niño" : d}
               </button>
             ))}
@@ -195,7 +195,7 @@ export function Odontogram({ chart, onChange, readOnly, compact }: Props) {
               aria-checked={tool === t.id}
               onClick={() => setTool(t.id)}
               className={cx(
-                "h-9 px-3 rounded-full border text-sm font-semibold flex items-center gap-2 transition-colors",
+                "min-h-9 px-3 rounded-full border text-sm font-semibold flex items-center gap-2 transition-colors py-2 leading-tight text-center",
                 tool === t.id ? (t.color === "caries" ? "bg-caries text-white border-caries" : t.color === "carbon" ? "bg-carbon text-white border-carbon" : "bg-ink text-white border-ink") : "border-line bg-paper hover:border-ink/40",
               )}
             >

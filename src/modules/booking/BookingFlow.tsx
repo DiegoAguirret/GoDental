@@ -231,7 +231,7 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
                           setStart(t);
                           setStep("datos");
                         }}
-                        className={cx("h-12 rounded-xl border font-semibold", start?.getTime() === t.getTime() ? "bg-carbon text-white border-carbon" : "border-line hover:border-carbon hover:text-carbon")}
+                        className={cx("min-h-12 rounded-xl border font-semibold py-2 leading-tight text-center", start?.getTime() === t.getTime() ? "bg-carbon text-white border-carbon" : "border-line hover:border-carbon hover:text-carbon")}
                       >
                         {fmtTime(t.toISOString())}
                       </button>
@@ -295,7 +295,7 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
                   <p className="text-[15px] text-ink-soft">{clinic.depositPolicy}</p>
                   <div className="flex gap-2" role="radiogroup" aria-label="Medio de pago">
                     {(["yape", "plin"] as const).map((m) => (
-                      <button key={m} role="radio" aria-checked={dep.method === m} onClick={() => setDep({ ...dep, method: m })} className={cx("flex-1 h-11 rounded-xl border font-semibold capitalize", dep.method === m ? "border-carbon bg-carbon-soft text-carbon" : "border-line")}>
+                      <button key={m} role="radio" aria-checked={dep.method === m} onClick={() => setDep({ ...dep, method: m })} className={cx("flex-1 min-h-11 rounded-xl border font-semibold capitalize py-2 leading-tight text-center", dep.method === m ? "border-carbon bg-carbon-soft text-carbon" : "border-line")}>
                         {m}
                       </button>
                     ))}
@@ -344,7 +344,7 @@ export function BookingFlow({ clinic, initialService, initialStart, initialDenti
                   </p>
                   <div className="mt-6 flex flex-col gap-3">
                     <a
-                      className="h-12 rounded-xl bg-wa text-white font-semibold grid place-items-center"
+                      className="min-h-12 rounded-xl bg-wa text-white font-semibold grid place-items-center py-2 leading-tight text-center"
                       target="_blank"
                       rel="noreferrer"
                       href={waLink(clinic.whatsappClinic, bookedNoticeMessage({ firstName: form.firstName.trim(), lastName: form.lastName.trim(), dni: form.dni, service: service.name, dentist: dentists.find((x) => x.id === result?.dentistId)?.name, start: start.toISOString(), deposit: result?.needsDeposit ? { method: dep.method, operation: dep.op.trim() } : undefined }))}

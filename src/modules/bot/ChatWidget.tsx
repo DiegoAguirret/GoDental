@@ -127,11 +127,11 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
                   <p className={cx("max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-[15.5px]", m.from === "user" ? "bg-carbon text-white rounded-br-md" : "bg-enamel border border-line rounded-bl-md")}>{m.text}</p>
                   {m.actions?.map((a, i) =>
                     a.type === "booking" ? (
-                      <button key={i} onClick={onBooking} className="mt-1.5 rounded-xl bg-carbon text-white px-4 h-10 font-semibold">
+                      <button key={i} onClick={onBooking} className="mt-1.5 rounded-xl bg-carbon text-white px-4 min-h-10 font-semibold py-2 leading-tight text-center">
                         Abrir reserva
                       </button>
                     ) : (
-                      <a key={i} href={a.url} target={a.url.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="mt-1.5 rounded-xl border border-carbon text-carbon px-4 h-10 font-semibold inline-flex items-center">
+                      <a key={i} href={a.url} target={a.url.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="mt-1.5 rounded-xl border border-carbon text-carbon px-4 min-h-10 font-semibold inline-flex items-center py-2 leading-tight text-center">
                         {a.label}
                       </a>
                     ),
@@ -178,7 +178,7 @@ export function ChatWidget({ clinic, onBooking }: { clinic: Clinic; onBooking: (
                   className="flex-1 h-11 rounded-xl border border-line px-3 outline-none focus:border-carbon"
                   aria-label={state.stage === "ask_dni" ? "Tu DNI" : "Tu código de paciente"}
                 />
-                <button className="h-11 px-4 rounded-xl bg-carbon text-white font-semibold">Enviar</button>
+                <button className="min-h-11 px-4 rounded-xl bg-carbon text-white font-semibold py-2 leading-tight text-center">Enviar</button>
               </form>
             </div>
             )}

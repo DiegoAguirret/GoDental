@@ -441,7 +441,7 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
       <div className="px-5 py-5 space-y-7">
         <div className="flex gap-2">
           <Button className="flex-1" onClick={onOpen}>Abrir su panel</Button>
-          <a href={`/c/${c.slug}`} target="_blank" rel="noreferrer" className="h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5">Ver página</a>
+          <a href={`/c/${c.slug}`} target="_blank" rel="noreferrer" className="min-h-11 px-4 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5 py-2 leading-tight text-center">Ver página</a>
         </div>
 
         <dl className="grid grid-cols-3 rounded-[6px] border border-line [&>div]:p-3 [&>div+div]:border-l [&>div+div]:border-line">
@@ -459,7 +459,7 @@ function ClinicDetail({ row: r, onClose, onOpen }: { row: Row; onClose: () => vo
         <Section title="Plan">
           <div className="inline-flex rounded-[6px] border border-line p-1" role="radiogroup" aria-label={`Plan de ${c.name}`}>
             {(["gratis", "pro"] as const).map((p) => (
-              <button key={p} role="radio" aria-checked={c.plan === p} onClick={() => setPlan(p)} className={cx("h-9 px-4 rounded-xl font-semibold", c.plan === p ? "bg-ink text-white" : "hover:bg-ink/5")}>
+              <button key={p} role="radio" aria-checked={c.plan === p} onClick={() => setPlan(p)} className={cx("min-h-9 px-4 rounded-xl font-semibold py-2 leading-tight text-center", c.plan === p ? "bg-ink text-white" : "hover:bg-ink/5")}>
                 {p === "pro" ? "Pro" : "Gratis"}
               </button>
             ))}

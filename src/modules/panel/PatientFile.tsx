@@ -18,7 +18,7 @@ import { budgetMessage, greetPatientMessage, portalAccessMessage } from "@/modul
 // Hoja para imprimir o guardar en PDF (PrintSheet), en otra pestaña: la ficha queda como estaba.
 const printHref = (patientId: string, slug: string, q: Record<string, string>) =>
   `/panel/pacientes/${patientId}/imprimir?${new URLSearchParams({ ...q, c: slug })}`;
-const PRINT_BTN = "inline-flex h-9 items-center rounded-xl border border-line px-3 text-sm font-semibold hover:bg-ink/5";
+const PRINT_BTN = "inline-flex min-h-9 items-center rounded-xl border border-line px-3 py-1.5 text-center text-sm font-semibold leading-tight hover:bg-ink/5";
 
 type Tab = "odontograma" | "atenciones" | "archivos" | "datos";
 const TABS: { id: Tab; label: string }[] = [
@@ -65,7 +65,7 @@ export function PatientFile({ params }: { params: Promise<{ id: string }> }) {
             </p>
           )}
         </div>
-        <a className="h-11 px-4 rounded-xl bg-wa text-white font-semibold grid place-items-center" href={waLink(patient.phone, greetPatientMessage(patient.firstName, clinic.name))} target="_blank" rel="noreferrer">WhatsApp</a>
+        <a className="min-h-11 px-4 rounded-xl bg-wa text-white font-semibold grid place-items-center py-2 leading-tight text-center" href={waLink(patient.phone, greetPatientMessage(patient.firstName, clinic.name))} target="_blank" rel="noreferrer">WhatsApp</a>
       </div>
       {patient.allergies && <p className="mt-4 rounded-xl bg-caries-soft text-caries px-4 py-2.5 font-semibold">Alergia: {patient.allergies}</p>}
 
@@ -242,10 +242,10 @@ function Budget({ patient, chart }: { patient: Patient; chart: ChartState }) {
             <span className="font-display text-2xl tabular-nums">{soles(budgetTotal(lines))}</span>
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <a className="h-11 rounded-xl bg-wa text-white font-semibold grid place-items-center hover:bg-wa-deep" href={waLink(patient.phone, budgetMessage(patient.firstName, clinic.name, lines, budgetTotal(lines)))} target="_blank" rel="noreferrer">
+            <a className="min-h-11 rounded-xl bg-wa text-white font-semibold grid place-items-center hover:bg-wa-deep py-2 leading-tight text-center" href={waLink(patient.phone, budgetMessage(patient.firstName, clinic.name, lines, budgetTotal(lines)))} target="_blank" rel="noreferrer">
               Enviar por WhatsApp
             </a>
-            <a className="h-11 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5" href={printHref(patient.id, clinic.slug, { doc: "presupuesto", piezas: budgetKey(chart) })} target="_blank" rel="noreferrer">
+            <a className="min-h-11 rounded-xl border border-line font-semibold grid place-items-center hover:bg-ink/5 py-2 leading-tight text-center" href={printHref(patient.id, clinic.slug, { doc: "presupuesto", piezas: budgetKey(chart) })} target="_blank" rel="noreferrer">
               Imprimir / PDF
             </a>
           </div>
@@ -285,7 +285,7 @@ function FilesTab({ patient, files }: { patient: Patient; files: ClinicalFile[] 
           <input type="checkbox" className="h-5 w-5 accent-carbon" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
           El paciente puede verlo en su cuenta
         </label>
-        <label className="h-12 px-5 rounded-xl bg-carbon text-white font-semibold grid place-items-center cursor-pointer">
+        <label className="min-h-12 px-5 py-2 rounded-xl bg-carbon text-white font-semibold grid place-items-center text-center leading-tight cursor-pointer">
           {busy ? "Subiendo…" : "Subir archivo"}
           <input type="file" className="sr-only" multiple accept="image/*,application/pdf" onChange={(e) => upload(e.target.files)} />
         </label>

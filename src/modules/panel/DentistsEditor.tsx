@@ -123,7 +123,7 @@ function DentistRow({ d, clinic, services, isNew, onClose }: { d: Dentist; clini
           <p className="truncate text-[15px] text-ink-soft">{f.active ? f.specialty || "Sin especialidad" : "Ya no atiende"}</p>
         </div>
         <div className="flex gap-2">
-          <label className={cx("grid h-9 cursor-pointer place-items-center rounded-xl border border-line px-3 text-sm font-semibold hover:bg-ink/5", photoBusy && "opacity-60")}>
+          <label className={cx("grid min-h-9 cursor-pointer place-items-center rounded-xl border border-line px-3 py-1.5 text-center text-sm font-semibold leading-tight hover:bg-ink/5", photoBusy && "opacity-60")}>
             {photoBusy ? "Subiendo…" : f.photo ? "Cambiar foto" : "Subir foto"}
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={photoBusy} onChange={(e) => uploadPhoto(e.currentTarget)} />
           </label>

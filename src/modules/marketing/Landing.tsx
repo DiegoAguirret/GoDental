@@ -138,37 +138,40 @@ const HERO_MARKS: Record<string, ToothMark> = { "16": "restauracion", "26": "res
 
 function Hero() {
   return (
-    <section id="inicio" data-chapter="paper" className="bg-enamel lg:min-h-[100svh] grid grid-cols-1 lg:grid-cols-12">
-      <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-8 lg:pl-[max(2rem,calc((100vw-1376px)/2))] lg:pr-12 pt-28 pb-12 lg:py-24">
-        <Reveal now>
-          <h1 className="font-display font-extrabold text-ink leading-[0.9] tracking-[-0.045em] text-[clamp(46px,12vw,140px)] lg:text-[clamp(56px,5.6vw,104px)]">
-            Tu consultorio,
-            <br />
-            en línea.
-          </h1>
-        </Reveal>
-        <Reveal now i={1}>
-          <p className="mt-8 max-w-[44ch] text-[17px] lg:text-[20px] leading-snug">
-            GoDental es la página web, la agenda y la historia clínica de tu consultorio dental. Tus pacientes ven tus precios, reservan y yapean el adelanto; tú lo ves todo en un panel.
-          </p>
-        </Reveal>
-        <Reveal now i={2} className="mt-10">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-x-7 gap-y-4">
-            {SALES && (
-              <Action href={ASK}>
-                <span className="sm:hidden">Quiero GoDental</span>
-                <span className="hidden sm:inline">Quiero GoDental para mi consultorio</span>
-              </Action>
-            )}
-            <a href={EXAMPLE} className={cx("group inline-flex items-center justify-center gap-2 font-semibold", SALES ? "text-carbon hover:text-carbon-deep" : "h-14 px-7 bg-carbon text-white hover:bg-carbon-deep transition-colors")}>
-              Ver cómo la ven tus pacientes
-              <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
-            </a>
-          </div>
-          <p className="mt-4 text-[15px] text-ink-soft">Gratis · Sin tarjeta · Sin contrato</p>
-        </Reveal>
+    // Texto y modelo comparten el ancho centrado de la página: el modelo va en una tarjeta, no hasta el borde.
+    <section id="inicio" data-chapter="paper" className="bg-enamel px-5 sm:px-8">
+      <div className="mx-auto grid w-full max-w-[1376px] grid-cols-1 items-center gap-10 pt-28 pb-12 lg:min-h-[100svh] lg:grid-cols-12 lg:gap-12 lg:py-24">
+        <div className="lg:col-span-6 flex flex-col justify-center">
+          <Reveal now>
+            <h1 className="font-display font-extrabold text-ink leading-[0.9] tracking-[-0.045em] text-[clamp(46px,12vw,140px)] lg:text-[clamp(56px,5.6vw,104px)]">
+              Tu consultorio,
+              <br />
+              en línea.
+            </h1>
+          </Reveal>
+          <Reveal now i={1}>
+            <p className="mt-8 max-w-[44ch] text-[17px] lg:text-[20px] leading-snug">
+              GoDental es la página web, la agenda y la historia clínica de tu consultorio dental. Tus pacientes ven tus precios, reservan y yapean el adelanto; tú lo ves todo en un panel.
+            </p>
+          </Reveal>
+          <Reveal now i={2} className="mt-10">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-x-7 gap-y-4">
+              {SALES && (
+                <Action href={ASK}>
+                  <span className="sm:hidden">Quiero GoDental</span>
+                  <span className="hidden sm:inline">Quiero GoDental para mi consultorio</span>
+                </Action>
+              )}
+              <a href={EXAMPLE} className={cx("group inline-flex items-center justify-center gap-2 font-semibold", SALES ? "text-carbon hover:text-carbon-deep" : "h-14 px-7 bg-carbon text-white hover:bg-carbon-deep transition-colors")}>
+                Ver cómo la ven tus pacientes
+                <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
+              </a>
+            </div>
+            <p className="mt-4 text-[15px] text-ink-soft">Gratis · Sin tarjeta · Sin contrato</p>
+          </Reveal>
+        </div>
+        <HeroModel />
       </div>
-      <HeroModel />
     </section>
   );
 }
@@ -181,7 +184,7 @@ function HeroModel() {
   const done = Object.values(marks).filter((m) => m === "restauracion").length;
   const shown = lines.slice(0, 3);
   return (
-    <div className="lg:col-span-6 bg-night flex flex-col px-5 sm:px-8 pt-6 lg:pt-24 pb-6 lg:pb-10">
+    <div className="lg:col-span-6 bg-night rounded-[28px] flex flex-col p-5 sm:p-8 lg:h-[min(760px,calc(100svh-192px))]">
       <Arch3D
         view="mordida"
         controls={false}
@@ -727,22 +730,22 @@ function Questions() {
   );
 }
 
-// ---------- 7. Cierre y pie, en negativo ----------
+// ---------- 7. Cierre en azul y pie en negro: dos bandas que no se confunden ----------
 
 function Close() {
   return (
-    <section data-chapter="night" className="bg-ink text-white px-5 sm:px-8 min-h-[86svh] flex flex-col justify-between pt-[clamp(120px,12vw,180px)] pb-10" aria-labelledby="cierre">
+    <section data-chapter="blue" className="bg-carbon text-white px-5 sm:px-8 py-[clamp(88px,9vw,140px)]" aria-labelledby="cierre">
       <div className="mx-auto max-w-[1376px] w-full">
         <Reveal>
           <h2 id="cierre" className="text-[clamp(42px,10vw,160px)] font-extrabold leading-[0.9] tracking-[-0.05em] max-w-[12ch]">Abierto, aunque cierres.</h2>
         </Reveal>
       </div>
-      <div className="mx-auto max-w-[1376px] w-full mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+      <div className="mx-auto max-w-[1376px] w-full mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
         <Reveal className="lg:col-span-5">
           <p className="text-[20px] leading-snug max-w-[36ch]">Tus pacientes ven tus precios y reservan a cualquier hora. Tú confirmas cuando abres.</p>
         </Reveal>
         <Reveal i={1} className="lg:col-start-10 lg:col-span-3 lg:justify-self-end w-full lg:w-auto">
-          <Action href={ASK} className="w-full lg:w-auto">{ASK_LABEL}</Action>
+          <Action href={ASK} tone="white" className="w-full lg:w-auto">{ASK_LABEL}</Action>
         </Reveal>
       </div>
     </section>

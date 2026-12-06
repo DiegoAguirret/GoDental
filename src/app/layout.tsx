@@ -14,7 +14,7 @@ export const instant = false;
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: { default: "GoDental — la web y el panel de tu consultorio dental", template: "%s · GoDental" },
-  description: "Página web con precios, reservas con adelanto por Yape o Plin, asistente por WhatsApp, historia clínica y odontograma para consultorios dentales en Perú.",
+  description: "Página web con precios, reservas con adelanto por Yape, Plin o transferencia, asistente por WhatsApp, historia clínica y odontograma para consultorios dentales en Perú.",
   applicationName: "GoDental",
   openGraph: { type: "website", locale: "es_PE", siteName: "GoDental" },
 };

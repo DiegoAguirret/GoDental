@@ -17,6 +17,7 @@ import Link from "next/link";
 import { ClinicLogo, LogoMark } from "@/components/ClinicLogo";
 import { cap, clinicAddress, phoneLabel } from "@/core/format";
 import { SOCIAL_LABEL, SOCIAL_NETWORKS } from "@/core/social";
+import { BANK_MAX, hasBank } from "@/core/payment";
 
 type Tab = "consultorio" | "servicios" | "horario" | "dentistas" | "promos" | "asistente" | "equipo" | "datos" | "plan";
 const TABS: { id: Tab; label: string }[] = [
@@ -78,9 +79,10 @@ export default function ConfigPage() {
 }
 
 // Lo que se edita en este formulario. Se guarda solo esto, así no pisa el logo ni las fotos que se cambiaron aparte.
-const CLINIC_FIELDS = ["name", "district", "tagline", "address", "mapQuery", "whatsappClinic", "whatsappDoctor", "yapeNumber", "yapeHolder", "depositPolicy", "instagram", "facebook", "tiktok"] as const;
+const CLINIC_FIELDS = ["name", "district", "tagline", "address", "mapQuery", "whatsappClinic", "whatsappDoctor", "yapeNumber", "yapeHolder", "bankName", "bankAccount", "bankCci", "bankHolder", "depositPolicy", "instagram", "facebook", "tiktok"] as const;
 type ClinicFields = Pick<Clinic, (typeof CLINIC_FIELDS)[number]>;
-const clinicFields = (c: Clinic) => Object.fromEntries(CLINIC_FIELDS.map((k) => [k, c[k]])) as ClinicFields;
+// Lo que aún no tiene valor (p. ej. la cuenta del banco) empieza vacío: así se guarda "" y no se borra la columna.
+const clinicFields = (c: Clinic) => Object.fromEntries(CLINIC_FIELDS.map((k) => [k, c[k] ?? ""])) as ClinicFields;
 
 function ClinicForm({ clinic }: { clinic: Clinic }) {
   const [f, setF] = useState(() => clinicFields(clinic));
@@ -148,10 +150,16 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
           </div>
           <BioLink slug={clinic.slug} />
         </SettingsSection>
-        <SettingsSection title="Adelantos por Yape o Plin" description="Si un tratamiento pide adelanto, el paciente lo paga a este número y te manda la captura para que la revises.">
+        <SettingsSection title="Adelantos" description="Si un tratamiento pide adelanto, el paciente lo paga por Yape, Plin o transferencia y te manda la captura para que la revises. Llena lo que uses: el paciente solo ve esas opciones.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Número de Yape o Plin" error={err("yapeNumber")}><Input kind="phone" placeholder="999 742 152" value={val("yapeNumber")} onChange={set("yapeNumber")} /></Field>
             <Field label="Titular del Yape o Plin" hint="El nombre de la persona que ve el paciente al pagar." error={err("yapeHolder")}><Input kind="name" placeholder="Ej. Ana Torres" value={val("yapeHolder")} onChange={set("yapeHolder")} /></Field>
+            <h3 className="sm:col-span-2 mt-2 text-[15px] font-semibold">Cuenta para transferencias <span className="font-normal text-ink-soft">(opcional)</span></h3>
+            <Field label="Banco" error={err("bankName")}><Input maxLength={BANK_MAX.name} placeholder="Ej. BCP" value={val("bankName")} onChange={set("bankName")} /></Field>
+            <Field label="Titular de la cuenta" hint="Una persona o la empresa del consultorio." error={err("bankHolder")}><Input maxLength={BANK_MAX.holder} placeholder="Ej. Ana Torres" value={val("bankHolder")} onChange={set("bankHolder")} /></Field>
+            {/* Una fila entera cada uno: los 20 dígitos del CCI no caben en media columna. */}
+            <div className="sm:col-span-2"><Field label="Número de cuenta" hint="Para quien paga desde el mismo banco." error={err("bankAccount")}><Input inputMode="numeric" maxLength={30} placeholder="Ej. 191-12345678-0-12" value={val("bankAccount")} onChange={(e) => set("bankAccount")({ target: { value: e.target.value.replace(/[^\d -]/g, "") } })} /></Field></div>
+            <div className="sm:col-span-2"><Field label="CCI" hint="Los 20 dígitos para quien paga desde otro banco." error={err("bankCci")}><Input inputMode="numeric" maxLength={30} placeholder="Ej. 002 191 112345678012 55" value={val("bankCci")} onChange={(e) => set("bankCci")({ target: { value: e.target.value.replace(/[^\d -]/g, "") } })} /></Field></div>
             <div className="sm:col-span-2"><Field label="Política del adelanto" hint="El paciente la acepta antes de pagar." error={err("depositPolicy")}><Textarea maxLength={MAX.depositPolicy} value={val("depositPolicy")} onChange={set("depositPolicy")} /><Counter value={val("depositPolicy")} max={MAX.depositPolicy} /></Field></div>
           </div>
         </SettingsSection>
@@ -227,6 +235,11 @@ function PagePreview({ clinic, f }: { clinic: Clinic; f: ClinicFields }) {
         {yape && (
           <p className="border-t border-line px-5 py-3 text-sm">
             <b>Yape o Plin:</b> <span className="tabular-nums">{phoneLabel(yape)}</span>{f.yapeHolder?.trim() && ` · ${f.yapeHolder.trim()}`}
+          </p>
+        )}
+        {hasBank(f) && (
+          <p className="border-t border-line px-5 py-3 text-sm">
+            <b>Transferencia:</b> {f.bankName?.trim()} · {f.bankHolder?.trim()}
           </p>
         )}
       </div>

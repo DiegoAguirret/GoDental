@@ -5,6 +5,7 @@ import { clinicAddress, fmtDate, fmtTime, soles } from "@/core/format";
 import type { Clinic } from "@/core/types";
 import type { StaffRole } from "@/core/data/adapter";
 import type { BudgetLine } from "@/modules/clinical/budget";
+import { methodLabel } from "@/core/payment";
 
 type Row = string | false | null | undefined;
 
@@ -18,7 +19,7 @@ const lines = (...rows: Row[]) =>
 
 const when = (iso: string) => ({ date: fmtDate(iso), time: fmtTime(iso) });
 const origin = () => (typeof window !== "undefined" ? window.location.origin : "");
-const wallet = (method: string) => (method === "plin" ? "Plin" : "Yape");
+const wallet = methodLabel; // «por Yape», «por Plin», «por transferencia»
 
 // ---------- Del consultorio (o de GoDental) hacia otra persona ----------
 

@@ -1,6 +1,7 @@
 import { data } from "@/core/data";
 import { DataError } from "@/core/data/adapter";
 import type { Appointment, Clinic, Patient, Service } from "@/core/types";
+import type { PayMethod } from "@/core/payment";
 
 export interface BookingInput {
   clinic: Clinic;
@@ -9,7 +10,7 @@ export interface BookingInput {
   patient: Pick<Patient, "dni" | "firstName" | "lastName" | "phone" | "email">;
   source: Appointment["source"];
   dentistId?: string;
-  deposit?: { method: "yape" | "plin"; operationNumber: string; screenshot: Blob };
+  deposit?: { method: PayMethod; operationNumber: string; screenshot: Blob };
 }
 
 export { DataError as BookingError };

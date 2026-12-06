@@ -1,4 +1,5 @@
 import type { Appointment, ClinicalFile, Patient, TableName, Tables, Visit } from "../types";
+import type { PayMethod } from "../payment";
 
 export interface PublicBookInput {
   clinicId: string;
@@ -7,7 +8,7 @@ export interface PublicBookInput {
   patient: Pick<Patient, "dni" | "firstName" | "lastName" | "phone" | "email">;
   source: Appointment["source"];
   dentistId?: string; // sin dentista = «el primero disponible» (si el consultorio tiene dentistas)
-  deposit?: { method: "yape" | "plin"; operationNumber: string; screenshotRef: string };
+  deposit?: { method: PayMethod; operationNumber: string; screenshotRef: string };
 }
 
 export interface BookResult {

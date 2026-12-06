@@ -9,6 +9,7 @@ import { useNow } from "@/core/useNow";
 import { StoredImage } from "@/components/StoredImage";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
 import { reviewDeposit } from "@/modules/booking/service";
+import { methodLabel } from "@/core/payment";
 
 export default function AdelantosPage() {
   const clinic = usePanelClinic();
@@ -28,7 +29,7 @@ export default function AdelantosPage() {
     <div>
       <PageHeader
         title="Adelantos por verificar"
-        sub={pending.length ? `${pending.length} por revisar · ${soles(total)} en total. El más antiguo va primero.` : "Aquí llegan los pagos por Yape o Plin que hacen los pacientes al reservar."}
+        sub={pending.length ? `${pending.length} por revisar · ${soles(total)} en total. El más antiguo va primero.` : "Aquí llegan los pagos por Yape, Plin o transferencia que hacen los pacientes al reservar."}
       />
 
       <div className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_384px]">
@@ -46,7 +47,7 @@ export default function AdelantosPage() {
                   </button>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                      <p className="font-display text-3xl font-bold tabular-nums">{soles(d.amount)} <span className="text-base font-normal text-ink-soft capitalize">por {d.method}</span></p>
+                      <p className="font-display text-3xl font-bold tabular-nums">{soles(d.amount)} <span className="text-base font-normal text-ink-soft">por {methodLabel(d.method)}</span></p>
                       <p className="text-lg">Operación <b className="tracking-wide tabular-nums">{d.operationNumber}</b></p>
                     </div>
                     <p className="mt-2">{p && fullName(p)} · DNI {p?.dni}</p>
@@ -69,7 +70,7 @@ export default function AdelantosPage() {
           <section className="rounded-2xl border border-line bg-paper p-5" aria-labelledby="como-verificar">
             <h2 id="como-verificar" className="font-bold">Cómo verificar un pago</h2>
             <ol className="mt-3 space-y-3 text-[15px]">
-              {["Abre tu app de Yape o Plin.", "Busca el pago con ese número de operación y revisa que el monto sea el mismo.", "Si llegó, confirma la cita. Si no, recházalo y el horario vuelve a quedar libre."].map((t, i) => (
+              {["Abre tu app de Yape o Plin, o la de tu banco si fue una transferencia.", "Busca el pago con ese número de operación y revisa que el monto sea el mismo.", "Si llegó, confirma la cita. Si no, recházalo y el horario vuelve a quedar libre."].map((t, i) => (
                 <li key={i} className="flex gap-3">
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-carbon-soft text-sm font-bold text-carbon tabular-nums">{i + 1}</span>
                   <span>{t}</span>

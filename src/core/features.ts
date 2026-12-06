@@ -4,7 +4,7 @@ import type { Clinic, FeatureKey, Plan } from "./types";
 // sin cambiar código: el módulo revisa su interruptor con hasFeature().
 export const FEATURES: Record<FeatureKey, { label: string; description: string; plan: Plan; ready: boolean }> = {
   reservaOnline: { label: "Reserva online", description: "Página pública con horarios libres.", plan: "gratis", ready: true },
-  adelantoYape: { label: "Adelanto con Yape/Plin", description: "El paciente sube su captura y el consultorio la verifica.", plan: "gratis", ready: true },
+  adelantoYape: { label: "Adelanto con Yape, Plin o transferencia", description: "El paciente sube su captura y el consultorio la verifica.", plan: "gratis", ready: true },
   botWeb: { label: "Asistente en la web", description: "Menú de ayuda y consulta de citas con DNI.", plan: "gratis", ready: true },
   portalPaciente: { label: "Cuenta del paciente", description: "Citas, atenciones, archivos y promociones.", plan: "gratis", ready: true },
   botWhatsapp: { label: "Asistente en WhatsApp", description: "El mismo asistente en el número del consultorio (API oficial de Meta).", plan: "gratis", ready: false },

@@ -29,6 +29,7 @@ import { ChatWidget } from "@/modules/bot/ChatWidget";
 import { bookableDentists, dentistHours, depositAmount, freeSlots, hasTeam, nextDays } from "@/modules/scheduling/service";
 import { HeroTooth, TreatmentExplainer, View3DButton, useAuto3D, useWebGL } from "./three/Showcase";
 import { SHEET } from "./sheet";
+import { hasBank, payWords } from "@/core/payment";
 
 // Página pública del consultorio. Todos los consultorios comparten esta plantilla, la paleta y la tipografía
 // de GoDental; cambian el logo, las fotos, los textos y los precios. Orden pensado como las webs de clínicas
@@ -455,7 +456,7 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.p key={slot.toISOString()} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="text-[15px] leading-snug">
                       <b className="block text-[16px]">{fmtDate(slot.toISOString())}, {fmtTime(slot.toISOString())}</b>
-                      <span className="text-ink-soft">{dep > 0 ? `Separas con ${soles(dep)} por Yape o Plin` : `${priceLabel(main)} · ${main.durationMin} min`}</span>
+                      <span className="text-ink-soft">{dep > 0 ? `Separas con ${soles(dep)} por ${payWords(clinic)}` : `${priceLabel(main)} · ${main.durationMin} min`}</span>
                     </motion.p>
                   </AnimatePresence>
                   <button onClick={() => onPick(slot)} className="min-h-12 shrink-0 rounded-xl bg-carbon px-5 font-semibold text-white hover:bg-carbon-deep active:scale-[0.98] transition py-2 leading-tight text-center">
@@ -472,7 +473,7 @@ function Hero({ clinic, main, appointments, dentists, canBook, photo, mapsLink, 
           )}
 
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-ink-soft">
-            {["Precios referenciales a la vista", "Pagos con Yape, Plin o efectivo", "Recordatorio por WhatsApp"].map((t) => (
+            {["Precios referenciales a la vista", hasBank(clinic) ? "Pagos con Yape, Plin, transferencia o efectivo" : "Pagos con Yape, Plin o efectivo", "Recordatorio por WhatsApp"].map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden><path d="M4 10.5l4 4 8-9" fill="none" stroke="#2442d4" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 {t}
@@ -1116,10 +1117,10 @@ function Faq({ clinic, services, initialFaqs }: { clinic: Clinic; services: Serv
     [
       "¿Necesito pagar un adelanto para reservar?",
       anyDeposit
-        ? `Solo algunos tratamientos lo piden y lo verás al reservar. Se paga por Yape o Plin al ${clinic.yapeNumber} y el consultorio confirma tu cita al recibirlo.`
+        ? `Solo algunos tratamientos lo piden y lo verás al reservar. Se paga ${depositHow(clinic)} y el consultorio confirma tu cita al recibirlo.`
         : "No. Reservas tu horario y pagas en el consultorio.",
     ],
-    [PAY_Q, "En el consultorio puedes pagar en efectivo, Yape o Plin."],
+    [PAY_Q, hasBank(clinic) ? "En el consultorio puedes pagar en efectivo, Yape, Plin o transferencia." : "En el consultorio puedes pagar en efectivo, Yape o Plin."],
     ["¿Puedo cambiar o cancelar mi cita?", "Sí. Antes de tu cita te escribimos por WhatsApp para confirmarla o cambiarla, y desde tu cuenta de paciente también puedes cancelarla."],
     ["¿Dónde veo mis citas y mi odontograma?", "En «Mi cuenta de paciente», con tu DNI y el código de 6 dígitos que te da el consultorio en tu primera visita."],
   ];
@@ -1285,4 +1286,13 @@ function PhotoCredits({ clinic }: { clinic: Clinic }) {
       <p className="max-w-[70ch] text-[13px] leading-relaxed text-white/50">Fotos: {credits.join(" · ")}.</p>
     </div>
   );
+}
+
+// Cómo se paga el adelanto en este consultorio, para la respuesta de las preguntas frecuentes.
+function depositHow(clinic: Clinic) {
+  const yape = clinic.yapeNumber.trim();
+  const bank = hasBank(clinic);
+  if (yape && bank) return `por Yape o Plin al ${yape}, o por transferencia (los datos de la cuenta salen al reservar),`;
+  if (bank) return "por transferencia (los datos de la cuenta salen al reservar)";
+  return `por Yape o Plin al ${yape}`;
 }

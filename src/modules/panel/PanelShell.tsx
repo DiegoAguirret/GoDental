@@ -108,8 +108,10 @@ export function PanelShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </aside>
-        {/* Lienzo fluido: las pantallas usan todo el ancho junto a la barra lateral, con 20 / 32 px de margen. */}
-        <main className="flex-1 min-w-0 px-5 md:px-8 py-8 print:p-0">{children}</main>
+        {/* Las pantallas ocupan el ancho disponible hasta ~1320 px y se centran en monitores más grandes. */}
+        <main className="flex-1 min-w-0 px-5 md:px-8 xl:px-10 py-8 print:p-0">
+          <div className="mx-auto w-full max-w-[1320px] print:max-w-none">{children}</div>
+        </main>
       </div>
     </ClinicCtx.Provider>
   );

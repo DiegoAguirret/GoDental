@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { data, useLive } from "@/core/data";
 import { FEATURES } from "@/core/features";
-import { MAX_CLINIC_PHOTOS, type Clinic, type FeatureKey, type Service } from "@/core/types";
+import { MAX_CLINIC_PHOTOS, type Clinic, type Faq, type FeatureKey, type Service } from "@/core/types";
 import { Button, Counter, Field, Input, PageHeader, ProBadge, SettingsSection, Textarea, cx } from "@/components/ui";
 import { MAX, MINUTES, PRICE_MAX, ValidationError } from "@/core/validate";
 import { usePanelClinic } from "@/modules/panel/PanelShell";
@@ -376,46 +376,117 @@ function PromosEditor({ clinic }: { clinic: Clinic }) {
   );
 }
 
+// Preguntas frecuentes del asistente: se agregan, se editan y se eliminan. Una pregunta se edita en su
+// propia tarjeta; el formulario de la derecha es solo para agregar.
+type FaqDraft = { question: string; answer: string; keywords: string };
+type FaqError = { field?: string; msg: string } | null;
+const faqDraft = (q?: Faq): FaqDraft => ({ question: q?.question ?? "", answer: q?.answer ?? "", keywords: q?.keywords.join(", ") ?? "" });
+const faqRow = (f: FaqDraft) => ({ question: f.question, answer: f.answer, keywords: f.keywords.split(",") });
+const faqReady = (f: FaqDraft) => !!(f.question.trim() && f.answer.trim() && f.keywords.trim());
+const faqError = (e: unknown, fallback: string): FaqError => ({ field: e instanceof ValidationError ? e.field : undefined, msg: e instanceof Error ? e.message : fallback });
+const FAQ_FIELDS = ["question", "answer", "keywords"];
+
+function FaqFields({ f, setF, bad, autoFocus }: { f: FaqDraft; setF: (f: FaqDraft) => void; bad: FaqError; autoFocus?: boolean }) {
+  const err = (k: string) => (bad?.field === k ? bad.msg : null);
+  return (
+    <>
+      <Field label="Pregunta" error={err("question")}><Input autoFocus={autoFocus} maxLength={MAX.faqQuestion} value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} /></Field>
+      <Field label="Respuesta" error={err("answer")}><Textarea maxLength={MAX.faqAnswer} value={f.answer} onChange={(e) => setF({ ...f, answer: e.target.value })} /><Counter value={f.answer} max={MAX.faqAnswer} /></Field>
+      <Field label="Palabras clave" hint="Separadas por comas. Ej: brackets, frenillos, ortodoncia" error={err("keywords")}><Input maxLength={MAX.faqKeywords} value={f.keywords} onChange={(e) => setF({ ...f, keywords: e.target.value })} /></Field>
+      {bad && !FAQ_FIELDS.includes(bad.field ?? "") && <p className="text-sm font-semibold text-caries" role="alert">{bad.msg}</p>}
+    </>
+  );
+}
+
 function FaqEditor({ clinic }: { clinic: Clinic }) {
   const faqs = useLive(() => data.list("faqs", { clinicId: clinic.id }), [clinic.id]);
-  const [f, setF] = useState({ question: "", answer: "", keywords: "" });
-  const [error, setError] = useState("");
+  const [f, setF] = useState(faqDraft());
+  const [bad, setBad] = useState<FaqError>(null);
   async function add() {
-    setError("");
+    setBad(null);
     try {
-      await data.insert("faqs", { clinicId: clinic.id, question: f.question, answer: f.answer, keywords: f.keywords.split(",") });
-      setF({ question: "", answer: "", keywords: "" });
+      await data.insert("faqs", { clinicId: clinic.id, ...faqRow(f) });
+      setF(faqDraft());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo agregar.");
+      setBad(faqError(e, "No se pudo agregar."));
     }
   }
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_384px]">
       <section className="min-w-0 space-y-4" aria-labelledby="faqs-titulo">
-      <div>
-        <h2 id="faqs-titulo" className="text-lg font-bold">Preguntas frecuentes</h2>
-        <p className="mt-1 text-[15px] text-ink-soft">El asistente responde estas preguntas cuando el paciente escribe alguna de las palabras clave. Lo demás lo resuelve con el menú.</p>
-      </div>
-      {faqs && faqs.length === 0 && <p className="rounded-2xl border-2 border-dashed border-line p-6 text-ink-soft">Aún no hay preguntas. Agrega las que más te hacen por WhatsApp.</p>}
-      {(faqs ?? []).map((q) => (
-        <div key={q.id} className="rounded-2xl bg-paper border border-line p-4">
-          <div className="flex justify-between gap-4">
-            <p className="font-bold">{q.question}</p>
-            <button className="text-caries font-semibold text-sm" onClick={() => data.remove("faqs", q.id)}>Eliminar</button>
-          </div>
-          <p className="mt-1">{q.answer}</p>
-          <p className="mt-2 text-sm text-ink-soft">Palabras clave: {q.keywords.join(", ")}</p>
+        <div>
+          <h2 id="faqs-titulo" className="text-lg font-bold">Preguntas frecuentes</h2>
+          <p className="mt-1 text-[15px] text-ink-soft">El asistente responde estas preguntas cuando el paciente escribe alguna de las palabras clave. Lo demás lo resuelve con el menú.</p>
         </div>
-      ))}
+        {faqs && faqs.length === 0 && <p className="rounded-2xl border-2 border-dashed border-line p-6 text-ink-soft">Aún no hay preguntas. Agrega las que más te hacen por WhatsApp.</p>}
+        {(faqs ?? []).map((q) => <FaqRow key={q.id} q={q} />)}
       </section>
       <div className="rounded-2xl bg-paper border border-line p-5 space-y-3 lg:sticky lg:top-8">
         <h2 className="text-xl font-bold">Agregar pregunta frecuente</h2>
-        <Field label="Pregunta"><Input maxLength={MAX.faqQuestion} value={f.question} onChange={(e) => setF({ ...f, question: e.target.value })} /></Field>
-        <Field label="Respuesta"><Textarea maxLength={MAX.faqAnswer} value={f.answer} onChange={(e) => setF({ ...f, answer: e.target.value })} /><Counter value={f.answer} max={MAX.faqAnswer} /></Field>
-        <Field label="Palabras clave" hint="Separadas por comas. Ej: brackets, frenillos, ortodoncia"><Input maxLength={MAX.faqKeywords} value={f.keywords} onChange={(e) => setF({ ...f, keywords: e.target.value })} /></Field>
-        {error && <p className="text-sm font-semibold text-caries" role="alert">{error}</p>}
-        <Button disabled={!f.question.trim() || !f.answer.trim() || !f.keywords.trim()} onClick={add}>Agregar</Button>
+        <FaqFields f={f} setF={setF} bad={bad} />
+        <Button disabled={!faqReady(f)} onClick={add}>Agregar</Button>
       </div>
+    </div>
+  );
+}
+
+function FaqRow({ q }: { q: Faq }) {
+  const [f, setF] = useState<FaqDraft | null>(null); // null: se ve la pregunta; con datos: se está editando
+  const [bad, setBad] = useState<FaqError>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, flash] = useSaved();
+  const editBtn = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  // Al cerrar el formulario (guardar o cancelar), el foco vuelve a «Editar» para quien usa el teclado.
+  useEffect(() => {
+    if (f) wasEditing.current = true;
+    else if (wasEditing.current) {
+      wasEditing.current = false;
+      editBtn.current?.focus();
+    }
+  }, [f]);
+  const close = () => {
+    setF(null);
+    setBad(null);
+  };
+  async function save() {
+    if (!f) return;
+    setBad(null);
+    setBusy(true);
+    try {
+      await data.update("faqs", q.id, faqRow(f));
+      close();
+      flash();
+    } catch (e) {
+      setBad(faqError(e, "No se pudo guardar."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (f) {
+    const dirty = JSON.stringify(f) !== JSON.stringify(faqDraft(q));
+    return (
+      <div className="rounded-2xl bg-paper border-2 border-carbon p-4 space-y-3" role="group" aria-label={`Editar «${q.question}»`}>
+        <FaqFields f={f} setF={setF} bad={bad} autoFocus />
+        <div className="flex justify-end gap-2 border-t border-line pt-3">
+          <Button size="sm" variant="ghost" onClick={close}>Cancelar</Button>
+          <Button size="sm" disabled={!dirty || !faqReady(f) || busy} onClick={save}>{busy ? "Guardando…" : "Guardar"}</Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-2xl bg-paper border border-line p-4">
+      <div className="flex justify-between gap-4">
+        <p className="font-bold">{q.question}</p>
+        <div className="flex shrink-0 items-start gap-4 text-sm font-semibold">
+          <button ref={editBtn} type="button" className="-my-2 py-2 text-carbon hover:underline underline-offset-4" aria-label={`Editar «${q.question}»`} onClick={() => setF(faqDraft(q))}>Editar</button>
+          <button type="button" className="-my-2 py-2 text-caries hover:underline underline-offset-4" aria-label={`Eliminar «${q.question}»`} onClick={() => confirm(`¿Eliminar «${q.question}»?`) && data.remove("faqs", q.id)}>Eliminar</button>
+        </div>
+      </div>
+      <p className="mt-1">{q.answer}</p>
+      <p className="mt-2 text-sm text-ink-soft">Palabras clave: {q.keywords.join(", ")}</p>
+      {saved && <p className="mt-2 text-sm"><Saved on={saved} /></p>}
     </div>
   );
 }

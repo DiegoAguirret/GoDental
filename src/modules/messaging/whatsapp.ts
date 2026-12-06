@@ -122,6 +122,54 @@ export function depositFollowUpMessage(o: { firstName: string; clinicName: strin
   return `${head}\n\n`;
 }
 
+// ---------- Seguimiento ----------
+
+const bookLink = (slug: string) => `${origin()}/c/${encodeURIComponent(slug)}`;
+
+// Le toca su control: hace meses que no viene y no tiene cita.
+export function controlMessage(o: { firstName: string; clinic: Pick<Clinic, "name" | "slug">; months: number }) {
+  return lines(
+    `Hola ${o.firstName} 👋`,
+    "",
+    `Ya pasaron *${o.months} meses* desde tu última visita a *${o.clinic.name}*.`,
+    "",
+    "🦷 Es buen momento para tu control y limpieza: así cuidamos lo que ya hicimos y vemos todo a tiempo.",
+    "",
+    "¿Te separamos una cita? Responde por aquí o reserva en:",
+    bookLink(o.clinic.slug),
+  );
+}
+
+// Faltó a su cita y no volvió a reservar.
+export function missedMessage(o: { firstName: string; clinic: Pick<Clinic, "name" | "slug"> }) {
+  return lines(
+    `Hola ${o.firstName} 👋`,
+    "",
+    `Te escribimos de *${o.clinic.name}*: no pudiste venir a tu última cita y queremos ayudarte a retomarla.`,
+    "",
+    "📅 ¿Qué día y hora te quedan mejor? Responde por aquí o elige tu horario en:",
+    bookLink(o.clinic.slug),
+  );
+}
+
+export function birthdayMessage(o: { firstName: string; clinicName: string }) {
+  return lines(`¡Feliz cumpleaños, ${o.firstName}! 🎂`, "", `Todo el equipo de *${o.clinicName}* te desea un día lleno de sonrisas. 😁🦷`);
+}
+
+// Saldo pendiente de sus atenciones.
+export function balanceMessage(o: { firstName: string; clinicName: string; debt: number }) {
+  return lines(
+    `Hola ${o.firstName} 👋`,
+    "",
+    `Te escribimos de *${o.clinicName}* sobre tu cuenta:`,
+    "",
+    `💳 Saldo pendiente: *${soles(o.debt)}*`,
+    "",
+    "Puedes pagarlo en tu próxima visita.",
+    "Si ya lo pagaste, avísanos por aquí y lo actualizamos. 😊",
+  );
+}
+
 // Mensaje en blanco al paciente, desde su ficha.
 export const greetPatientMessage = (firstName: string, clinicName: string) => `Hola ${firstName} 👋\nTe escribimos de *${clinicName}*.\n\n`;
 

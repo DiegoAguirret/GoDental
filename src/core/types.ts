@@ -95,6 +95,7 @@ export interface Patient {
   medications?: string;
   notes?: string;
   portalCode?: string; // código de 6 dígitos que el consultorio entrega al paciente para su cuenta
+  lastContactedAt?: string; // ISO, última vez que se le escribió desde Seguimiento
   createdAt: string;
 }
 
@@ -118,6 +119,7 @@ export interface Appointment {
   source: "web" | "bot" | "panel" | "whatsapp";
   note?: string;
   holdUntil?: string; // ISO, mientras se verifica el adelanto
+  arrivedAt?: string; // ISO, llegó a la sala («Llegó»); el estado no cambia
   createdAt: string;
 }
 

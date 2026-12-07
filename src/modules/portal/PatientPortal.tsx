@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { data, useLive } from "@/core/data";
 import { fmtDate, fmtTime, isDni, soles, waLink } from "@/core/format";
@@ -8,11 +9,15 @@ import { askPortalCodeMessage, rescheduleMessage } from "@/modules/messaging/wha
 import type { Clinic } from "@/core/types";
 import { Button, Field, Input, StatusPill } from "@/components/ui";
 import { ClinicLogo } from "@/components/ClinicLogo";
+import { GoDentalLogo } from "@/components/Brand";
+import { findClinics } from "./find-clinic";
 import { StoredImage, StoredLink } from "@/components/StoredImage";
 import { ChartHistory } from "@/modules/clinical/ChartHistory";
 import { DEMO_CODE, showDemoHints } from "@/core/demo";
 
 const SESSION = "portal-v2";
+// El último consultorio donde el paciente entró a su cuenta, para ofrecérselo en el buscador.
+const LAST = "portal-last-clinic";
 type Creds = { dni: string; code: string };
 
 export function PatientPortal() {
@@ -28,18 +33,14 @@ export function PatientPortal() {
     }
   });
   useEffect(() => {
-    if (creds) sessionStorage.setItem(`${SESSION}-${slug}`, JSON.stringify(creds));
-    else sessionStorage.removeItem(`${SESSION}-${slug}`);
+    if (creds) {
+      sessionStorage.setItem(`${SESSION}-${slug}`, JSON.stringify(creds));
+      try { localStorage.setItem(LAST, slug); } catch { /* sin almacenamiento: solo no se recuerda */ }
+    } else sessionStorage.removeItem(`${SESSION}-${slug}`);
   }, [creds, slug]);
 
   if (clinic === undefined) return <p className="p-10 text-ink-soft">Cargando…</p>;
-  if (!clinic)
-    return (
-      <div className="mx-auto max-w-md px-5 py-20">
-        <h1 className="text-4xl font-bold">Mi cuenta de paciente</h1>
-        <p className="mt-3 text-[18px]">Entra desde la página de tu consultorio, en <b>Ingresar → Soy paciente</b>. Ahí te pedimos tu DNI y tu código.</p>
-      </div>
-    );
+  if (!clinic) return <FindClinic notFound={slug !== ""} />;
 
   return (
     <div className="flex-1">
@@ -90,6 +91,68 @@ function Login({ clinic, onLogin }: { clinic: Clinic; onLogin: (c: Creds) => voi
         <Button size="lg" className="w-full" disabled={!isDni(dni) || code.length !== 6 || busy}>{busy ? "Entrando…" : "Entrar"}</Button>
       </form>
       <p className="mt-10 text-[15px]">¿No tienes código? Pídelo por WhatsApp: <a className="text-carbon font-semibold" target="_blank" rel="noreferrer" href={waLink(clinic.whatsappClinic, askPortalCodeMessage())}>escribir al consultorio</a>.</p>
+      <p className="mt-3 text-[15px]">¿Te atiendes en otro consultorio? <Link className="text-carbon font-semibold" href="/paciente">Buscarlo</Link>.</p>
+    </div>
+  );
+}
+
+// /paciente sin consultorio (p. ej. desde la portada de GoDental): cada cuenta es de un consultorio, así que primero
+// se busca el consultorio y después se entra con el DNI y el código.
+function FindClinic({ notFound }: { notFound: boolean }) {
+  const clinics = useLive(() => data.list("clinics"), []);
+  const [q, setQ] = useState("");
+  const [lastSlug] = useState(() => {
+    try {
+      return localStorage.getItem(LAST) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const last = clinics?.find((c) => c.slug === lastSlug && c.features.portalPaciente);
+  const found = useMemo(() => findClinics(clinics ?? [], q), [clinics, q]);
+  const typed = q.trim().length >= 2;
+
+  return (
+    <div className="flex-1">
+      <header className="border-b border-line bg-paper">
+        <div className="mx-auto max-w-5xl px-5 h-16 flex items-center">
+          <Link href="/" aria-label="GoDental, inicio"><GoDentalLogo size={30} /></Link>
+        </div>
+      </header>
+      <div className="mx-auto max-w-md px-5 py-16">
+        <h1 className="text-4xl font-bold">Mi cuenta de paciente</h1>
+        <p className="mt-3 text-[18px]">Tu cuenta es del consultorio donde te atiendes. Búscalo y entra con tu DNI y el código que te dieron ahí.</p>
+        {notFound && <p className="mt-4 rounded-xl bg-caries/10 px-4 py-3 font-semibold text-caries" role="alert">No encontramos ese consultorio. Búscalo por su nombre.</p>}
+        {last && (
+          <Link href={`/paciente?c=${last.slug}`} className="mt-8 flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3 hover:border-ink/25">
+            <span className="min-w-0">
+              <span className="block text-[14px] text-ink-soft">La última vez entraste en</span>
+              <ClinicLogo clinic={last} size={30} />
+            </span>
+            <span aria-hidden className="text-[20px] text-carbon">→</span>
+          </Link>
+        )}
+        <div className="mt-8">
+          <Field label="Nombre del consultorio o distrito">
+            <Input type="search" placeholder="Ej. Cúspide Dental o Los Olivos" value={q} onChange={(e) => setQ(e.target.value)} autoFocus={!last} enterKeyHint="search" />
+          </Field>
+        </div>
+        <ul className="mt-4 space-y-2" aria-live="polite">
+          {found.map((c) => (
+            <li key={c.slug}>
+              <Link href={`/paciente?c=${c.slug}`} className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3 hover:border-ink/25">
+                <span className="min-w-0">
+                  <ClinicLogo clinic={c} size={30} />
+                  <span className="mt-0.5 block text-[14px] text-ink-soft">{c.district}</span>
+                </span>
+                <span aria-hidden className="text-[20px] text-carbon">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {typed && clinics && found.length === 0 && <p className="mt-4 text-[15px]">No encontramos «{q.trim()}». Revisa el nombre o pide a tu consultorio el enlace de su página: ahí, en <b>Ingresar → Soy paciente</b>, está tu cuenta.</p>}
+        {!typed && <p className="mt-4 text-[15px] text-ink-soft">Escribe al menos 2 letras.</p>}
+      </div>
     </div>
   );
 }

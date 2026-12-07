@@ -118,7 +118,7 @@ function LoginMenu() {
             </a>
             <a role="menuitem" href="/paciente" className="block rounded-xl px-4 py-3 hover:bg-enamel">
               <b className="block text-[16px]">Cuenta de paciente</b>
-              <span className="text-[14px] font-normal text-ink-soft">Mis citas y mi odontograma</span>
+              <span className="text-[14px] font-normal text-ink-soft">Busca tu consultorio y mira tus citas</span>
             </a>
           </motion.div>
         )}
@@ -321,7 +321,8 @@ function Phone({ children }: { children: ReactNode }) {
   );
 }
 
-const PANEL_NAV = ["Agenda", "Adelantos", "Pacientes", "Configuración"];
+// El mismo menú del panel de verdad (src/modules/panel/PanelShell.tsx), visto por el dentista a cargo.
+const PANEL_NAV = ["Agenda", "Adelantos", "Pacientes", "Seguimiento", "Reportes", "Configuración"];
 
 function PanelFrame({ active, pending, children }: { active: string; pending: number; children: ReactNode }) {
   return (
@@ -483,7 +484,7 @@ function ScreenReturn() {
 
 const JOURNEY: { step: string; who: "paciente" | "dentista"; body: string; screen: () => ReactNode }[] = [
   { step: "Te encuentra", who: "paciente", body: "Tu página muestra cada tratamiento con su precio, tus horarios libres y el mapa. El asistente responde las dudas a cualquier hora.", screen: () => <ScreenPage /> },
-  { step: "Reserva y separa", who: "dentista", body: "Elige su hora, yapea el adelanto y sube la captura. Tú revisas que llegó a tu Yape y la cita queda separada. El dinero va directo a tu cuenta.", screen: () => <ScreenDeposits /> },
+  { step: "Reserva y separa", who: "dentista", body: "Elige su hora, paga el adelanto por Yape, Plin o transferencia y sube la captura. Tú revisas que llegó y la cita queda separada. El dinero va directo a tu cuenta.", screen: () => <ScreenDeposits /> },
   { step: "Lo atiendes", who: "dentista", body: "Su historia, sus alergias y su odontograma, a la mano. Marcas las caries y el presupuesto se arma con tus precios, listo para mandarlo por WhatsApp.", screen: () => <ScreenChart /> },
   { step: "Vuelve", who: "paciente", body: "Le recuerdas su cita con un toque. Con su DNI y su código, ve sus citas, su odontograma y lo que se hizo en cada visita.", screen: () => <ScreenReturn /> },
 ];
@@ -671,10 +672,14 @@ function Price() {
               ))}
             </ul>
           </Reveal>
-          <Reveal i={2} className="lg:col-start-9 lg:col-span-4 lg:justify-self-end w-full lg:w-auto">
-            <Action href={ASK} className="w-full lg:w-auto">{SALES ? "Quiero mi consultorio en línea" : "Ver una página de ejemplo"}</Action>
-            <p className="mt-3 text-[15px] lg:text-right">Sin tarjeta y sin contrato.</p>
-            <p className="mt-1 text-[15px] lg:text-right text-ink-soft max-w-[36ch] lg:ml-auto">Si más adelante hay planes de pago, te avisamos antes y tú decides si sigues. ¿Varias sedes? Te armamos un plan a medida.</p>
+          {/* Tarjeta: botón a todo el ancho y el texto alineado con él (antes el botón y el texto quedaban corridos). */}
+          <Reveal i={2} className="lg:col-start-9 lg:col-span-4 lg:self-center w-full">
+            <div className="rounded-2xl bg-paper p-6 sm:p-8">
+              <p className="font-display text-[32px] font-extrabold leading-none">S/ 0 <span className="text-[17px] font-semibold text-ink-soft">durante el lanzamiento</span></p>
+              <Action href={ASK} className="mt-5 w-full">{SALES ? "Quiero mi consultorio en línea" : "Ver una página de ejemplo"}</Action>
+              <p className="mt-4 text-[15px] font-semibold">Sin tarjeta y sin contrato.</p>
+              <p className="mt-1 text-[15px] text-ink-soft">Si más adelante hay planes de pago, te avisamos antes y tú decides si sigues. ¿Varias sedes? Te armamos un plan a medida.</p>
+            </div>
           </Reveal>
         </div>
       </div>

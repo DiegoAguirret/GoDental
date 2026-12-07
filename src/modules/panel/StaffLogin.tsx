@@ -72,7 +72,7 @@ function Layout({ children }: { children: ReactNode }) {
       <main className="flex flex-col px-6 py-10 sm:px-14">
         <Link href="/" className="lg:hidden" aria-label="GoDental, inicio"><GoDentalLogo size={32} /></Link>
         <div className="my-auto w-full max-w-[420px] mx-auto py-10">{children}</div>
-        <p className="text-center text-[15px] text-ink-soft">¿Eres paciente? Tu cuenta está en la página de tu consultorio, en <b>Ingresar → Soy paciente</b>.</p>
+        <p className="text-center text-[15px] text-ink-soft">¿Eres paciente? <Link href="/paciente" className="font-semibold text-carbon">Busca tu consultorio</Link> y entra a tu cuenta.</p>
       </main>
     </div>
   );
